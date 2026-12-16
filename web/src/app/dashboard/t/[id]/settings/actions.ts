@@ -18,6 +18,7 @@ const settingsSchema = z.object({
   startsAt: localDateTime.nullable(),
   location: z.string().trim().max(200).nullable(),
   status: z.enum(["DRAFT", "REGISTRATION", "RUNNING", "FINISHED"]),
+  listedPublicly: z.boolean(),
   matchFormat: matchFormatSchema,
   scoring: scoringSchema,
   // nur bei Zeitspielen: Pause zwischen den Spielen
@@ -62,6 +63,7 @@ export async function saveTournamentSettingsAction(tournamentId: string, input: 
           startsAt: d.startsAt ? localInputToDate(d.startsAt) : null,
           location: d.location || null,
           status: d.status,
+          listedPublicly: d.listedPublicly,
           matchFormat: d.matchFormat,
           scoring: d.scoring,
           ...timing,
@@ -77,6 +79,7 @@ export async function saveTournamentSettingsAction(tournamentId: string, input: 
   );
 
   revalidatePath(`/dashboard/t/${tournamentId}`, "layout");
+  revalidatePath("/");
   publishLive(tournamentId, { type: "refresh" });
   return {};
 }

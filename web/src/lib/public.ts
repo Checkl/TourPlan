@@ -1,8 +1,22 @@
 import "server-only";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
+import { getCurrentUser } from "@/lib/auth/session";
 import { finalView, loadResultsContext, matchRows, standingsView, type MatchRow } from "@/lib/results";
 import { occupiedSlots, parseFields, registrationState } from "@/lib/domain/registration";
+
+/**
+ * Darf die aktuelle Person die öffentlichen Seiten sehen? Entwürfe nur die Turnierleitung (als Vorschau).
+ * Ergebnis: "public", "preview" (Entwurf, eingeloggte Leitung) oder null (nicht sichtbar).
+ */
+export async function publicVisibility(tr: { id: string; status: string } | null): Promise<"public" | "preview" | null> {
+  if (!tr) return null;
+  if (tr.status !== "DRAFT") return "public";
+  const user = await getCurrentUser();
+  if (!user) return null;
+  const member = await db.tournamentMember.findUnique({ where: { tournamentId_userId: { tournamentId: tr.id, userId: user.id } } });
+  return member ? "preview" : null;
+}
 
 /** Öffentliche Turnierdaten inkl. Anmeldestatus (ohne Kontaktdaten) */
 export async function getPublicTournament(slug: string) {
@@ -15,7 +29,8 @@ export async function getPublicTournament(slug: string) {
       },
     },
   });
-  if (!tr) notFound();
+  // Entwürfe nur für die Turnierleitung (die Prüfung muss hier sitzen: Seiten rendern parallel zum Layout)
+  if (!tr || !(await publicVisibility(tr))) notFound();
   const counts = {
     CONFIRMED: tr.teams.filter((x) => x.status === "CONFIRMED").length,
     PENDING: tr.teams.filter((x) => x.status === "PENDING").length,
@@ -46,13 +61,14 @@ export async function getPublicHeader(slug: string) {
       startsAt: true,
       location: true,
       schedulePublished: true,
+      status: true,
       themePrimary: true,
       heroImageType: true,
       updatedAt: true,
       stages: { select: { type: true } },
     },
   });
-  if (!tr) notFound();
+  if (!tr || !(await publicVisibility(tr))) notFound();
   const hasBracket = tr.stages.some((s) => s.type !== "ROUND_ROBIN");
   const hasTables = tr.stages.some((s) => s.type === "ROUND_ROBIN");
   const { heroImageType, updatedAt, ...rest } = tr;

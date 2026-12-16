@@ -83,16 +83,17 @@ enum ResultEntryMode {
 }
 
 model Tournament {
-  id         String             @id @default(cuid())
-  slug       String             @unique // öffentliche URL
-  name       String
-  discipline Discipline         @default(INDOOR)
-  location   String?
-  startsAt   DateTime?
-  status     TournamentStatus   @default(DRAFT)
-  members    TournamentMember[]
-  createdAt  DateTime           @default(now())
-  updatedAt  DateTime           @updatedAt
+  id             String             @id @default(cuid())
+  slug           String             @unique // öffentliche URL
+  name           String
+  discipline     Discipline         @default(INDOOR)
+  location       String?
+  startsAt       DateTime?
+  status         TournamentStatus   @default(DRAFT)
+  listedPublicly Boolean            @default(false) // in der öffentlichen Turnierliste auf der Startseite zeigen (nie im Entwurf)
+  members        TournamentMember[]
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
 
   // Standard-Spielmodus (kann pro Phase überschrieben werden), siehe src/lib/domain/matchFormat.ts
   matchFormat Json

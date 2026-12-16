@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Alert, Button, Card, Field, Input, Select } from "@/components/ui";
+import { Alert, Button, Card, Checkbox, Field, Input, Select } from "@/components/ui";
 import { FormatFields, Segmented, formatStateFrom, toMatchFormat, withDiscipline, type FormatState } from "@/components/FormatFields";
 import { t } from "@/i18n/de";
 import { saveTournamentSettingsAction, type TournamentSettingsInput } from "./actions";
@@ -16,6 +16,7 @@ export function SettingsClient({ tournamentId, slug, initial }: { tournamentId: 
   const [startsAt, setStartsAt] = useState(initial.startsAt ?? "");
   const [location, setLocation] = useState(initial.location ?? "");
   const [status, setStatus] = useState(initial.status);
+  const [listed, setListed] = useState(initial.listedPublicly);
   const [format, setFormat] = useState<FormatState>(() =>
     formatStateFrom(initial.matchFormat, initial.scoring, initial.breakMinutes, initial.discipline),
   );
@@ -31,6 +32,7 @@ export function SettingsClient({ tournamentId, slug, initial }: { tournamentId: 
         startsAt: startsAt || null,
         location: location.trim() || null,
         status,
+        listedPublicly: listed,
         matchFormat: toMatchFormat(format),
         scoring: format.scoring,
         breakMinutes: format.formatType === "TIMED" ? format.timedBreakMinutes : initial.breakMinutes,
@@ -76,6 +78,10 @@ export function SettingsClient({ tournamentId, slug, initial }: { tournamentId: 
             ))}
           </Select>
         </Field>
+        <div className="flex flex-col gap-1">
+          <Checkbox label={S.listed} checked={listed} onChange={(e) => setListed(e.target.checked)} />
+          <p className="pl-6 text-xs text-zinc-500">{S.listedHint}</p>
+        </div>
       </Card>
 
       <Card className="flex flex-col gap-5">
