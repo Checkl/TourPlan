@@ -20,6 +20,7 @@ export function TournamentNav() {
     { href: `${base}/standings`, label: t.tournament.tabs.standings },
     { href: `${base}/final`, label: t.tournament.tabs.final },
     { href: `${base}/print`, label: t.tournament.tabs.print },
+    { href: `${base}/export`, label: t.tournament.tabs.export },
   ];
   return (
     <nav className="mb-6 flex gap-1 overflow-x-auto [scrollbar-width:none]">
