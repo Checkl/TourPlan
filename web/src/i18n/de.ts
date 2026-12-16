@@ -166,6 +166,7 @@ export const de = {
     },
   },
   publicPage: {
+    time: "Zeit",
     nav: { overview: "Übersicht", schedule: "Spielplan", standings: "Tabellen", bracket: "Turnierbaum", final: "Endstand" },
     notPublished: "Spielplan und Tabellen sind noch nicht veröffentlicht.",
     myTeam: "Mein Team",

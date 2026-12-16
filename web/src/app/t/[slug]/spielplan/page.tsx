@@ -1,9 +1,9 @@
-import { Alert } from "@/components/ui";
+import { Alert, cx } from "@/components/ui";
 import { LiveHint, LiveProvider } from "@/components/public/Live";
 import { PublicHeader } from "@/components/public/PublicHeader";
 import { getPublicHeader, getPublicResults } from "@/lib/public";
 import { t } from "@/i18n/de";
-import { ScheduleView, type DayView } from "./ScheduleView";
+import { ScheduleView, type CourtColumn, type DayView } from "./ScheduleView";
 
 const P = t.publicPage;
 
@@ -47,8 +47,13 @@ export default async function PublicSchedulePage({
     s.matches.push(m);
   }
 
+  // Spalten: Felder in ihrer Reihenfolge, soweit im Spielplan belegt; Spiele ohne Feld in eigener Spalte
+  const used = new Set(data.matches.map((m) => m.courtId));
+  const courts: CourtColumn[] = data.courts.filter((c) => used.has(c.id));
+  if (used.has(null)) courts.push({ id: null, name: t.common.none });
+
   return (
-    <main className="mx-auto w-full max-w-3xl px-4 py-8">
+    <main className={cx("mx-auto w-full px-4 py-8", courts.length > 2 ? "max-w-6xl" : "max-w-3xl")}>
       <PublicHeader tr={tr} />
       <LiveProvider slug={tr.slug} renderedAt={data.renderedAt}>
         <LiveHint />
@@ -57,6 +62,7 @@ export default async function PublicSchedulePage({
             slug={tr.slug}
             days={days}
             teams={data.teams}
+            courts={courts}
             showDays={days.length > 1 || days[0]?.day !== ""}
           />
         </div>
