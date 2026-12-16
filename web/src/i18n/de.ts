@@ -283,6 +283,7 @@ export const de = {
   },
   teams: {
     status: { PENDING: "Wartet auf Bestätigung", CONFIRMED: "Bestätigt", WAITLIST: "Warteliste" },
+    mailHint: "Teams mit E-Mail-Adresse bekommen beim Bestätigen oder beim Verschieben auf die Warteliste automatisch eine Mail.",
     sections: { PENDING: "Offene Anmeldungen", CONFIRMED: "Bestätigte Teams", WAITLIST: "Warteliste" },
     name: "Teamname",
     add: "Teams hinzufügen",
@@ -410,6 +411,35 @@ export const de = {
       email: "Bitte eine gültige E-Mail-Adresse angeben.",
       notPossible: "Eine Anmeldung ist derzeit nicht möglich.",
       duplicate: "Ein Team mit diesem Namen ist bereits angemeldet.",
+    },
+  },
+  teamMail: {
+    subject: {
+      CONFIRMED: (tr: string) => `Anmeldung bestätigt: ${tr}`,
+      PENDING: (tr: string) => `Anmeldung eingegangen: ${tr}`,
+      WAITLIST: (tr: string) => `Warteliste: ${tr}`,
+    },
+    hello: (name: string) => `Hallo ${name},`,
+    receivedConfirmed: "eure Anmeldung von „{team}“ für {tournament} ist eingegangen. Ihr seid dabei – wir freuen uns auf euch!",
+    receivedPending: "eure Anmeldung von „{team}“ für {tournament} ist eingegangen. Die Turnierleitung prüft sie und ihr bekommt eine weitere Mail, sobald sie bestätigt ist.",
+    receivedWaitlist: (pos: number) =>
+      `alle Plätze bei {tournament} sind vergeben, deshalb steht „{team}“ auf der Warteliste (Platz ${pos}). Das ist noch keine feste Teilnahme. Wird ein Platz frei, bekommt ihr eine Mail.`,
+    confirmed: "gute Nachrichten: „{team}“ ist für {tournament} bestätigt. Ihr seid dabei – wir freuen uns auf euch!",
+    waitlist: "„{team}“ steht bei {tournament} jetzt auf der Warteliste. Das ist noch keine feste Teilnahme. Wird ein Platz frei, bekommt ihr eine Mail.",
+    when: (at: string) => `Wann: ${at}`,
+    where: (place: string) => `Wo: ${place}`,
+    button: "Zur Turnierseite",
+    footer: "Diese Mail wurde automatisch verschickt, weil euer Team bei TourPlan angemeldet wurde.",
+    footerReply: "Fragen? Antwortet einfach auf diese Mail, sie geht an die Turnierleitung.",
+    notice: {
+      subject: (team: string, tr: string) => `Neue Anmeldung: ${team} (${tr})`,
+      title: "Neue Anmeldung",
+      body: (team: string, tr: string) => `„${team}“ hat sich über das Formular für ${tr} angemeldet.`,
+      contact: (c: string) => `Kontakt: ${c}`,
+      status: (s: string) => `Status: ${s}`,
+      count: (n: number) => `Damit sind ${n} ${n === 1 ? "Platz" : "Plätze"} belegt (bestätigt oder wartend).`,
+      button: "Teams ansehen",
+      footer: "Antworten auf diese Mail gehen direkt an das Team.",
     },
   },
   schedule: {

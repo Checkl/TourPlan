@@ -31,6 +31,7 @@ export function TeamsClient({
   maxTeams,
   free,
   occupied,
+  mailEnabled,
 }: {
   tournamentId: string;
   teams: TeamRow[];
@@ -38,6 +39,7 @@ export function TeamsClient({
   maxTeams: number | null;
   free: number | null;
   occupied: number;
+  mailEnabled: boolean;
 }) {
   const by = (s: Status) => teams.filter((x) => x.status === s);
   const confirmed = by("CONFIRMED").sort(
@@ -51,6 +53,7 @@ export function TeamsClient({
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-zinc-600 dark:text-zinc-400">
         <span>{tt.count(occupied, maxTeams)}</span>
+        {mailEnabled && <span className="text-xs text-zinc-500">{tt.mailHint}</span>}
       </div>
 
       {nextUp && free !== null && free > 0 && (

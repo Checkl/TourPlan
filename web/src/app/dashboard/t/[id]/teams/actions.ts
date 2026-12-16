@@ -6,6 +6,9 @@ import { db } from "@/lib/db";
 import { requireTournamentAccess } from "@/lib/auth/access";
 import { parseFields, validateFieldValues } from "@/lib/domain/registration";
 import { t } from "@/i18n/de";
+import { after } from "next/server";
+import { appOrigin } from "@/lib/print";
+import { sendTeamMail } from "@/lib/teamMail";
 
 type Result = { error?: string };
 
@@ -68,10 +71,15 @@ export async function updateTeamAction(
 }
 
 export async function setTeamStatusAction(tournamentId: string, teamId: string, status: "PENDING" | "CONFIRMED" | "WAITLIST") {
-  await requireTeam(tournamentId, teamId);
+  const team = await requireTeam(tournamentId, teamId);
   // Wer von der Warteliste nachrückt, kommt ans Ende der Setzliste (kein Setzplatz)
   await db.team.update({ where: { id: teamId }, data: { status, ...(status !== "CONFIRMED" ? { seed: null } : {}) } });
   refresh(tournamentId);
+  // Team per Mail informieren, wenn sich der Status wirklich ändert
+  if (team.status !== status && (status === "CONFIRMED" || status === "WAITLIST")) {
+    const origin = await appOrigin();
+    after(() => sendTeamMail(teamId, status === "CONFIRMED" ? "confirmed" : "waitlist", origin));
+  }
 }
 
 export async function deleteTeamAction(tournamentId: string, teamId: string) {

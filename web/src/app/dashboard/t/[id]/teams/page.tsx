@@ -1,6 +1,7 @@
 import { db } from "@/lib/db";
 import { requireTournamentAccess } from "@/lib/auth/access";
 import { freeSlots, occupiedSlots, parseFields } from "@/lib/domain/registration";
+import { mailConfigured } from "@/lib/mail";
 import { TeamsClient, type TeamRow } from "./TeamsClient";
 
 export default async function TeamsPage({ params }: PageProps<"/dashboard/t/[id]/teams">) {
@@ -41,6 +42,7 @@ export default async function TeamsPage({ params }: PageProps<"/dashboard/t/[id]
       maxTeams={tr.maxTeams}
       free={freeSlots(tr.maxTeams, occupied)}
       occupied={occupied}
+      mailEnabled={mailConfigured()}
     />
   );
 }

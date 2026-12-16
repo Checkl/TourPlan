@@ -4,6 +4,9 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { parseFields, statusForNewRegistration, validateFieldValues } from "@/lib/domain/registration";
 import { t } from "@/i18n/de";
+import { after } from "next/server";
+import { appOrigin } from "@/lib/print";
+import { sendOrganizerNotice, sendTeamMail } from "@/lib/teamMail";
 
 const p = t.publicPage;
 
@@ -34,7 +37,8 @@ export async function registerTeamAction(slug: string, _: RegisterState, formDat
 
   // Plätze werden in einer Transaktion mit Sperre auf dem Turnier vergeben,
   // damit gleichzeitige Anmeldungen die Obergrenze nicht überschreiten.
-  return db.$transaction(async (tx) => {
+  const origin = await appOrigin();
+  const result = await db.$transaction(async (tx) => {
     const rows = await tx.$queryRaw<{ id: string }[]>`SELECT id FROM "Tournament" WHERE slug = ${slug} FOR UPDATE`;
     if (rows.length === 0) return { error: p.errors.notPossible };
     const tr = await tx.tournament.findUniqueOrThrow({ where: { id: rows[0].id } });
@@ -55,7 +59,7 @@ export async function registerTeamAction(slug: string, _: RegisterState, formDat
     const status = statusForNewRegistration(tr, confirmed + pending);
     if (!status) return { error: p.errors.notPossible };
 
-    await tx.team.create({
+    const team = await tx.team.create({
       data: {
         tournamentId: tr.id,
         name: base.data.teamName,
@@ -67,6 +71,14 @@ export async function registerTeamAction(slug: string, _: RegisterState, formDat
       },
     });
     const waitlistPos = status === "WAITLIST" ? await tx.team.count({ where: { tournamentId: tr.id, status: "WAITLIST" } }) : 0;
-    return { done: { team: base.data.teamName, status, waitlistPos } };
+    return { done: { team: base.data.teamName, status, waitlistPos }, teamId: team.id };
   });
+  if ("error" in result) return result;
+
+  // Bestätigung an das Team und Hinweis an die Turnierleitung – erst nach der Antwort verschicken
+  after(async () => {
+    await sendTeamMail(result.teamId, "received", origin);
+    await sendOrganizerNotice(result.teamId, origin);
+  });
+  return { done: result.done };
 }
