@@ -61,7 +61,7 @@ export function LiveCounter({
         type="button"
         aria-label={`+1 ${name}`}
         onClick={() => act({ type: "point", side: s, delta: 1 })}
-        className="h-24 w-full rounded-xl bg-brand-500 text-4xl font-bold text-zinc-950 active:bg-brand-600"
+        className="h-24 w-full rounded-xl bg-brand-500 text-4xl font-bold text-white dark:text-zinc-950 active:bg-brand-600"
       >
         +1
       </button>

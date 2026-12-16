@@ -283,7 +283,7 @@ function DrawCard({
                 onClick={() => click(i)}
                 className={cx(
                   "flex w-full items-center gap-2 rounded px-2 py-1 text-left",
-                  picked === i ? "bg-brand-500 text-zinc-950" : "hover:bg-zinc-100 dark:hover:bg-zinc-800",
+                  picked === i ? "bg-brand-500 text-white dark:text-zinc-950" : "hover:bg-zinc-100 dark:hover:bg-zinc-800",
                 )}
               >
                 <span className="w-6 text-right text-xs opacity-70">{i + 1}.</span>

@@ -9,7 +9,7 @@ export default function Home() {
         Turniere für Hallen- und Beachvolleyball planen, Spielpläne mit Feldern und Schiedsrichtern erstellen und
         Ergebnisse live verfolgen.
       </p>
-      <Link href="/login" className="w-fit rounded-md bg-brand-500 px-4 py-2 text-sm font-medium text-zinc-950 hover:bg-brand-400">
+      <Link href="/login" className="w-fit rounded-md bg-brand-500 px-4 py-2 text-sm font-medium text-white dark:text-zinc-950 hover:bg-brand-600 dark:hover:bg-brand-400">
         {t.nav.login}
       </Link>
     </main>

@@ -96,7 +96,7 @@ export default async function TournamentPage({ params }: PageProps<"/dashboard/t
                 <span
                   className={cx(
                     "flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold",
-                    c.done ? "bg-brand-500 text-zinc-950" : "bg-zinc-200 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400",
+                    c.done ? "bg-brand-500 text-white dark:text-zinc-950" : "bg-zinc-200 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400",
                   )}
                 >
                   {c.done ? "✓" : i + 1}

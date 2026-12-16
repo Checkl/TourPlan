@@ -68,7 +68,7 @@ export function ThemeToggle() {
           className={cx(
             "rounded p-1",
             choice === value
-              ? "bg-brand-500 text-zinc-950"
+              ? "bg-brand-500 text-white dark:text-zinc-950"
               : "text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 dark:hover:bg-zinc-800 dark:hover:text-zinc-100",
           )}
         >

@@ -19,7 +19,7 @@ export default async function DashboardPage() {
         actions={
           <Link
             href="/dashboard/new"
-            className="rounded-md bg-brand-500 px-4 py-2 text-sm font-medium text-zinc-950 hover:bg-brand-400"
+            className="rounded-md bg-brand-500 px-4 py-2 text-sm font-medium text-white dark:text-zinc-950 hover:bg-brand-600 dark:hover:bg-brand-400"
           >
             {t.dashboard.newTournament}
           </Link>

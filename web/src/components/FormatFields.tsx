@@ -177,7 +177,7 @@ export function Segmented<T extends string>({
           onClick={() => onChange(v)}
           className={cx(
             "rounded px-4 py-1.5 text-sm",
-            v === value ? "bg-brand-500 font-medium text-zinc-950" : "text-zinc-700 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800",
+            v === value ? "bg-brand-500 font-medium text-white dark:text-zinc-950" : "text-zinc-700 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800",
           )}
         >
           {label}
