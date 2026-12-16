@@ -169,15 +169,15 @@ export function Segmented<T extends string>({
   options: [T, string][];
 }) {
   return (
-    <div className="inline-flex w-fit rounded-md border border-zinc-300 p-0.5 dark:border-zinc-700">
+    <div className="inline-flex w-fit rounded-full border border-zinc-300 bg-paper p-0.5 dark:border-zinc-700 dark:bg-zinc-900">
       {options.map(([v, label]) => (
         <button
           key={v}
           type="button"
           onClick={() => onChange(v)}
           className={cx(
-            "rounded px-4 py-1.5 text-sm",
-            v === value ? "bg-brand-500 font-medium text-white dark:text-zinc-950" : "text-zinc-700 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800",
+            "rounded-full px-4 py-1.5 text-sm",
+            v === value ? "bg-ink font-semibold text-zinc-50 dark:bg-zinc-100 dark:text-ink" : "text-zinc-700 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800",
           )}
         >
           {label}

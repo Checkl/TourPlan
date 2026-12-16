@@ -84,8 +84,8 @@ export function LiveHint() {
 
 export function LiveBadge({ className }: { className?: string }) {
   return (
-    <span className={cx("inline-flex items-center gap-1 rounded bg-red-600 px-1.5 py-0.5 text-xs font-semibold text-white", className)}>
-      <span className="inline-block size-1.5 animate-pulse rounded-full bg-white" />
+    <span className={cx("inline-flex items-center gap-1.5 rounded-full bg-ink px-2.5 py-0.5 text-xs font-bold tracking-wide text-zinc-50 uppercase dark:bg-zinc-100 dark:text-ink", className)}>
+      <span className="inline-block size-2 animate-pulse rounded-full bg-coral" />
       {t.live.badge}
     </span>
   );

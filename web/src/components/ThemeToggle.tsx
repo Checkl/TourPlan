@@ -55,7 +55,7 @@ export function ThemeToggle() {
     ["dark", t.theme.dark, <MoonIcon key="d" />],
   ];
   return (
-    <div role="radiogroup" aria-label={t.theme.label} className="flex rounded-md border border-zinc-200 p-0.5 dark:border-zinc-800">
+    <div role="radiogroup" aria-label={t.theme.label} className="flex rounded-full border border-zinc-300 p-0.5 dark:border-zinc-700">
       {options.map(([value, label, icon]) => (
         <button
           key={value}
@@ -66,9 +66,9 @@ export function ThemeToggle() {
           title={label}
           onClick={() => pick(value)}
           className={cx(
-            "rounded p-1",
+            "rounded-full p-1",
             choice === value
-              ? "bg-brand-500 text-white dark:text-zinc-950"
+              ? "bg-ink text-zinc-50 dark:bg-zinc-100 dark:text-ink"
               : "text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 dark:hover:bg-zinc-800 dark:hover:text-zinc-100",
           )}
         >

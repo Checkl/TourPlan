@@ -58,7 +58,7 @@ export function ResultsClient({
                   {r.finished && r.enteredBy && <div className="text-xs text-zinc-500">{R.enteredBy(r.enteredBy, r.enteredAt ?? "")}</div>}
                 </div>
                 <div className="flex items-center gap-3">
-                  {r.result && <span className="font-mono text-sm font-semibold">{r.result}</span>}
+                  {r.result && <span className="font-display tabular-nums text-sm font-semibold">{r.result}</span>}
                   {editing !== r.dbId &&
                     (r.teamsKnown ? (
                       <Button variant={r.finished ? "secondary" : "primary"} onClick={() => setEditing(r.dbId)}>

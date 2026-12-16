@@ -88,7 +88,7 @@ export function EntryClient({
             <Card key={r.dbId} className="flex flex-col gap-3 p-4">
               <div className="flex items-start justify-between gap-3">
                 <MatchHead r={r} />
-                <span className="font-mono text-sm font-semibold">{r.result}</span>
+                <span className="font-display tabular-nums text-sm font-semibold">{r.result}</span>
               </div>
               {editing === r.dbId ? (
                 form(

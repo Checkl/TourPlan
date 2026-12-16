@@ -45,7 +45,7 @@ function BracketCard({ m, me }: { m: PublicMatch; me: string | null }) {
   const row = (name: string, id: string | null, won: boolean, score: number | undefined) => (
     <div className={cx("flex items-center justify-between gap-2 px-2 py-1", id && id === me && "bg-brand-100 dark:bg-brand-950", !id && "text-zinc-500")}>
       <span className={cx("truncate", won && "font-semibold")}>{name}</span>
-      {m.score && <span className={cx("font-mono", won && "font-semibold")}>{score}</span>}
+      {m.score && <span className={cx("font-display tabular-nums", won && "font-semibold")}>{score}</span>}
     </div>
   );
   return (
@@ -62,7 +62,7 @@ function BracketCard({ m, me }: { m: PublicMatch; me: string | null }) {
         </div>
       )}
       {m.setDetail && (
-        <div className="border-t border-zinc-100 px-2 py-1 text-right font-mono text-xs text-zinc-500 dark:border-zinc-800">{m.setDetail}</div>
+        <div className="border-t border-zinc-100 px-2 py-1 text-right font-display tabular-nums text-xs text-zinc-500 dark:border-zinc-800">{m.setDetail}</div>
       )}
     </Card>
   );

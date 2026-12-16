@@ -56,7 +56,7 @@ export function LiveCounter({
       <div className="text-xs text-zinc-500">
         {L.sets}: {won}
       </div>
-      <div className="font-mono text-7xl font-bold tabular-nums">{points}</div>
+      <div className="font-display tabular-nums text-7xl font-bold tabular-nums">{points}</div>
       <button
         type="button"
         aria-label={`+1 ${name}`}
@@ -81,7 +81,7 @@ export function LiveCounter({
       <div className="flex items-center justify-between text-sm">
         <span className="font-semibold">{L.setNo(setNo)}</span>
         {state.sets.length > 1 && (
-          <span className="font-mono text-zinc-500">
+          <span className="font-display tabular-nums text-zinc-500">
             {state.sets
               .slice(0, -1)
               .map((x) => `${x.a}:${x.b}`)

@@ -48,7 +48,7 @@ export function MatchLine({
           {live.sets.length > 0 && <LiveScore sets={live.sets} />}
         </span>
       ) : (
-        m.result && <span className="font-mono text-sm font-semibold whitespace-nowrap">{m.result}</span>
+        m.result && <span className="font-display tabular-nums text-sm font-semibold whitespace-nowrap">{m.result}</span>
       )}
     </div>
   );
@@ -58,7 +58,7 @@ export function MatchLine({
 export function LiveScore({ sets, className }: { sets: { a: number; b: number }[]; className?: string }) {
   const { wonA, wonB, current } = liveSummary(sets);
   return (
-    <span className={cx("font-mono text-sm font-semibold tabular-nums", className)}>
+    <span className={cx("font-display tabular-nums text-sm font-semibold tabular-nums", className)}>
       {sets.length > 1 && `${wonA}:${wonB} · `}
       {current.a}:{current.b}
     </span>

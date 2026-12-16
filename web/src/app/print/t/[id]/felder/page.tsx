@@ -76,12 +76,12 @@ export default async function CourtSheetsPage({ params, searchParams }: PageProp
                     {g.rows.map((r) => (
                       <tr key={r.dbId} className="avoid-break border-b border-zinc-300 align-top">
                         <td className="py-2 pr-2">{r.number}</td>
-                        <td className="py-2 pr-2 font-mono">{r.time}</td>
+                        <td className="py-2 pr-2 font-display tabular-nums">{r.time}</td>
                         <td className="py-2 pr-2 text-xs">{r.title}</td>
                         <td className="py-2 pr-2 font-medium">{r.a}</td>
                         <td className="py-2 pr-2 font-medium">{r.b}</td>
                         <td className="py-2 pr-2 text-xs">{r.referee ?? ""}</td>
-                        <td className="py-2 font-mono text-xs">{withResults && r.finished ? r.result : ""}</td>
+                        <td className="py-2 font-display tabular-nums text-xs">{withResults && r.finished ? r.result : ""}</td>
                       </tr>
                     ))}
                   </Fragment>

@@ -3,7 +3,7 @@ import { getPublicHeader, getPublicTournament } from "@/lib/public";
 import { PublicHeader } from "@/components/public/PublicHeader";
 import { freeSlots } from "@/lib/domain/registration";
 import { formatDateTime } from "@/lib/format";
-import { Card, cx } from "@/components/ui";
+import { Card, cx, buttonClass } from "@/components/ui";
 import { t } from "@/i18n/de";
 
 const p = t.publicPage;
@@ -42,7 +42,7 @@ export default async function PublicTournamentPage({ params }: PageProps<"/t/[sl
           {canRegister && (
             <Link
               href={`/t/${tr.slug}/anmelden`}
-              className="rounded-md bg-brand-500 px-4 py-2 text-sm font-medium text-white dark:text-zinc-950 hover:bg-brand-600 dark:hover:bg-brand-400"
+              className={buttonClass()}
             >
               {state === "WAITLIST_ONLY" ? p.submitWaitlist : p.register}
             </Link>

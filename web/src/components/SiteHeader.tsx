@@ -7,12 +7,12 @@ import { ThemeToggle } from "./ThemeToggle";
 export async function SiteHeader() {
   const user = await getCurrentUser();
   return (
-    <header className="site-header border-b border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-950">
-      <div className="mx-auto flex h-14 max-w-5xl items-center justify-between gap-4 px-4">
-        <Link href={user ? "/dashboard" : "/"} className="font-bold tracking-tight text-brand-700 dark:text-brand-500">
+    <header className="site-header border-b border-zinc-200 bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-950">
+      <div className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-4 px-4">
+        <Link href={user ? "/dashboard" : "/"} className="font-display text-2xl font-extrabold tracking-tight text-ink dark:text-zinc-50">
           {t.app.name}
         </Link>
-        <nav className="flex items-center gap-4 text-sm">
+        <nav className="flex items-center gap-4 text-sm font-semibold">
           <ThemeToggle />
           {user ? (
             <>

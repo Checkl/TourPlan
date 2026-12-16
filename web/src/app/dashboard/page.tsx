@@ -2,7 +2,7 @@ import Link from "next/link";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth/session";
 import { formatDateTime } from "@/lib/format";
-import { Card, PageTitle } from "@/components/ui";
+import { Card, PageTitle, buttonClass } from "@/components/ui";
 import { t } from "@/i18n/de";
 
 export default async function DashboardPage() {
@@ -19,7 +19,7 @@ export default async function DashboardPage() {
         actions={
           <Link
             href="/dashboard/new"
-            className="rounded-md bg-brand-500 px-4 py-2 text-sm font-medium text-white dark:text-zinc-950 hover:bg-brand-600 dark:hover:bg-brand-400"
+            className={buttonClass()}
           >
             {t.dashboard.newTournament}
           </Link>

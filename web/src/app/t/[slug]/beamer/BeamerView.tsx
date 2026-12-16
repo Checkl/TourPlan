@@ -73,7 +73,7 @@ export function BeamerView({
     <div className="fixed inset-0 z-50 flex flex-col gap-[1.2vw] overflow-hidden bg-zinc-950 p-[1.5vw] text-zinc-100" style={{ fontSize: "clamp(14px, 1.15vw, 30px)" }}>
       <header className="flex items-baseline justify-between">
         <h1 className="text-[2em] font-bold tracking-tight">{name}</h1>
-        <span className="font-mono text-[2em] tabular-nums">{clock}</span>
+        <span className="font-display tabular-nums text-[2em] tabular-nums">{clock}</span>
       </header>
 
       {showCourts && (
@@ -159,7 +159,7 @@ function CourtCard({ name, matches, large }: { name: string; matches: PublicMatc
 function BigScore({ sets, large }: { sets: { a: number; b: number }[]; large: boolean }) {
   const { wonA, wonB, current } = liveSummary(sets);
   return (
-    <div className="flex items-center gap-[0.6em] font-mono tabular-nums">
+    <div className="flex items-center gap-[0.6em] font-display tabular-nums">
       {sets.length > 1 && (
         <div className="flex flex-col text-[1em] text-zinc-400">
           <span>{wonA}</span>

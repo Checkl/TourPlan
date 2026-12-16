@@ -52,13 +52,13 @@ export default async function FullSchedulePage({ params }: PageProps<"/print/t/[
                 {g.rows.map((r, i) => (
                   <tr key={r.dbId} className={i > 0 && g.rows[i - 1].slot !== r.slot ? "avoid-break border-t border-zinc-400" : "avoid-break border-t border-zinc-200"}>
                     <td className="py-1 pr-2">{r.number}</td>
-                    <td className="py-1 pr-2 font-mono">{r.time}</td>
+                    <td className="py-1 pr-2 font-display tabular-nums">{r.time}</td>
                     <td className="py-1 pr-2">{r.court}</td>
                     <td className="py-1 pr-2">{r.title}</td>
                     <td className={r.winner === "A" ? "py-1 pr-2 font-semibold" : "py-1 pr-2"}>{r.a}</td>
                     <td className={r.winner === "B" ? "py-1 pr-2 font-semibold" : "py-1 pr-2"}>{r.b}</td>
                     <td className="py-1 pr-2">{r.referee ?? ""}</td>
-                    <td className="py-1 font-mono whitespace-nowrap">{r.result}</td>
+                    <td className="py-1 font-display tabular-nums whitespace-nowrap">{r.result}</td>
                   </tr>
                 ))}
               </Fragment>

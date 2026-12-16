@@ -76,7 +76,7 @@ function SlotGrid({ slots, courts, me }: { slots: DayView["slots"]; courts: Cour
       <div className="divide-y divide-zinc-100 dark:divide-zinc-800">
         {slots.map((s) => (
           <div key={s.time} className={cx(grid, "items-start px-4 py-1")} style={cols}>
-            <div className="pt-2 font-mono text-sm font-semibold">{s.time}</div>
+            <div className="pt-2 font-display tabular-nums text-sm font-semibold">{s.time}</div>
             {courts.map((c) => {
               const m = s.matches.find((x) => x.courtId === c.id);
               if (!m) {

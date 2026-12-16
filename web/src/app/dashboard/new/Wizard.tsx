@@ -142,7 +142,7 @@ export function Wizard() {
             className={cx(
               "rounded-full px-3 py-1",
               i === step
-                ? "bg-brand-500 font-medium text-white dark:text-zinc-950"
+                ? "bg-ink font-semibold text-zinc-50 dark:bg-zinc-100 dark:text-ink"
                 : i < step
                   ? "bg-brand-100 text-brand-900 dark:bg-brand-950 dark:text-brand-200"
                   : "bg-zinc-200 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400",

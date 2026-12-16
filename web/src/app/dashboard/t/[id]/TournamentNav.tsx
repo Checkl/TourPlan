@@ -22,7 +22,7 @@ export function TournamentNav() {
     { href: `${base}/print`, label: t.tournament.tabs.print },
   ];
   return (
-    <nav className="mb-6 flex gap-1 overflow-x-auto border-b border-zinc-200 [scrollbar-width:none] dark:border-zinc-800">
+    <nav className="mb-6 flex gap-1 overflow-x-auto [scrollbar-width:none]">
       {tabs.map((tab) => {
         const active = pathname === tab.href;
         return (
@@ -30,10 +30,8 @@ export function TournamentNav() {
             key={tab.href}
             href={tab.href}
             className={cx(
-              "-mb-px border-b-2 px-4 py-2 text-sm whitespace-nowrap",
-              active
-                ? "border-brand-700 font-medium text-brand-800 dark:text-brand-400"
-                : "border-transparent text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100",
+              "rounded-full px-4 py-2 text-sm font-semibold whitespace-nowrap transition-colors",
+              active ? "bg-ink text-zinc-50 dark:bg-zinc-100 dark:text-ink" : "text-zinc-700 hover:bg-zinc-200/70 dark:text-zinc-300 dark:hover:bg-zinc-800",
             )}
           >
             {tab.label}

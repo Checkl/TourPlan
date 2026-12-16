@@ -23,16 +23,14 @@ export function PublicNav({ slug, published, hasTables, hasBracket }: { slug: st
   ];
   if (links.length < 2) return null;
   return (
-    <nav className="mt-4 flex gap-1 overflow-x-auto border-b border-zinc-200 [scrollbar-width:none] dark:border-zinc-800">
+    <nav className="mt-6 flex gap-1 overflow-x-auto [scrollbar-width:none]">
       {links.map((l) => (
         <Link
           key={l.href}
           href={l.href}
           className={cx(
-            "-mb-px border-b-2 px-3 py-2 text-sm whitespace-nowrap",
-            path === l.href
-              ? "border-brand-500 font-medium text-brand-700 dark:text-brand-400"
-              : "border-transparent text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100",
+            "rounded-full px-4 py-2 text-sm font-semibold whitespace-nowrap transition-colors",
+            path === l.href ? "bg-ink text-zinc-50 dark:bg-zinc-100 dark:text-ink" : "text-zinc-700 hover:bg-zinc-200/70 dark:text-zinc-300 dark:hover:bg-zinc-800",
           )}
         >
           {l.label}
