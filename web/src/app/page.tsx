@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { connection } from "next/server";
 import { db } from "@/lib/db";
-import { buttonClass, cx } from "@/components/ui";
+import { cx } from "@/components/ui";
 import { occupiedSlots, registrationState } from "@/lib/domain/registration";
 import { formatDateTime } from "@/lib/format";
 import { isHex, textOnPrimary } from "@/lib/publicTheme";
@@ -56,14 +56,15 @@ export default async function Home() {
         <Image src={logo} alt="" className="h-24 w-auto self-start" priority />
         <h1 className="text-5xl font-extrabold">{t.app.name}</h1>
         <p className="max-w-3xl text-lg text-zinc-600 dark:text-zinc-400">{H.tagline}</p>
-        <Link href="/login" className={buttonClass(listed.length ? "secondary" : "primary", "w-fit")}>
-          {listed.length ? `${H.organizers}: ${t.nav.login}` : t.nav.login}
-        </Link>
       </section>
 
       <TournamentSection title={H.running} items={running} />
       <TournamentSection title={H.upcoming} items={upcoming} />
       <TournamentSection title={H.past} items={past} />
+
+      {listed.length === 0 && (
+        <p className="rounded-3xl bg-paper px-6 py-8 text-center text-lg text-zinc-600 dark:bg-zinc-900 dark:text-zinc-400">{H.empty}</p>
+      )}
     </main>
   );
 }

@@ -4,6 +4,7 @@ import { LiveHint, LiveProvider } from "@/components/public/Live";
 import { OverviewModules } from "@/components/public/OverviewModules";
 import { PublicHeader } from "@/components/public/PublicHeader";
 import { Announcement } from "@/components/public/Announcement";
+import { ContactNote } from "@/components/public/ContactNote";
 import { freeSlots } from "@/lib/domain/registration";
 import { formatDateTime } from "@/lib/format";
 import { Card, cx, buttonClass } from "@/components/ui";
@@ -84,6 +85,8 @@ export default async function PublicTournamentPage({ params }: PageProps<"/t/[sl
           )}
         </section>
       )}
+
+      <ContactNote email={tr.organizerEmail} className="mt-8 w-fit max-w-full" />
 
       <Announcement
         className="mt-8"

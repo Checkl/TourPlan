@@ -19,6 +19,7 @@ const settingsSchema = z.object({
   location: z.string().trim().max(200).nullable(),
   status: z.enum(["DRAFT", "REGISTRATION", "RUNNING", "FINISHED"]),
   listedPublicly: z.boolean(),
+  organizerEmail: z.union([z.literal(""), z.email().max(200)]).nullable(),
   matchFormat: matchFormatSchema,
   scoring: scoringSchema,
   // nur bei Zeitspielen: Pause zwischen den Spielen
@@ -29,7 +30,10 @@ export type TournamentSettingsInput = z.infer<typeof settingsSchema>;
 export async function saveTournamentSettingsAction(tournamentId: string, input: TournamentSettingsInput): Promise<{ error?: string }> {
   await requireTournamentAccess(tournamentId);
   const parsed = settingsSchema.safeParse(input);
-  if (!parsed.success) return { error: parsed.error.issues[0]?.path[0] === "name" ? t.wizard.errors.name : E.invalid };
+  if (!parsed.success) {
+    const field = parsed.error.issues[0]?.path[0];
+    return { error: field === "name" ? t.wizard.errors.name : field === "organizerEmail" ? E.email : E.invalid };
+  }
   const d = parsed.data;
 
   const current = await db.tournament.findUniqueOrThrow({
@@ -64,6 +68,7 @@ export async function saveTournamentSettingsAction(tournamentId: string, input: 
           location: d.location || null,
           status: d.status,
           listedPublicly: d.listedPublicly,
+          organizerEmail: d.organizerEmail || null,
           matchFormat: d.matchFormat,
           scoring: d.scoring,
           ...timing,

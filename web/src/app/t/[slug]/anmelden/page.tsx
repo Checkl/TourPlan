@@ -4,6 +4,7 @@ import { freeSlots } from "@/lib/domain/registration";
 import { formatDateTime } from "@/lib/format";
 import { Alert, Card } from "@/components/ui";
 import { t } from "@/i18n/de";
+import { ContactNote } from "@/components/public/ContactNote";
 import { RegisterForm } from "./RegisterForm";
 
 const p = t.publicPage;
@@ -38,6 +39,8 @@ export default async function RegisterPage({ params }: PageProps<"/t/[slug]/anme
               ))}
             </p>
           )}
+
+          <ContactNote email={tr.organizerEmail} className="mt-6" />
 
           {waitlistOnly && (
             <div className="mt-6">

@@ -91,6 +91,7 @@ model Tournament {
   startsAt       DateTime?
   status         TournamentStatus   @default(DRAFT)
   listedPublicly Boolean            @default(false) // in der öffentlichen Turnierliste auf der Startseite zeigen (nie im Entwurf)
+  organizerEmail String? // öffentliche Kontaktadresse für Fragen (Übersicht und Anmeldung)
   members        TournamentMember[]
   createdAt      DateTime           @default(now())
   updatedAt      DateTime           @updatedAt

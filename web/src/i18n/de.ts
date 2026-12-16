@@ -65,7 +65,7 @@ export const de = {
   },
   home: {
     tagline: "Turniere für Hallen- und Beachvolleyball planen, Spielpläne mit Feldern und Schiedsrichtern erstellen und Ergebnisse live verfolgen.",
-    organizers: "Für Veranstalter",
+    empty: "Gerade sind keine Turniere eingetragen – bald gibt es hier wieder mehr.",
     running: "Läuft gerade",
     upcoming: "Demnächst",
     past: "Vergangene Turniere",
@@ -175,6 +175,8 @@ export const de = {
     basics: "Grunddaten",
     status: "Status",
     statusHint: "„Entwurf“: öffentlich nicht erreichbar, nur die Turnierleitung sieht die Seiten. „Anmeldung“: Das Turnier ist ausgeschrieben, Spielmodus und Ablauf stehen noch nicht fest.",
+    organizerEmail: "Kontakt-E-Mail für Fragen",
+    organizerEmailHint: "Wird öffentlich auf der Übersicht und bei der Anmeldung angezeigt. Leer lassen, um keine Adresse zu zeigen.",
     listed: "In der öffentlichen Turnierübersicht anzeigen",
     listedHint: "Erscheint dann auf der Startseite von TourPlan. Ohne Haken ist das Turnier nur über seinen Link erreichbar. Entwürfe werden nie angezeigt.",
     format: "Spielmodus & Wertung",
@@ -183,6 +185,7 @@ export const de = {
     saved: "Gespeichert.",
     errors: {
       invalid: "Bitte die Angaben prüfen.",
+      email: "Bitte eine gültige Kontakt-E-Mail angeben.",
       formatLocked: "Es gibt schon Ergebnisse. Die Spielart und die Satzregeln lassen sich nicht mehr ändern; die Wertung schon.",
     },
     appearance: {
@@ -300,6 +303,8 @@ export const de = {
     time: "Zeit",
     nav: { overview: "Übersicht", schedule: "Spielplan", standings: "Tabellen", bracket: "Turnierbaum", final: "Endstand" },
     notPublished: "Spielplan und Tabellen sind noch nicht veröffentlicht.",
+    questions: "Fragen zum Turnier?",
+    writeTo: "Schreib der Turnierleitung:",
     draftPreview: "Vorschau: Das Turnier ist ein Entwurf und öffentlich noch nicht sichtbar – nur die Turnierleitung sieht diese Seite.",
     myTeam: "Mein Team",
     overview: {

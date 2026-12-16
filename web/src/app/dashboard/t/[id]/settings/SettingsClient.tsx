@@ -17,6 +17,7 @@ export function SettingsClient({ tournamentId, slug, initial }: { tournamentId: 
   const [location, setLocation] = useState(initial.location ?? "");
   const [status, setStatus] = useState(initial.status);
   const [listed, setListed] = useState(initial.listedPublicly);
+  const [organizerEmail, setOrganizerEmail] = useState(initial.organizerEmail ?? "");
   const [format, setFormat] = useState<FormatState>(() =>
     formatStateFrom(initial.matchFormat, initial.scoring, initial.breakMinutes, initial.discipline),
   );
@@ -33,6 +34,7 @@ export function SettingsClient({ tournamentId, slug, initial }: { tournamentId: 
         location: location.trim() || null,
         status,
         listedPublicly: listed,
+        organizerEmail: organizerEmail.trim() || null,
         matchFormat: toMatchFormat(format),
         scoring: format.scoring,
         breakMinutes: format.formatType === "TIMED" ? format.timedBreakMinutes : initial.breakMinutes,
@@ -69,6 +71,9 @@ export function SettingsClient({ tournamentId, slug, initial }: { tournamentId: 
             <Input id="location" value={location} onChange={(e) => setLocation(e.target.value)} />
           </Field>
         </div>
+        <Field label={S.organizerEmail} hint={S.organizerEmailHint} htmlFor="organizerEmail">
+          <Input id="organizerEmail" type="email" autoComplete="email" value={organizerEmail} onChange={(e) => setOrganizerEmail(e.target.value)} />
+        </Field>
         <Field label={S.status} hint={S.statusHint} htmlFor="status">
           <Select id="status" className="w-fit" value={status} onChange={(e) => setStatus(e.target.value as typeof status)}>
             {STATUSES.map((s) => (
