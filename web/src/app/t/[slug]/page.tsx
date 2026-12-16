@@ -17,6 +17,8 @@ export default async function PublicTournamentPage({ params }: PageProps<"/t/[sl
   const canRegister = state === "OPEN" || state === "WAITLIST_ONLY";
   const results = header.schedulePublished ? await getPublicResults(header.id) : null;
   const hasMatches = !!results && results.matches.length > 0;
+  // Meldeliste nur vor dem Turnier; sobald es läuft (oder der Spielplan öffentlich ist), übernehmen die Live-Module
+  const started = hasMatches || tr.status === "RUNNING" || tr.status === "FINISHED";
 
   const confirmed = tr.teams.filter((x) => x.status === "CONFIRMED");
   const pending = tr.teams.filter((x) => x.status === "PENDING");
@@ -68,7 +70,7 @@ export default async function PublicTournamentPage({ params }: PageProps<"/t/[sl
         </LiveProvider>
       )}
 
-      {tr.showTeamList && (
+      {tr.showTeamList && !started && (
         <section className="mt-8">
           <h2 className="mb-3 text-xl font-semibold">{p.teamList}</h2>
           {tr.teams.length === 0 ? (
