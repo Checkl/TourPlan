@@ -23,7 +23,7 @@ export function LoginForm() {
   );
 }
 
-function AccountFields({ withAccount }: { withAccount: boolean }) {
+function AccountFields({ withAccount, email }: { withAccount: boolean; email?: string | null }) {
   return (
     <>
       {withAccount && (
@@ -32,7 +32,7 @@ function AccountFields({ withAccount }: { withAccount: boolean }) {
             <Input id="name" name="name" autoComplete="name" required />
           </Field>
           <Field label={t.auth.email} htmlFor="email">
-            <Input id="email" name="email" type="email" autoComplete="email" required />
+            <Input id="email" name="email" type="email" autoComplete="email" defaultValue={email ?? undefined} required />
           </Field>
         </>
       )}
@@ -46,12 +46,12 @@ function AccountFields({ withAccount }: { withAccount: boolean }) {
   );
 }
 
-function AccountForm({ action: serverAction, withAccount, button }: { action: Action; withAccount: boolean; button: string }) {
+function AccountForm({ action: serverAction, withAccount, button, email }: { action: Action; withAccount: boolean; button: string; email?: string | null }) {
   const [state, action, pending] = useActionState(serverAction, undefined);
   return (
     <form action={action} className="flex flex-col gap-4">
       {state?.error && <Alert>{state.error}</Alert>}
-      <AccountFields withAccount={withAccount} />
+      <AccountFields withAccount={withAccount} email={email} />
       <Button disabled={pending}>{button}</Button>
     </form>
   );
@@ -61,13 +61,14 @@ export function SetupForm() {
   return <AccountForm action={setupAction} withAccount button={t.auth.setupButton} />;
 }
 
-export function RedeemForm({ token, purpose }: { token: string; purpose: "INVITE" | "PASSWORD_RESET" }) {
+export function RedeemForm({ token, purpose, email }: { token: string; purpose: "INVITE" | "PASSWORD_RESET"; email?: string | null }) {
   const isInvite = purpose === "INVITE";
   return (
     <AccountForm
       action={redeemLinkAction.bind(null, token)}
       withAccount={isInvite}
       button={isInvite ? t.auth.inviteButton : t.auth.resetButton}
+      email={isInvite ? email : null}
     />
   );
 }

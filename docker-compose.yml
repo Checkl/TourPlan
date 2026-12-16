@@ -34,6 +34,12 @@ services:
       DATABASE_URL: postgresql://${POSTGRES_USER:-tourplan}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-tourplan}
       PUBLIC_URL: ${PUBLIC_URL:-}
       INSECURE_COOKIES: ${INSECURE_COOKIES:-}
+      # Mailversand (z. B. Brevo); ohne SMTP_HOST werden keine Mails verschickt
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      MAIL_FROM: ${MAIL_FROM:-}
     ports:
       - "${APP_PORT:-3000}:3000"
     depends_on:

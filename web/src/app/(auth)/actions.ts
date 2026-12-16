@@ -107,5 +107,6 @@ export async function redeemLinkAction(token: string, _: FormState, formData: Fo
 export async function getLinkInfo(token: string) {
   const link = await findValidLink(token);
   if (!link) return null;
-  return { purpose: link.purpose, email: link.user?.email ?? null };
+  // Reset: Konto-Adresse; Einladung: Adresse, an die sie ging (Formular vorausfüllen)
+  return { purpose: link.purpose, email: link.user?.email ?? link.email ?? null };
 }

@@ -3,6 +3,7 @@ import { requireAdmin } from "@/lib/auth/session";
 import { formatDate, formatDateTime } from "@/lib/format";
 import { Card, PageTitle } from "@/components/ui";
 import { t } from "@/i18n/de";
+import { mailConfigured } from "@/lib/mail";
 import { InviteCreator, RevokeButton, UserActions } from "./AdminClient";
 
 export default async function AdminPage() {
@@ -21,7 +22,7 @@ export default async function AdminPage() {
 
       <Card className="mb-6">
         <h2 className="mb-4 text-lg font-semibold">{t.admin.invites}</h2>
-        <InviteCreator />
+        <InviteCreator mailEnabled={mailConfigured()} />
         <h3 className="mt-6 mb-2 text-sm font-semibold">{t.admin.openInvites}</h3>
         {openInvites.length === 0 ? (
           <p className="text-sm text-zinc-500">{t.admin.noOpenInvites}</p>
@@ -30,7 +31,7 @@ export default async function AdminPage() {
             {openInvites.map((inv) => (
               <li key={inv.id} className="flex items-center justify-between py-2">
                 <span>
-                  {inv.note ?? t.common.none}{" "}
+                  {[inv.email, inv.note].filter(Boolean).join(" · ") || t.common.none}{" "}
                   <span className="text-zinc-500">
                     · {t.admin.expires} {formatDateTime(inv.expiresAt)}
                   </span>

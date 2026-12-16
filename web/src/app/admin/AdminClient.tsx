@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { Alert, Button, Input } from "@/components/ui";
 import { t } from "@/i18n/de";
-import { createInviteAction, createResetLinkAction, revokeLinkAction, setAdminAction } from "./actions";
+import { createInviteAction, createResetLinkAction, revokeLinkAction, setAdminAction, type InviteResult } from "./actions";
 
 function LinkBox({ text, token }: { text: string; token: string }) {
   const url = `${window.location.origin}/link/${token}`;
@@ -29,9 +29,11 @@ function LinkBox({ text, token }: { text: string; token: string }) {
   );
 }
 
-export function InviteCreator() {
+export function InviteCreator({ mailEnabled }: { mailEnabled: boolean }) {
   const [note, setNote] = useState("");
-  const [token, setToken] = useState<string | null>(null);
+  const [email, setEmail] = useState("");
+  const [result, setResult] = useState<InviteResult | null>(null);
+  const [showLink, setShowLink] = useState(false);
   const [pending, start] = useTransition();
   return (
     <div className="flex flex-col gap-3">
@@ -40,21 +42,42 @@ export function InviteCreator() {
         onSubmit={(e) => {
           e.preventDefault();
           start(async () => {
-            const res = await createInviteAction(note);
-            setToken(res.token);
-            setNote("");
+            const res = await createInviteAction(note, email);
+            setResult(res);
+            setShowLink(false);
+            if (!("error" in res)) {
+              setNote("");
+              setEmail("");
+            }
           });
         }}
       >
         <Input
           className="max-w-xs"
-          placeholder={t.admin.inviteNote}
-          value={note}
-          onChange={(e) => setNote(e.target.value)}
+          type="email"
+          placeholder={t.admin.inviteEmail}
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
         />
-        <Button disabled={pending}>{t.admin.createInvite}</Button>
+        <Input className="max-w-xs" placeholder={t.admin.inviteNote} value={note} onChange={(e) => setNote(e.target.value)} />
+        <Button disabled={pending}>{email.trim() && mailEnabled ? t.admin.inviteSend : t.admin.createInvite}</Button>
       </form>
-      {token && <LinkBox text={t.admin.inviteCreated} token={token} />}
+      {!mailEnabled && <p className="text-xs text-zinc-500">{t.admin.mailOff}</p>}
+      {result && "error" in result && <Alert>{result.error}</Alert>}
+      {result && "token" in result && result.mail === "sent" && (
+        <>
+          <Alert kind="success">{t.admin.inviteSent(result.email!)}</Alert>
+          {showLink ? (
+            <LinkBox text={t.admin.inviteCreated} token={result.token} />
+          ) : (
+            <button type="button" className="w-fit text-sm text-zinc-500 hover:underline" onClick={() => setShowLink(true)}>
+              {t.admin.inviteLinkAlso}
+            </button>
+          )}
+        </>
+      )}
+      {result && "token" in result && result.mail === "failed" && <LinkBox text={t.admin.inviteSendFailed(result.email!)} token={result.token} />}
+      {result && "token" in result && (result.mail === "off" || result.mail === "none") && <LinkBox text={t.admin.inviteCreated} token={result.token} />}
     </div>
   );
 }

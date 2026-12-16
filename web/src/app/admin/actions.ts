@@ -4,24 +4,64 @@ import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { generateToken, hashToken } from "@/lib/auth/crypto";
 import { requireAdmin } from "@/lib/auth/session";
+import { z } from "zod";
+import { mailConfigured, mailLayout, sendMail } from "@/lib/mail";
+import { appOrigin } from "@/lib/print";
+import { formatDateTime } from "@/lib/format";
+import { t } from "@/i18n/de";
+
+const A = t.admin;
 
 const DAY = 24 * 60 * 60 * 1000;
 
-/** Erzeugt einen Einladungslink. Das Klartext-Token wird nur einmal zurückgegeben. */
-export async function createInviteAction(note: string): Promise<{ token: string }> {
+export type InviteResult =
+  | { error: string }
+  | { token: string; email: string | null; mail: "sent" | "failed" | "off" | "none" };
+
+/**
+ * Erzeugt einen Einladungslink. Mit E-Mail-Adresse wird er (falls SMTP eingerichtet ist) direkt verschickt.
+ * Das Klartext-Token wird nur einmal zurückgegeben.
+ */
+export async function createInviteAction(note: string, emailInput: string): Promise<InviteResult> {
   const admin = await requireAdmin();
+  const raw = emailInput.trim().toLowerCase();
+  const email = raw ? z.email().max(200).safeParse(raw) : null;
+  if (email && !email.success) return { error: A.emailInvalid };
+  if (email?.success && (await db.user.findUnique({ where: { email: email.data } }))) return { error: A.emailHasAccount };
+
   const token = generateToken();
+  const expiresAt = new Date(Date.now() + 7 * DAY);
   await db.accessLink.create({
     data: {
       tokenHash: hashToken(token),
       purpose: "INVITE",
       note: note.trim().slice(0, 200) || null,
+      email: email?.data ?? null,
       createdById: admin.id,
-      expiresAt: new Date(Date.now() + 7 * DAY),
+      expiresAt,
     },
   });
   revalidatePath("/admin");
-  return { token };
+  if (!email?.success) return { token, email: null, mail: "none" };
+  if (!mailConfigured()) return { token, email: email.data, mail: "off" };
+
+  const url = `${await appOrigin()}/link/${token}`;
+  const M = A.inviteMail;
+  const paragraphs = [M.hello(admin.name), M.body];
+  const validity = M.validity(formatDateTime(expiresAt));
+  try {
+    await sendMail({
+      to: email.data,
+      subject: M.subject,
+      text: [...paragraphs, "", `${M.button}: ${url}`, "", validity, "", M.footer].join("\n"),
+      html: mailLayout({ title: M.title, paragraphs: [...paragraphs], button: { label: M.button, url }, footer: `${validity} ${M.footer}` }),
+      replyTo: admin.email,
+    });
+    return { token, email: email.data, mail: "sent" };
+  } catch (e) {
+    console.error("Einladungsmail fehlgeschlagen", e);
+    return { token, email: email.data, mail: "failed" };
+  }
 }
 
 export async function createResetLinkAction(userId: string): Promise<{ token: string }> {

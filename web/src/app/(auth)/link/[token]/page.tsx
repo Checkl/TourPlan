@@ -21,7 +21,7 @@ export default async function LinkPage({ params }: PageProps<"/link/[token]">) {
       title={isInvite ? t.auth.inviteTitle : t.auth.resetTitle}
       intro={isInvite ? t.auth.inviteIntro : t.auth.resetIntro(info.email ?? "")}
     >
-      <RedeemForm token={token} purpose={info.purpose} />
+      <RedeemForm token={token} purpose={info.purpose} email={info.email} />
     </AuthCard>
   );
 }

@@ -117,8 +117,11 @@ Die App lauscht auf `APP_PORT` (Standard 3000). Davor gehört ein Reverse Proxy 
 | `POSTGRES_PASSWORD` | Datenbank-Passwort (Pflicht) |
 | `POSTGRES_USER`, `POSTGRES_DB` | Benutzer und Name der Datenbank (Standard `tourplan`) |
 | `APP_PORT` | Port der App auf dem Server (Standard 3000) |
-| `PUBLIC_URL` | Öffentliche Adresse, z. B. `https://turniere.example.de`, für QR-Codes und Links in Ausdrucken. Ohne Angabe wird sie aus der Anfrage abgeleitet. |
+| `PUBLIC_URL` | Öffentliche Adresse, z. B. `https://turniere.example.de`, für QR-Codes, Links in Ausdrucken und in E-Mails. Ohne Angabe wird sie aus der Anfrage abgeleitet. |
 | `INSECURE_COOKIES` | `1` erlaubt den Login ohne HTTPS. Nur zum Testen im lokalen Netz verwenden. |
+| `SMTP_HOST`, `SMTP_PORT` | SMTP-Server für den Mailversand, z. B. `smtp-relay.brevo.com` und `587`. Ohne `SMTP_HOST` verschickt TourPlan keine Mails und zeigt Links zum Weitergeben an. |
+| `SMTP_USER`, `SMTP_PASS` | SMTP-Zugangsdaten (bei Brevo: Login und SMTP-Schlüssel unter „SMTP & API“). |
+| `MAIL_FROM` | Absender, z. B. `TourPlan <turniere@example.de>`. Die Domain muss beim Mailanbieter bestätigt sein (SPF/DKIM). |
 
 Die Zeitzone ist auf Europe/Berlin voreingestellt (`NEXT_PUBLIC_TIMEZONE`, wird beim Bauen festgelegt).
 
