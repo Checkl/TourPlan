@@ -83,7 +83,7 @@ export function StageEditor({
   }
 
   return (
-    <Card className="flex flex-col gap-4 border-sky-600">
+    <Card className="flex flex-col gap-4 border-brand-500">
       <h2 className="text-lg font-semibold">{stage ? E.titleEdit : E.titleNew}</h2>
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label={E.name} htmlFor={`${uid}-name`}>

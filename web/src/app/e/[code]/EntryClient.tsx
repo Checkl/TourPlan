@@ -56,7 +56,7 @@ export function EntryClient({
       {current && (
         <section className="flex flex-col gap-2">
           <h2 className="text-sm font-semibold text-zinc-500 uppercase">{E.current}</h2>
-          <Card className="flex flex-col gap-4 border-sky-600 p-4">
+          <Card className="flex flex-col gap-4 border-brand-500 p-4">
             <MatchHead r={current} />
             <CurrentMatch
               key={`${current.dbId}:${current.status}`}

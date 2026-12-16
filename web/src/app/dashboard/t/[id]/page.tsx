@@ -2,7 +2,8 @@ import { db } from "@/lib/db";
 import { requireTournamentAccess } from "@/lib/auth/access";
 import { formatDateTime } from "@/lib/format";
 import { matchFormatSchema, scoringSchema } from "@/lib/domain/settings";
-import { Alert, Card } from "@/components/ui";
+import Link from "next/link";
+import { Card, cx } from "@/components/ui";
 import { t } from "@/i18n/de";
 import { AddMemberForm, DeleteTournament, RemoveMemberButton } from "./ManageClient";
 
@@ -19,6 +20,25 @@ export default async function TournamentPage({ params }: PageProps<"/dashboard/t
     },
   });
   const isOwner = role === "OWNER";
+  const [confirmed, stages, scheduled] = await Promise.all([
+    db.team.count({ where: { tournamentId: id, status: "CONFIRMED" } }),
+    db.stage.count({ where: { tournamentId: id } }),
+    db.match.count({ where: { stage: { tournamentId: id }, timeSlot: { not: null } } }),
+  ]);
+  const C = t.tournament.checklistSteps;
+  const base = `/dashboard/t/${id}`;
+  const checklist = [
+    {
+      href: `${base}/registration`,
+      label: C.registration.label,
+      done: tr.registrationEnabled,
+      text: tr.registrationEnabled ? C.registration.done(tr._count.teams) : C.registration.todo,
+    },
+    { href: `${base}/settings`, label: C.settings.label, done: null, text: C.settings.hint },
+    { href: `${base}/teams`, label: C.teams.label, done: confirmed >= 2, text: confirmed ? C.teams.done(confirmed) : C.teams.todo },
+    { href: `${base}/phases`, label: C.phases.label, done: stages > 0, text: stages ? C.phases.done(stages) : C.phases.todo },
+    { href: `${base}/schedule`, label: C.schedule.label, done: scheduled > 0, text: scheduled ? C.schedule.done(scheduled) : C.schedule.todo },
+  ];
   const mf = matchFormatSchema.parse(tr.matchFormat);
   const scoring = scoringSchema.parse(tr.scoring);
   const w = t.wizard;
@@ -67,9 +87,28 @@ export default async function TournamentPage({ params }: PageProps<"/dashboard/t
         </Card>
       </div>
 
-      <div className="mt-6">
-        <Alert kind="info">{t.tournament.nextSteps}</Alert>
-      </div>
+      <Card className="mt-6">
+        <h2 className="mb-3 text-lg font-semibold">{t.tournament.checklist}</h2>
+        <ol className="flex flex-col divide-y divide-zinc-200 text-sm dark:divide-zinc-800">
+          {checklist.map((c, i) => (
+            <li key={c.href}>
+              <Link href={c.href} className="group flex items-center gap-3 py-2.5">
+                <span
+                  className={cx(
+                    "flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold",
+                    c.done ? "bg-brand-500 text-zinc-950" : "bg-zinc-200 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400",
+                  )}
+                >
+                  {c.done ? "✓" : i + 1}
+                </span>
+                <span className="font-medium group-hover:underline">{c.label}</span>
+                <span className="text-zinc-500">{c.text}</span>
+                <span className="ml-auto text-zinc-400 group-hover:text-brand-700 dark:group-hover:text-brand-400">→</span>
+              </Link>
+            </li>
+          ))}
+        </ol>
+      </Card>
 
       {isOwner && (
         <div className="mt-10 border-t border-zinc-200 pt-6 dark:border-zinc-800">

@@ -91,11 +91,11 @@ export function ScheduleClient({ tournamentId, view }: { tournamentId: string; v
             {view.published ? (
               <>
                 {S.publishedHint}{" "}
-                <Link href={`/t/${view.slug}/spielplan`} target="_blank" className="text-sky-700 hover:underline dark:text-sky-400">
+                <Link href={`/t/${view.slug}/spielplan`} target="_blank" className="text-brand-700 hover:underline dark:text-brand-400">
                   {S.viewPublic} ↗
                 </Link>
                 {" · "}
-                <Link href={`/t/${view.slug}/beamer`} target="_blank" className="text-sky-700 hover:underline dark:text-sky-400">
+                <Link href={`/t/${view.slug}/beamer`} target="_blank" className="text-brand-700 hover:underline dark:text-brand-400">
                   {t.live.beamer} ↗
                 </Link>
               </>
@@ -384,7 +384,7 @@ function Grid({ tournamentId, view }: { tournamentId: string; view: ScheduleView
     <div className="flex flex-col gap-3">
       <p className="text-xs text-zinc-500">{S.moveHint}</p>
       {selected && (
-        <Card className="flex flex-col gap-3 border-sky-600 p-4">
+        <Card className="flex flex-col gap-3 border-brand-500 p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-sm">
               <strong>{S.selected}:</strong> {S.match(selected.number)} · {selected.title} · {selected.a} {S.vs} {selected.b}
@@ -449,8 +449,8 @@ function Grid({ tournamentId, view }: { tournamentId: string; view: ScheduleView
                           cell && "border-zinc-200 bg-white dark:border-zinc-700 dark:bg-zinc-900",
                           cell?.issues.some((i) => i.severity === "error") && "border-red-500 dark:border-red-500",
                           cell && !cell.issues.some((i) => i.severity === "error") && cell.issues.length > 0 && "border-amber-500 dark:border-amber-500",
-                          selected && cell?.dbId === selected.dbId && "border-sky-600 ring-2 ring-sky-600/40 dark:border-sky-600",
-                          selected && !cell && "hover:border-sky-600",
+                          selected && cell?.dbId === selected.dbId && "border-brand-500 ring-2 ring-brand-500/40 dark:border-brand-500",
+                          selected && !cell && "hover:border-brand-500",
                         )}
                       >
                         {cell && (

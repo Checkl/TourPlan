@@ -11,6 +11,7 @@ export function TournamentNav() {
   const base = `/dashboard/t/${id}`;
   const tabs = [
     { href: base, label: t.tournament.tabs.overview },
+    { href: `${base}/settings`, label: t.tournament.tabs.settings },
     { href: `${base}/teams`, label: t.tournament.tabs.teams },
     { href: `${base}/registration`, label: t.tournament.tabs.registration },
     { href: `${base}/phases`, label: t.tournament.tabs.phases },
@@ -31,7 +32,7 @@ export function TournamentNav() {
             className={cx(
               "-mb-px border-b-2 px-4 py-2 text-sm whitespace-nowrap",
               active
-                ? "border-sky-700 font-medium text-sky-800 dark:text-sky-400"
+                ? "border-brand-700 font-medium text-brand-800 dark:text-brand-400"
                 : "border-transparent text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100",
             )}
           >

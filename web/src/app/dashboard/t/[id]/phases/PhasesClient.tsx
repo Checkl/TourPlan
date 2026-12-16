@@ -159,7 +159,7 @@ function TemplatePicker({
             className={cx(
               "rounded-md border p-4 text-left text-sm transition-colors",
               x.id === selected
-                ? "border-sky-600 bg-sky-50 dark:bg-sky-950"
+                ? "border-brand-500 bg-brand-50 dark:bg-brand-950"
                 : "border-zinc-200 hover:border-zinc-400 dark:border-zinc-800 dark:hover:border-zinc-600",
             )}
           >
@@ -283,7 +283,7 @@ function DrawCard({
                 onClick={() => click(i)}
                 className={cx(
                   "flex w-full items-center gap-2 rounded px-2 py-1 text-left",
-                  picked === i ? "bg-sky-700 text-white" : "hover:bg-zinc-100 dark:hover:bg-zinc-800",
+                  picked === i ? "bg-brand-500 text-zinc-950" : "hover:bg-zinc-100 dark:hover:bg-zinc-800",
                 )}
               >
                 <span className="w-6 text-right text-xs opacity-70">{i + 1}.</span>

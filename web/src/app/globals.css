@@ -1,17 +1,31 @@
 @import "tailwindcss";
 
-/* Dunkelmodus nach Systemeinstellung – außer auf Druckseiten (.force-light), die immer hell sind */
-@custom-variant dark {
-  @media (prefers-color-scheme: dark) {
-    &:where(:root:not(:has(.force-light)) *) {
-      @slot;
-    }
-  }
+/* Dunkelmodus: data-theme am <html> setzt ein Skript im Layout (Wahl des Nutzers oder Systemeinstellung).
+   Druckseiten (.force-light) bleiben immer hell. */
+@custom-variant dark (&:where(:root[data-theme="dark"]:not(:has(.force-light)) *));
+
+:root[data-theme="dark"]:not(:has(.force-light)) {
+  color-scheme: dark;
 }
 
 @theme inline {
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+}
+
+/* Akzentfarbe: brand-500 = #12a89d, die übrigen Stufen mit gleichem Farbton */
+@theme {
+  --color-brand-50: oklch(98.4% 0.012 186.5);
+  --color-brand-100: oklch(95.3% 0.045 186.5);
+  --color-brand-200: oklch(91% 0.084 186.5);
+  --color-brand-300: oklch(85.5% 0.12 186.5);
+  --color-brand-400: oklch(77.7% 0.13 186.5);
+  --color-brand-500: #12a89d;
+  --color-brand-600: oklch(57% 0.1 186.5);
+  --color-brand-700: oklch(49% 0.085 186.5);
+  --color-brand-800: oklch(42% 0.07 186.5);
+  --color-brand-900: oklch(37% 0.058 186.5);
+  --color-brand-950: oklch(27% 0.042 186.5);
 }
 
 body {

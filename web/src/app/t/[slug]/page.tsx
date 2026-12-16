@@ -37,7 +37,7 @@ export default async function PublicTournamentPage({ params }: PageProps<"/t/[sl
           {canRegister && (
             <Link
               href={`/t/${tr.slug}/anmelden`}
-              className="rounded-md bg-sky-700 px-4 py-2 text-sm font-medium text-white hover:bg-sky-800"
+              className="rounded-md bg-brand-500 px-4 py-2 text-sm font-medium text-zinc-950 hover:bg-brand-400"
             >
               {p.register}
             </Link>

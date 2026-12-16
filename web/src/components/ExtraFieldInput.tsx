@@ -25,7 +25,7 @@ export function ExtraFieldInput({
           name={name}
           defaultChecked={defaultValue === true}
           required={required}
-          className="mt-0.5 size-4 accent-sky-700"
+          className="mt-0.5 size-4 accent-brand-600"
         />
         <span>{label}</span>
       </label>

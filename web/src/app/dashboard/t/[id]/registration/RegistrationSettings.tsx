@@ -50,7 +50,7 @@ export function RegistrationSettings({ tournamentId, slug, initial }: { tourname
         {s.registrationEnabled && (
           <p className="text-sm text-zinc-600 dark:text-zinc-400">
             {r.formLink}{" "}
-            <a href={path} target="_blank" className="text-sky-700 hover:underline dark:text-sky-400">
+            <a href={path} target="_blank" className="text-brand-700 hover:underline dark:text-brand-400">
               {path}
             </a>
           </p>

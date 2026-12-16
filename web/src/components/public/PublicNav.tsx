@@ -31,7 +31,7 @@ export function PublicNav({ slug, published, hasTables, hasBracket }: { slug: st
           className={cx(
             "-mb-px border-b-2 px-3 py-2 text-sm whitespace-nowrap",
             path === l.href
-              ? "border-sky-600 font-medium text-sky-700 dark:text-sky-400"
+              ? "border-brand-500 font-medium text-brand-700 dark:text-brand-400"
               : "border-transparent text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100",
           )}
         >

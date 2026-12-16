@@ -19,7 +19,7 @@ export default async function DashboardPage() {
         actions={
           <Link
             href="/dashboard/new"
-            className="rounded-md bg-sky-700 px-4 py-2 text-sm font-medium text-white hover:bg-sky-800"
+            className="rounded-md bg-brand-500 px-4 py-2 text-sm font-medium text-zinc-950 hover:bg-brand-400"
           >
             {t.dashboard.newTournament}
           </Link>
@@ -37,7 +37,7 @@ export default async function DashboardPage() {
           {memberships.map(({ tournament: tr, role }) => (
             <li key={tr.id}>
               <Link href={`/dashboard/t/${tr.id}`} className="block">
-                <Card className="transition-colors hover:border-sky-600">
+                <Card className="transition-colors hover:border-brand-500">
                   <div className="mb-1 flex items-center justify-between gap-2">
                     <h2 className="font-semibold">{tr.name}</h2>
                     <span className="rounded bg-zinc-100 px-2 py-0.5 text-xs dark:bg-zinc-800">

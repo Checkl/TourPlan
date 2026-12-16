@@ -15,7 +15,7 @@ async function TournamentHeader({ params }: { params: Promise<{ id: string }> })
         {tr.name}
         <span className="ml-3 align-middle text-sm font-normal text-zinc-500">{t.tournament.status[tr.status]}</span>
       </h1>
-      <Link href={`/t/${tr.slug}`} target="_blank" className="text-sm text-sky-700 hover:underline dark:text-sky-400">
+      <Link href={`/t/${tr.slug}`} target="_blank" className="text-sm text-brand-700 hover:underline dark:text-brand-400">
         {t.tournament.publicPage} ↗
       </Link>
     </div>

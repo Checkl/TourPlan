@@ -20,7 +20,7 @@ export function RegisterForm({ slug, fields, waitlistOnly }: { slug: string; fie
         <Alert kind="success">
           {status === "WAITLIST" ? p.result.WAITLIST(team, waitlistPos) : p.result[status](team)}
         </Alert>
-        <Link href={`/t/${slug}`} className="text-sm text-sky-700 hover:underline dark:text-sky-400">
+        <Link href={`/t/${slug}`} className="text-sm text-brand-700 hover:underline dark:text-brand-400">
           {p.backToTournament}
         </Link>
       </div>

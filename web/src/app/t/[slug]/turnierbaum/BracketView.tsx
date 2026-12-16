@@ -43,7 +43,7 @@ export function BracketBoard({ brackets, me }: { brackets: PublicBracket[]; me: 
 function BracketCard({ m, me }: { m: PublicMatch; me: string | null }) {
   const live = useLiveMatch(m);
   const row = (name: string, id: string | null, won: boolean, score: number | undefined) => (
-    <div className={cx("flex items-center justify-between gap-2 px-2 py-1", id && id === me && "bg-sky-100 dark:bg-sky-950", !id && "text-zinc-500")}>
+    <div className={cx("flex items-center justify-between gap-2 px-2 py-1", id && id === me && "bg-brand-100 dark:bg-brand-950", !id && "text-zinc-500")}>
       <span className={cx("truncate", won && "font-semibold")}>{name}</span>
       {m.score && <span className={cx("font-mono", won && "font-semibold")}>{score}</span>}
     </div>

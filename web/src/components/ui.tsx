@@ -10,7 +10,7 @@ export function cx(...c: (string | false | null | undefined)[]) {
 
 type ButtonVariant = "primary" | "secondary" | "danger" | "ghost";
 const buttonStyles: Record<ButtonVariant, string> = {
-  primary: "bg-sky-700 text-white hover:bg-sky-800 disabled:bg-sky-700/50",
+  primary: "bg-brand-500 font-medium text-zinc-950 hover:bg-brand-400 disabled:bg-brand-500/50",
   secondary:
     "border border-zinc-300 bg-white text-zinc-900 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:bg-zinc-800",
   danger: "bg-red-700 text-white hover:bg-red-800 disabled:bg-red-700/50",
@@ -35,7 +35,7 @@ export function Button({
 }
 
 export const inputClass =
-  "w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 outline-none focus:border-sky-600 focus:ring-2 focus:ring-sky-600/20 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100";
+  "w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100";
 
 export function Input({ className, ...props }: ComponentProps<"input">) {
   return <input className={cx(inputClass, className)} {...props} />;
@@ -73,7 +73,7 @@ export function Field({
 export function Checkbox({ label, ...props }: ComponentProps<"input"> & { label: ReactNode }) {
   return (
     <label className="flex items-center gap-2 text-sm text-zinc-800 dark:text-zinc-200">
-      <input type="checkbox" className="size-4 accent-sky-700" {...props} />
+      <input type="checkbox" className="size-4 accent-brand-600" {...props} />
       {label}
     </label>
   );
@@ -94,7 +94,7 @@ export function Card({ className, ...props }: ComponentProps<"div">) {
 export function Alert({ kind = "error", children }: { kind?: "error" | "info" | "success"; children: ReactNode }) {
   const styles = {
     error: "border-red-200 bg-red-50 text-red-800 dark:border-red-900 dark:bg-red-950 dark:text-red-300",
-    info: "border-sky-200 bg-sky-50 text-sky-900 dark:border-sky-900 dark:bg-sky-950 dark:text-sky-200",
+    info: "border-brand-200 bg-brand-50 text-brand-900 dark:border-brand-900 dark:bg-brand-950 dark:text-brand-200",
     success: "border-green-200 bg-green-50 text-green-900 dark:border-green-900 dark:bg-green-950 dark:text-green-200",
   }[kind];
   return <div className={cx("rounded-md border px-4 py-3 text-sm", styles)}>{children}</div>;

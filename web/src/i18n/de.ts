@@ -57,6 +57,12 @@ export const de = {
     removeAdmin: "Admin entfernen",
     linkOnlyOnce: "Der Link wird nur jetzt angezeigt. Bitte direkt weitergeben.",
   },
+  theme: {
+    label: "Darstellung",
+    system: "Wie System",
+    light: "Hell",
+    dark: "Dunkel",
+  },
   dashboard: {
     title: "Meine Turniere",
     newTournament: "Neues Turnier",
@@ -73,7 +79,7 @@ export const de = {
     },
     discipline: { INDOOR: "Halle", BEACH: "Beach" },
     publicPage: "Öffentliche Seite",
-    tabs: { overview: "Übersicht", teams: "Teams", registration: "Anmeldung", phases: "Phasen", schedule: "Spielplan", results: "Ergebnisse", standings: "Tabellen", final: "Endstand", print: "Drucken" },
+    tabs: { overview: "Übersicht", settings: "Einstellungen", teams: "Teams", registration: "Anmeldung", phases: "Phasen", schedule: "Spielplan", results: "Ergebnisse", standings: "Tabellen", final: "Endstand", print: "Drucken" },
     overview: "Übersicht",
     members: "Turnierleitung",
     addMember: "Co-Leitung hinzufügen",
@@ -83,7 +89,28 @@ export const de = {
     deleteTournament: "Turnier löschen",
     deleteConfirm: "Turnier endgültig löschen? Alle Teams, Spiele und Ergebnisse gehen verloren. Zum Bestätigen den Turniernamen eingeben:",
     deleteNameMismatch: "Der Name stimmt nicht überein.",
-    nextSteps: "Als Nächstes: Phasen (Gruppen, K.-o. …) einrichten. Dieser Bereich folgt in Kürze.",
+    checklist: "So geht es weiter",
+    checklistSteps: {
+      registration: { label: "Anmeldung", done: (n: number) => `${n} ${n === 1 ? "Team" : "Teams"} angemeldet`, todo: "Anmeldeformular einrichten (optional)" },
+      settings: { label: "Spielmodus & Wertung", hint: "Sätze oder Zeitspiel, Tabellenkriterien" },
+      teams: { label: "Teams", done: (n: number) => `${n} bestätigt`, todo: "Teams eintragen oder Anmeldungen bestätigen" },
+      phases: { label: "Phasen", done: (n: number) => `${n} ${n === 1 ? "Phase" : "Phasen"} angelegt`, todo: "Turniermodus wählen (Gruppen, K.-o. …)" },
+      schedule: { label: "Spielplan", done: (n: number) => `${n} Spiele geplant`, todo: "Felder, Zeiten und Spielplan festlegen" },
+    },
+  },
+  settings: {
+    title: "Einstellungen",
+    basics: "Grunddaten",
+    status: "Status",
+    statusHint: "„Anmeldung“: Das Turnier ist ausgeschrieben, Spielmodus und Ablauf stehen noch nicht fest.",
+    format: "Spielmodus & Wertung",
+    slugHint: (slug: string) => `Die öffentliche Adresse bleibt /t/${slug}, auch wenn sich der Name ändert.`,
+    save: "Einstellungen speichern",
+    saved: "Gespeichert.",
+    errors: {
+      invalid: "Bitte die Angaben prüfen.",
+      formatLocked: "Es gibt schon Ergebnisse. Die Spielart und die Satzregeln lassen sich nicht mehr ändern; die Wertung schon.",
+    },
   },
   teams: {
     status: { PENDING: "Wartet auf Bestätigung", CONFIRMED: "Bestätigt", WAITLIST: "Warteliste" },
@@ -575,7 +602,14 @@ export const de = {
   wizard: {
     title: "Neues Turnier",
     steps: ["Grunddaten", "Spielmodus & Wertung", "Felder & Zeitplan", "Anmeldung & Ergebnisse", "Übersicht"],
+    stepsLater: ["Grunddaten", "Anmeldung", "Übersicht"],
     create: "Turnier anlegen",
+    flow: "Wie möchtest du starten?",
+    flowLater: "Ausschreibung mit Anmeldung",
+    flowLaterDesc: "Erst Teams sammeln. Spielmodus, Felder und Zeitplan legst du später fest, z. B. am Turniertag.",
+    flowFull: "Turnier komplett einrichten",
+    flowFullDesc: "Spielmodus, Wertung, Felder und Zeitplan gleich festlegen.",
+    laterHint: "Spielmodus, Wertung, Felder und Zeitplan legst du später unter „Einstellungen“ und „Spielplan“ fest. Bis dahin gelten Standardwerte.",
     // Schritt 1
     name: "Turniername",
     discipline: "Disziplin",
@@ -656,7 +690,7 @@ export const de = {
     registrationSummary: (opens: string, closes: string, maxTeams: number | null, waitlist: boolean) =>
       `Öffnet: ${opens} · Schluss: ${closes}` + (maxTeams ? ` · max. ${maxTeams} Teams${waitlist ? " + Warteliste" : ""}` : ""),
     notSet: "nicht festgelegt",
-    later: "Alles kann später in den Einstellungen geändert werden.",
+    later: "Alles kann später unter „Einstellungen“, „Anmeldung“ und „Spielplan“ geändert werden.",
     errors: {
       name: "Bitte einen Turniernamen mit mindestens 2 Zeichen angeben.",
       generic: "Bitte die markierten Angaben prüfen.",

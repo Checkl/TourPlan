@@ -51,7 +51,7 @@ export default async function AdminPage() {
                 <div className="font-medium">
                   {u.name}{" "}
                   {u.isAdmin && (
-                    <span className="ml-1 rounded bg-sky-100 px-1.5 py-0.5 text-xs text-sky-800 dark:bg-sky-900 dark:text-sky-200">
+                    <span className="ml-1 rounded bg-brand-100 px-1.5 py-0.5 text-xs text-brand-800 dark:bg-brand-900 dark:text-brand-200">
                       {t.admin.admin}
                     </span>
                   )}

@@ -22,7 +22,7 @@ export function FinalTable({ rows, highlight }: { rows: FinalRow[]; highlight?: 
               key={r.teamId ?? `open-${i}`}
               className={cx(
                 first && "border-t border-zinc-100 dark:border-zinc-800",
-                r.teamId && r.teamId === highlight && "bg-sky-100 font-semibold dark:bg-sky-950",
+                r.teamId && r.teamId === highlight && "bg-brand-100 font-semibold dark:bg-brand-950",
               )}
             >
               <td className={cx("py-1.5 pr-2 align-top", r.place !== null && r.place <= 3 && "font-semibold")}>{r.place === null ? "–" : first ? `${r.place}.` : ""}</td>

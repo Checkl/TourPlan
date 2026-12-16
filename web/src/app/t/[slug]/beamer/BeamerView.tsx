@@ -94,7 +94,7 @@ export function BeamerView({
             {pages.length > 1 && (
               <div className="flex gap-1.5">
                 {pages.map((_, i) => (
-                  <span key={i} className={cx("size-2 rounded-full", i === index % pages.length ? "bg-sky-400" : "bg-zinc-700")} />
+                  <span key={i} className={cx("size-2 rounded-full", i === index % pages.length ? "bg-brand-500" : "bg-zinc-700")} />
                 ))}
               </div>
             )}

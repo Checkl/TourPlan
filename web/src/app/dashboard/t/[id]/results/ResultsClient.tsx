@@ -45,7 +45,7 @@ export function ResultsClient({
       <ul className="flex flex-col gap-2">
         {visible.map((r) => (
           <li key={r.dbId}>
-            <Card className={cx("flex flex-col gap-3 p-4", editing === r.dbId && "border-sky-600")}>
+            <Card className={cx("flex flex-col gap-3 p-4", editing === r.dbId && "border-brand-500")}>
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
                   <div className="text-xs text-zinc-500">
@@ -190,12 +190,12 @@ function CodesCard({ tournamentId, settings }: { tournamentId: string; settings:
                       <td className="py-1.5 text-right">
                         {c.code && (
                           <span className="flex justify-end gap-2">
-                            <Link href={`/e/${c.code}`} target="_blank" className="text-sky-700 hover:underline dark:text-sky-400">
+                            <Link href={`/e/${c.code}`} target="_blank" className="text-brand-700 hover:underline dark:text-brand-400">
                               {C.link} ↗
                             </Link>
                             <button
                               type="button"
-                              className="text-sky-700 hover:underline dark:text-sky-400"
+                              className="text-brand-700 hover:underline dark:text-brand-400"
                               onClick={() => {
                                 void navigator.clipboard?.writeText(`${window.location.origin}/e/${c.code}`);
                                 setCopied(c.code);

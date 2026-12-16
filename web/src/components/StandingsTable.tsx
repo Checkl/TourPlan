@@ -30,7 +30,7 @@ export function StandingsTable({ table, highlight }: { table: TableView; highlig
               className={cx(
                 "border-t border-zinc-100 dark:border-zinc-800",
                 tied.has(r.teamId) && r.played > 0 && "bg-amber-50 dark:bg-amber-950/40",
-                highlight === r.teamId && "bg-sky-100 font-semibold dark:bg-sky-950",
+                highlight === r.teamId && "bg-brand-100 font-semibold dark:bg-brand-950",
               )}
             >
               <td className="py-1.5 pr-2">{r.rank}.</td>

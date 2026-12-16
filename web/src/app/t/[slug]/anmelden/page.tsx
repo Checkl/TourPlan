@@ -40,7 +40,7 @@ export default async function RegisterPage({
             </Alert>
             <Link
               href={`/t/${tr.slug}`}
-              className="text-sm text-sky-700 hover:underline dark:text-sky-400"
+              className="text-sm text-brand-700 hover:underline dark:text-brand-400"
             >
               {p.backToTournament}
             </Link>
