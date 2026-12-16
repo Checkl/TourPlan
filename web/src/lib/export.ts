@@ -115,7 +115,7 @@ const b64 = (b: Uint8Array | null) => (b ? Buffer.from(b).toString("base64") : n
 export async function buildBackup(tournamentId: string) {
   const tr = await db.tournament.findUniqueOrThrow({
     where: { id: tournamentId },
-    omit: { printLogo: false, certBackground: false },
+    omit: { printLogo: false, certBackground: false, heroImage: false },
     include: {
       courts: { orderBy: { order: "asc" }, omit: { accessCode: true } },
       teams: { orderBy: { registeredAt: "asc" }, omit: { accessCode: true } },
@@ -130,7 +130,7 @@ export async function buildBackup(tournamentId: string) {
     },
   });
   const ctx = await loadResultsContext(tournamentId);
-  const { printLogo, certBackground, ...rest } = tr;
+  const { printLogo, certBackground, heroImage, ...rest } = tr;
   return {
     format: "tourplan-export",
     version: 1,
@@ -139,6 +139,7 @@ export async function buildBackup(tournamentId: string) {
       ...rest,
       printLogo: b64(printLogo),
       certBackground: b64(certBackground),
+      heroImage: b64(heroImage),
     },
     // berechnete Sicht zum Nachlesen ohne TourPlan
     computed: { standings: standingsView(ctx), final: finalView(ctx).rows },

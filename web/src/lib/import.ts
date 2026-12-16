@@ -93,6 +93,7 @@ export async function importTournament(backup: z.infer<typeof backupSchema>, use
   tournament.slug = slug;
   tournament.printLogo = bytes(tr.printLogo);
   tournament.certBackground = bytes(tr.certBackground);
+  tournament.heroImage = bytes(tr.heroImage);
 
   const stages = tr.stages;
   await db.$transaction(

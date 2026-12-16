@@ -140,6 +140,11 @@ model Tournament {
   announcementLinkLabel     String?
   announcementLinkUrl       String?
   announcementIcon          String? // Symbol im Banner (z. B. "trophy"); leer = kein Symbol
+  // Erscheinungsbild der öffentlichen Seiten: Haupt- und Akzentfarbe (#rrggbb, leer = Standard) und eigenes Herobild
+  themePrimary              String?
+  themeAccent               String?
+  heroImage                 Bytes?
+  heroImageType             String?
   // Ergebnis der Auslosung: Team-IDs in Setzreihenfolge (Platz 1 = Index 0)
   drawOrder                 Json      @default("[]")
 

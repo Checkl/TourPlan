@@ -1,10 +1,10 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useState, useTransition, type ReactNode } from "react";
 import { Alert, Button, Card, Checkbox, Field, Input, Select, buttonClass } from "@/components/ui";
 import { Segmented } from "@/components/FormatFields";
 import { t } from "@/i18n/de";
+import { ImageUpload } from "@/components/ImageUpload";
 import { savePrintTextsAction } from "./actions";
 
 const P = t.print;
@@ -164,6 +164,7 @@ function Settings({ tournamentId, initial }: { tournamentId: string; initial: Pr
         </div>
         <div className="flex flex-col gap-5">
           <ImageUpload
+            failedText={S.errors.failed}
             label={S.background}
             hint={S.backgroundHint(orientation === "PORTRAIT")}
             url={`/print/t/${tournamentId}/hintergrund`}
@@ -177,6 +178,7 @@ function Settings({ tournamentId, initial }: { tournamentId: string; initial: Pr
             previewClass="max-h-40"
           />
           <ImageUpload
+            failedText={S.errors.failed}
             label={S.logo}
             hint={`${S.logoHint} ${S.logoUsage}`}
             url={`/print/t/${tournamentId}/logo`}
@@ -196,75 +198,3 @@ function Settings({ tournamentId, initial }: { tournamentId: string; initial: Pr
 }
 
 /** Bild hochladen, anzeigen und entfernen (Logo bzw. Urkunden-Hintergrund) */
-function ImageUpload(props: {
-  label: string;
-  hint: string;
-  url: string;
-  field: string;
-  maxBytes: number;
-  sizeError: string;
-  present: boolean;
-  emptyText: string;
-  uploadLabel: string;
-  removeLabel: string;
-  previewClass: string;
-}) {
-  const S = P.settings;
-  const router = useRouter();
-  const [error, setError] = useState<string | null>(null);
-  const [version, setVersion] = useState(0);
-  const [pending, start] = useTransition();
-
-  const upload = (file: File) =>
-    start(async () => {
-      setError(null);
-      if (file.size > props.maxBytes) return setError(props.sizeError);
-      const fd = new FormData();
-      fd.set(props.field, file);
-      const res = await fetch(props.url, { method: "POST", body: fd }).catch(() => null);
-      const body = (await res?.json().catch(() => null)) as { error?: string } | null;
-      if (!res?.ok) return setError(body?.error ?? S.errors.failed);
-      setVersion((v) => v + 1);
-      router.refresh();
-    });
-  const remove = () =>
-    start(async () => {
-      await fetch(props.url, { method: "DELETE" });
-      router.refresh();
-    });
-
-  return (
-    <Field label={props.label} hint={props.hint}>
-      <div className="flex flex-col gap-2">
-        {props.present ? (
-          // eslint-disable-next-line @next/next/no-img-element -- Bild aus der Datenbank
-          <img src={`${props.url}?v=${version}`} alt="" className={`${props.previewClass} w-fit rounded-lg border border-zinc-200 bg-white object-contain p-1`} />
-        ) : (
-          <p className="text-sm text-zinc-500">{props.emptyText}</p>
-        )}
-        <div className="flex flex-wrap items-center gap-2">
-          <label className={buttonClass("secondary", "cursor-pointer")}>
-            {props.uploadLabel}
-            <input
-              type="file"
-              accept="image/png,image/jpeg,image/webp"
-              className="sr-only"
-              disabled={pending}
-              onChange={(e) => {
-                const f = e.target.files?.[0];
-                e.target.value = "";
-                if (f) upload(f);
-              }}
-            />
-          </label>
-          {props.present && (
-            <Button variant="ghost" disabled={pending} onClick={remove}>
-              {props.removeLabel}
-            </Button>
-          )}
-        </div>
-        {error && <Alert>{error}</Alert>}
-      </div>
-    </Field>
-  );
-}

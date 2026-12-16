@@ -299,7 +299,7 @@ function Leaders({ tables, slug }: { tables: StageTablesView[]; slug: string }) 
                   <span
                     className={cx(
                       "flex size-7 shrink-0 items-center justify-center rounded-full font-display text-sm font-extrabold text-ink",
-                      r.rank === 1 ? "bg-sun" : r.rank === 2 ? "bg-silver" : r.rank === 3 ? "bg-bronze" : "bg-zinc-200",
+                      r.rank === 1 ? "bg-gold" : r.rank === 2 ? "bg-silver" : r.rank === 3 ? "bg-bronze" : "bg-zinc-200",
                     )}
                   >
                     {r.rank}
@@ -321,7 +321,7 @@ function Podium({ rows, slug }: { rows: FinalView["rows"]; slug: string }) {
   // Reihenfolge auf dem Podest: 2 – 1 – 3
   const steps = [
     { place: 2, color: "bg-silver", height: "h-24 sm:h-28" },
-    { place: 1, color: "bg-sun", height: "h-32 sm:h-40" },
+    { place: 1, color: "bg-gold", height: "h-32 sm:h-40" },
     { place: 3, color: "bg-bronze", height: "h-16 sm:h-20" },
   ];
   return (

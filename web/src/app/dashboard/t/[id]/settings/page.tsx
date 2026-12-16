@@ -4,6 +4,9 @@ import { matchFormatSchema, scoringSchema } from "@/lib/domain/settings";
 import { dateToLocalInput } from "@/lib/timezone";
 import { SettingsClient } from "./SettingsClient";
 import { AnnouncementCard } from "./AnnouncementCard";
+import { AppearanceCard } from "./AppearanceCard";
+import { formatDateTime } from "@/lib/format";
+import { t } from "@/i18n/de";
 import { isAnnouncementIcon } from "@/components/public/AnnouncementIcons";
 
 export default async function SettingsPage({
@@ -28,6 +31,9 @@ export default async function SettingsPage({
       announcementLinkLabel: true,
       announcementLinkUrl: true,
       announcementIcon: true,
+      themePrimary: true,
+      themeAccent: true,
+      heroImageType: true,
     },
   });
   return (
@@ -45,6 +51,12 @@ export default async function SettingsPage({
           scoring: scoringSchema.parse(tr.scoring),
           breakMinutes: tr.breakMinutes,
         }}
+      />
+      <AppearanceCard
+        tournamentId={id}
+        name={tr.name}
+        meta={[t.tournament.discipline[tr.discipline], tr.startsAt && formatDateTime(tr.startsAt), tr.location].filter((x): x is string => !!x)}
+        initial={{ primary: tr.themePrimary, accent: tr.themeAccent, hasHero: !!tr.heroImageType }}
       />
       <AnnouncementCard
         tournamentId={id}

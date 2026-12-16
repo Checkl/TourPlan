@@ -46,13 +46,19 @@ export async function getPublicHeader(slug: string) {
       startsAt: true,
       location: true,
       schedulePublished: true,
+      themePrimary: true,
+      heroImageType: true,
+      updatedAt: true,
       stages: { select: { type: true } },
     },
   });
   if (!tr) notFound();
   const hasBracket = tr.stages.some((s) => s.type !== "ROUND_ROBIN");
   const hasTables = tr.stages.some((s) => s.type === "ROUND_ROBIN");
-  return { ...tr, hasBracket, hasTables };
+  const { heroImageType, updatedAt, ...rest } = tr;
+  // Herobild-URL mit Version, damit ein neues Bild sofort erscheint
+  const heroUrl = heroImageType ? `/t/${tr.slug}/hero?v=${updatedAt.getTime()}` : null;
+  return { ...rest, hasBracket, hasTables, heroUrl };
 }
 
 /** Spielplan, Tabellen und K.-o.-Bäume für die öffentliche Seite (null = nicht veröffentlicht) */

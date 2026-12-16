@@ -48,6 +48,7 @@
   --color-ink: #10302e;
   --color-sun: #ffd23f;
   --color-coral: #ff6b4a;
+  --color-gold: #ffd23f; /* Medaille Platz 1 – bleibt gold, auch wenn die Akzentfarbe (sun) geändert wird */
   --color-silver: #d9dee0;
   --color-bronze: #e0a170;
 }
