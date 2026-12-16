@@ -1,6 +1,5 @@
 import "server-only";
-import type { Prisma } from "@/generated/prisma/client";
-import { db } from "@/lib/db";
+import { db, type Tx } from "@/lib/db";
 import { loadStages } from "@/lib/stages";
 import { loadResultsContext } from "@/lib/results";
 import { reconcileDraw } from "@/lib/domain/draw";
@@ -13,7 +12,7 @@ import type { StagePlan } from "@/lib/domain/stages/types";
 import { describeSource } from "@/lib/domain/stages/analyze";
 import { matchTitle as stageMatchTitle } from "@/lib/domain/stages/names";
 
-type Tx = Prisma.TransactionClient;
+
 
 export type ScheduleContext = Awaited<ReturnType<typeof loadScheduleContext>>;
 

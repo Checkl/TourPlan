@@ -11,6 +11,8 @@ export default async function PrintPage({ params }: PageProps<"/dashboard/t/[id]
       printOrganizer: true,
       printSigner: true,
       printLogoType: true,
+      certOrientation: true,
+      certBackgroundType: true,
       courts: { orderBy: { order: "asc" }, select: { id: true, name: true } },
       stages: { orderBy: { order: "asc" }, select: { id: true, name: true } },
       teams: { where: { status: "CONFIRMED" }, select: { id: true } },
@@ -22,7 +24,13 @@ export default async function PrintPage({ params }: PageProps<"/dashboard/t/[id]
       courts={tr.courts}
       stages={tr.stages}
       teamCount={tr.teams.length}
-      settings={{ organizer: tr.printOrganizer ?? "", signer: tr.printSigner ?? "", hasLogo: tr.printLogoType !== null }}
+      settings={{
+        organizer: tr.printOrganizer ?? "",
+        signer: tr.printSigner ?? "",
+        hasLogo: tr.printLogoType !== null,
+        hasBackground: tr.certBackgroundType !== null,
+        orientation: tr.certOrientation,
+      }}
     />
   );
 }

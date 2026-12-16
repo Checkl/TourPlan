@@ -12,7 +12,7 @@ export async function loadPrint(tournamentId: string) {
     loadResultsContext(tournamentId),
     db.tournament.findUniqueOrThrow({
       where: { id: tournamentId },
-      select: { startsAt: true, location: true, printOrganizer: true, printSigner: true, printLogoType: true },
+      select: { startsAt: true, location: true, printOrganizer: true, printSigner: true, printLogoType: true, certOrientation: true, certBackgroundType: true },
     }),
   ]);
   const rows = matchRows(ctx);
@@ -21,7 +21,7 @@ export async function loadPrint(tournamentId: string) {
     rows,
     placed: rows.filter((r) => r.courtId !== null && r.slot !== null),
     formats: stageFormats(ctx),
-    meta: { ...meta, hasLogo: meta.printLogoType !== null },
+    meta: { ...meta, hasLogo: meta.printLogoType !== null, hasBackground: meta.certBackgroundType !== null },
   };
 }
 

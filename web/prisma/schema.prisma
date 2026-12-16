@@ -117,6 +117,10 @@ model Tournament {
   printLogoType  String?
   printOrganizer String? // z. B. „Veranstalter: TV Musterstadt“
   printSigner    String? // Name unter der Unterschriftslinie
+  // Urkunde: Ausrichtung und optional eigenes Hintergrundbild (Text steht an fester Stelle darüber)
+  certOrientation    CertOrientation @default(LANDSCAPE)
+  certBackground     Bytes?
+  certBackgroundType String?
 
   // Öffentliche Anmeldung
   registrationEnabled Boolean   @default(false)
@@ -333,4 +337,9 @@ model SetScore {
   pointsB Int    @default(0)
 
   @@unique([matchId, setNo])
+}
+
+enum CertOrientation {
+  LANDSCAPE // A4 quer: Motivstreifen links, Text rechts
+  PORTRAIT // A4 hochkant: Motiv oben, Text darunter
 }

@@ -1,10 +1,9 @@
 import "server-only";
-import type { Prisma } from "@/generated/prisma/client";
-import { db } from "@/lib/db";
+import { db, type Tx } from "@/lib/db";
 import { buildStage } from "@/lib/domain/stages/build";
 import { stageDefSchema, type Source, type StageDef, type StageRef } from "@/lib/domain/stages/types";
 
-type Tx = Prisma.TransactionClient;
+
 
 /** Alle Phasen eines Turniers mit geprüfter Definition */
 export async function loadStages(tournamentId: string, tx: Tx = db): Promise<StageRef[]> {

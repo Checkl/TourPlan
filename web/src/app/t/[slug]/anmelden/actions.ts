@@ -37,7 +37,7 @@ export async function registerTeamAction(slug: string, _: RegisterState, formDat
   return db.$transaction(async (tx) => {
     const rows = await tx.$queryRaw<{ id: string }[]>`SELECT id FROM "Tournament" WHERE slug = ${slug} FOR UPDATE`;
     if (rows.length === 0) return { error: p.errors.notPossible };
-    const tr = await tx.tournament.findUniqueOrThrow({ where: { id: rows[0].id }, omit: { printLogo: true } });
+    const tr = await tx.tournament.findUniqueOrThrow({ where: { id: rows[0].id } });
 
     const extra = validateFieldValues(parseFields(tr.registrationFields), extraRaw);
     if ("error" in extra) return { error: extra.error };

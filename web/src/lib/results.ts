@@ -2,7 +2,7 @@ import "server-only";
 import { z } from "zod";
 import { randomInt } from "node:crypto";
 import { Prisma } from "@/generated/prisma/client";
-import { db } from "@/lib/db";
+import { db, type Tx } from "@/lib/db";
 import { loadStages } from "@/lib/stages";
 import { reconcileDraw } from "@/lib/domain/draw";
 import { buildStage } from "@/lib/domain/stages/build";
@@ -22,7 +22,7 @@ import { assignReferees, type Placement } from "@/lib/domain/schedule/plan";
 import type { StagePlan } from "@/lib/domain/stages/types";
 import { t } from "@/i18n/de";
 
-type Tx = Prisma.TransactionClient;
+
 const R = t.results;
 
 export type ResultsContext = Awaited<ReturnType<typeof loadResultsContext>>;

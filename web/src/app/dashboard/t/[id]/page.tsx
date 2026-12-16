@@ -12,7 +12,6 @@ export default async function TournamentPage({ params }: PageProps<"/dashboard/t
   const { role } = await requireTournamentAccess(id);
   const tr = await db.tournament.findUniqueOrThrow({
     where: { id },
-    omit: { printLogo: true },
     include: {
       courts: { orderBy: { order: "asc" } },
       members: { include: { user: { select: { id: true, name: true, email: true } } }, orderBy: { addedAt: "asc" } },

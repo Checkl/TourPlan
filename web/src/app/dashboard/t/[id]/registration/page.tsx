@@ -7,7 +7,7 @@ import { RegistrationSettings } from "./RegistrationSettings";
 export default async function RegistrationPage({ params }: PageProps<"/dashboard/t/[id]/registration">) {
   const { id } = await params;
   await requireTournamentAccess(id);
-  const tr = await db.tournament.findUniqueOrThrow({ where: { id }, omit: { printLogo: true } });
+  const tr = await db.tournament.findUniqueOrThrow({ where: { id } });
   return (
     <RegistrationSettings
       tournamentId={id}
