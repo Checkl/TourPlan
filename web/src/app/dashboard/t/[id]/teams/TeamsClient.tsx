@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { Alert, Button, Card, Field, Input, cx, inputClass } from "@/components/ui";
 import { ExtraFieldInput, formatExtraValue, readExtraFields } from "@/components/ExtraFieldInput";
-import type { RegistrationField } from "@/lib/domain/registration";
+import { plainLabel, type RegistrationField } from "@/lib/domain/registration";
 import { formatDateTime } from "@/lib/format";
 import { t } from "@/i18n/de";
 import { addTeamsAction, deleteTeamAction, setSeedAction, setTeamStatusAction, updateTeamAction } from "./actions";
@@ -143,7 +143,7 @@ function TeamItem({
             <div className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">
               {fields
                 .filter((f) => team.extra[f.id] !== undefined)
-                .map((f) => `${f.label}: ${formatExtraValue(team.extra[f.id])}`)
+                .map((f) => `${plainLabel(f.label)}: ${formatExtraValue(team.extra[f.id])}`)
                 .join(" · ")}
             </div>
           )}

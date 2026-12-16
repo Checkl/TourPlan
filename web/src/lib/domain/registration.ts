@@ -37,18 +37,23 @@ export function validateFieldValues(
     const v = raw[f.id];
     if (f.type === "CHECKBOX") {
       const checked = v === true || v === "on" || v === "true";
-      if (f.required && !checked) return { error: `„${f.label}“ muss bestätigt werden.` };
+      if (f.required && !checked) return { error: `„${plainLabel(f.label)}“ muss bestätigt werden.` };
       values[f.id] = checked;
       continue;
     }
     const text = typeof v === "string" ? v.trim().slice(0, f.type === "TEXTAREA" ? 2000 : 200) : "";
-    if (f.required && !text) return { error: `Bitte „${f.label}“ ausfüllen.` };
+    if (f.required && !text) return { error: `Bitte „${plainLabel(f.label)}“ ausfüllen.` };
     if (f.type === "SELECT" && text && !f.options.includes(text)) {
-      return { error: `Ungültige Auswahl bei „${f.label}“.` };
+      return { error: `Ungültige Auswahl bei „${plainLabel(f.label)}“.` };
     }
     if (text) values[f.id] = text;
   }
   return { values };
+}
+
+/** Beschriftung ohne Link-Syntax: „[Datenschutz](https://…)“ → „Datenschutz“ */
+export function plainLabel(label: string): string {
+  return label.replace(/\[([^\]\n]+)\]\([^)\s]+\)/g, "$1");
 }
 
 // ---------- Anmeldestatus ----------

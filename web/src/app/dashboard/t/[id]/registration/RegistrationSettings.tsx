@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Alert, Button, Card, Checkbox, Field, Input, Select } from "@/components/ui";
+import { Alert, Button, Card, Checkbox, Field, Input, Select, inputClass } from "@/components/ui";
+import { LinkedText } from "@/components/LinkedText";
 import { FIELD_TYPES, type RegistrationField } from "@/lib/domain/registration";
 import { t } from "@/i18n/de";
 import { saveRegistrationSettingsAction, type RegistrationSettingsInput } from "./actions";
@@ -114,7 +115,7 @@ export function RegistrationSettings({ tournamentId, slug, initial }: { tourname
               <Field label={r.fieldOptions} hint={r.fieldOptionsHint}>
                 <textarea
                   rows={3}
-                  className="w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-900"
+                  className={inputClass}
                   value={f.options.join("\n")}
                   onChange={(e) => updateField(i, { options: e.target.value.split("\n") })}
                   onBlur={(e) =>
@@ -152,6 +153,27 @@ export function RegistrationSettings({ tournamentId, slug, initial }: { tourname
         >
           + {r.addField}
         </Button>
+      </Card>
+
+      <Card className="flex flex-col gap-4">
+        <div>
+          <h2 className="font-semibold">{r.notesTitle}</h2>
+          <p className="text-xs text-zinc-500">{r.notesHint}</p>
+        </div>
+        <textarea
+          rows={6}
+          className={inputClass}
+          placeholder={r.notesPlaceholder}
+          maxLength={4000}
+          value={s.registrationNotes ?? ""}
+          onChange={(e) => set("registrationNotes", e.target.value || null)}
+        />
+        {s.registrationNotes?.trim() && (
+          <div className="rounded-md border border-dashed border-zinc-300 p-3 dark:border-zinc-700">
+            <p className="mb-1 text-xs text-zinc-500">{r.notesPreview}</p>
+            <LinkedText text={s.registrationNotes} className="text-sm text-zinc-700 dark:text-zinc-300" />
+          </div>
+        )}
       </Card>
 
       {msg && <Alert kind={msg.kind}>{msg.text}</Alert>}

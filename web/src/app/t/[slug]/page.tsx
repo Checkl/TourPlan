@@ -3,7 +3,7 @@ import { getPublicHeader, getPublicTournament } from "@/lib/public";
 import { PublicHeader } from "@/components/public/PublicHeader";
 import { freeSlots } from "@/lib/domain/registration";
 import { formatDateTime } from "@/lib/format";
-import { Card } from "@/components/ui";
+import { Card, cx } from "@/components/ui";
 import { t } from "@/i18n/de";
 
 const p = t.publicPage;
@@ -22,7 +22,12 @@ export default async function PublicTournamentPage({ params }: PageProps<"/t/[sl
       <PublicHeader tr={header} />
 
       {state !== "DISABLED" && (
-        <Card className="mt-6 flex flex-wrap items-center justify-between gap-4">
+        <Card
+          className={cx(
+            "mt-6 flex flex-wrap items-center justify-between gap-4",
+            state === "WAITLIST_ONLY" && "border-amber-300 bg-amber-50 dark:border-amber-400/40 dark:bg-amber-400/10",
+          )}
+        >
           <div className="text-sm">
             <p className="font-medium">
               {state === "NOT_YET_OPEN" ? p.state.NOT_YET_OPEN(formatDateTime(tr.registrationOpensAt)) : p.state[state]}
@@ -39,7 +44,7 @@ export default async function PublicTournamentPage({ params }: PageProps<"/t/[sl
               href={`/t/${tr.slug}/anmelden`}
               className="rounded-md bg-brand-500 px-4 py-2 text-sm font-medium text-white dark:text-zinc-950 hover:bg-brand-600 dark:hover:bg-brand-400"
             >
-              {p.register}
+              {state === "WAITLIST_ONLY" ? p.submitWaitlist : p.register}
             </Link>
           )}
         </Card>

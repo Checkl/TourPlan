@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import Script from "next/script";
 import { Suspense } from "react";
 import { SiteHeader } from "@/components/SiteHeader";
 import { t } from "@/i18n/de";
@@ -26,7 +27,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     // data-theme setzt das Skript schon vor React, daher suppressHydrationWarning
     <html lang="de" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`} suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+        <Script id="theme" strategy="beforeInteractive">
+          {THEME_SCRIPT}
+        </Script>
       </head>
       <body className="flex min-h-full flex-col bg-zinc-50 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100">
         <Suspense fallback={<div className="site-header h-14 border-b border-zinc-200 dark:border-zinc-800" />}>

@@ -128,6 +128,8 @@ model Tournament {
   showTeamList        Boolean   @default(true) // Meldeliste öffentlich anzeigen
   // Zusätzliche Formularfelder, siehe src/lib/domain/registration.ts
   registrationFields  Json      @default("[]")
+  // Hinweise vor dem Absenden (z. B. Datenschutz); Links als [Text](https://…) oder nackte URL
+  registrationNotes   String?
   // Ergebnis der Auslosung: Team-IDs in Setzreihenfolge (Platz 1 = Index 0)
   drawOrder           Json      @default("[]")
 

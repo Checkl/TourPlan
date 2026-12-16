@@ -19,6 +19,7 @@ const settingsSchema = z
     registrationNeedsApproval: z.boolean(),
     showTeamList: z.boolean(),
     registrationFields: registrationFieldsSchema,
+    registrationNotes: z.string().max(4000).nullable(),
   })
   .refine((d) => !d.registrationOpensAt || !d.registrationClosesAt || d.registrationOpensAt < d.registrationClosesAt, {
     message: t.registration.errors.closeBeforeOpen,
@@ -38,6 +39,7 @@ export async function saveRegistrationSettingsAction(
     where: { id: tournamentId },
     data: {
       ...d,
+      registrationNotes: d.registrationNotes?.trim() || null,
       registrationOpensAt: d.registrationOpensAt ? localInputToDate(d.registrationOpensAt) : null,
       registrationClosesAt: d.registrationClosesAt ? localInputToDate(d.registrationClosesAt) : null,
     },

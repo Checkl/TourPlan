@@ -1,5 +1,6 @@
 import type { RegistrationField } from "@/lib/domain/registration";
 import { Field, Input, Select, inputClass } from "./ui";
+import { InlineLinkedText } from "./LinkedText";
 import { t } from "@/i18n/de";
 
 /** Formularfeld für ein Zusatzfeld der Anmeldung; Name im Formular: extra.<id> */
@@ -27,7 +28,10 @@ export function ExtraFieldInput({
           required={required}
           className="mt-0.5 size-4 accent-brand-600"
         />
-        <span>{label}</span>
+        <span>
+          <InlineLinkedText text={field.label} />
+          {field.required && " *"}
+        </span>
       </label>
     );
   }

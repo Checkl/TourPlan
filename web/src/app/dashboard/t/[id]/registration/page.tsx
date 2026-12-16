@@ -21,6 +21,7 @@ export default async function RegistrationPage({ params }: PageProps<"/dashboard
         registrationNeedsApproval: tr.registrationNeedsApproval,
         showTeamList: tr.showTeamList,
         registrationFields: parseFields(tr.registrationFields),
+        registrationNotes: tr.registrationNotes,
       }}
     />
   );
