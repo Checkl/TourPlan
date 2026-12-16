@@ -4,6 +4,7 @@ import { matchFormatSchema, scoringSchema } from "@/lib/domain/settings";
 import { dateToLocalInput } from "@/lib/timezone";
 import { SettingsClient } from "./SettingsClient";
 import { AnnouncementCard } from "./AnnouncementCard";
+import { isAnnouncementIcon } from "@/components/public/AnnouncementIcons";
 
 export default async function SettingsPage({
   params,
@@ -26,6 +27,7 @@ export default async function SettingsPage({
       announcementText: true,
       announcementLinkLabel: true,
       announcementLinkUrl: true,
+      announcementIcon: true,
     },
   });
   return (
@@ -51,6 +53,7 @@ export default async function SettingsPage({
           text: tr.announcementText ?? "",
           linkLabel: tr.announcementLinkLabel ?? "",
           linkUrl: tr.announcementLinkUrl ?? "",
+          icon: isAnnouncementIcon(tr.announcementIcon) ? tr.announcementIcon : "",
         }}
       />
     </div>

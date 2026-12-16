@@ -5,6 +5,7 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { requireTournamentAccess } from "@/lib/auth/access";
 import { t } from "@/i18n/de";
+import { ANNOUNCEMENT_ICONS } from "@/components/public/AnnouncementIcons";
 
 const E = t.settings.announcement.errors;
 const opt = (max: number) => z.string().trim().max(max);
@@ -14,6 +15,7 @@ const schema = z
     title: opt(120),
     text: opt(1000),
     linkLabel: opt(40),
+    icon: z.union([z.literal(""), z.enum(ANNOUNCEMENT_ICONS)]),
     linkUrl: opt(500).refine((v) => v === "" || /^https?:\/\/\S+$/i.test(v), { message: E.url }),
   })
   .refine((d) => !d.linkLabel === !d.linkUrl, { message: E.linkBoth });
@@ -33,6 +35,7 @@ export async function saveAnnouncementAction(tournamentId: string, input: Announ
       announcementText: d.text || null,
       announcementLinkLabel: d.linkLabel || null,
       announcementLinkUrl: d.linkUrl || null,
+      announcementIcon: d.icon || null,
     },
     select: { slug: true },
   });

@@ -65,7 +65,7 @@ export default async function PublicTournamentPage({ params }: PageProps<"/t/[sl
 
       <Announcement
         className="mt-8"
-        a={{ title: tr.announcementTitle, text: tr.announcementText, linkLabel: tr.announcementLinkLabel, linkUrl: tr.announcementLinkUrl }}
+        a={{ title: tr.announcementTitle, text: tr.announcementText, linkLabel: tr.announcementLinkLabel, linkUrl: tr.announcementLinkUrl, icon: tr.announcementIcon }}
       />
     </main>
   );

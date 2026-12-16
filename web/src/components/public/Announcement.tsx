@@ -1,11 +1,13 @@
 import { LinkedText } from "@/components/LinkedText";
 import { cx } from "@/components/ui";
+import { AnnouncementSymbol, isAnnouncementIcon } from "./AnnouncementIcons";
 
 export type AnnouncementData = {
   title: string | null;
   text: string | null;
   linkLabel: string | null;
   linkUrl: string | null;
+  icon: string | null;
 };
 
 export function hasAnnouncement(a: AnnouncementData): boolean {
@@ -23,11 +25,7 @@ export function Announcement({ a, className }: { a: AnnouncementData; className?
         className,
       )}
     >
-      <svg width="48" height="48" viewBox="0 0 48 48" className="shrink-0" aria-hidden="true">
-        <path d="M18 34V10l20-4v24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinejoin="round" />
-        <circle cx="13" cy="34" r="6" fill="currentColor" />
-        <circle cx="33" cy="30" r="6" fill="currentColor" />
-      </svg>
+      {isAnnouncementIcon(a.icon) && <AnnouncementSymbol icon={a.icon} className="size-12 shrink-0" />}
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         {a.title && <h2 className="text-2xl leading-tight font-extrabold text-balance">{a.title}</h2>}
         {a.text && (

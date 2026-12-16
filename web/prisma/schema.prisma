@@ -139,6 +139,7 @@ model Tournament {
   announcementText          String?
   announcementLinkLabel     String?
   announcementLinkUrl       String?
+  announcementIcon          String? // Symbol im Banner (z. B. "trophy"); leer = kein Symbol
   // Ergebnis der Auslosung: Team-IDs in Setzreihenfolge (Platz 1 = Index 0)
   drawOrder                 Json      @default("[]")
 

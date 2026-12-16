@@ -114,6 +114,18 @@ export const de = {
     announcement: {
       title: "Ankündigung",
       hint: "Erscheint als gelbes Banner unten auf der öffentlichen Übersichtsseite – z. B. Siegerehrung, Party oder Hinweise zur Anreise. Leer lassen, um nichts anzuzeigen.",
+      icon: "Symbol",
+      icons: {
+        none: "Ohne",
+        megaphone: "Hinweis",
+        info: "Info",
+        clock: "Zeit",
+        trophy: "Siegerehrung",
+        music: "Musik & Party",
+        food: "Essen & Trinken",
+        sun: "Wetter",
+        pin: "Anreise & Ort",
+      },
       heading: "Überschrift",
       headingPlaceholder: "Ab 18 Uhr: Siegerehrung & Beach-Party",
       text: "Text",
