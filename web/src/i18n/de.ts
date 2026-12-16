@@ -1,7 +1,7 @@
 // Alle Oberflächentexte zentral, damit später weitere Sprachen ergänzt werden können.
 export const de = {
   app: { name: "TourPlan", tagline: "Turniersystem für Volleyball" },
-  nav: { dashboard: "Meine Turniere", admin: "Verwaltung", logout: "Abmelden", login: "Anmelden" },
+  nav: { dashboard: "Meine Turniere", admin: "Verwaltung", logout: "Abmelden", login: "Anmelden", menu: "Menü" },
   common: {
     save: "Speichern",
     cancel: "Abbrechen",

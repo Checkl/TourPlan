@@ -9,7 +9,7 @@ export function PublicHeader({ tr }: { tr: Awaited<ReturnType<typeof getPublicHe
   return (
     <header>
       {/* Türkise Bühne mit Sonne und Welle (Styleguide „Grafische Elemente“) */}
-      <div className="relative overflow-hidden rounded-[2rem] bg-brand-500 px-6 pt-8 pb-16 text-white sm:px-10 sm:pt-10 sm:pb-20">
+      <div className="relative overflow-hidden rounded-[2rem] bg-brand-500 px-6 pt-8 pb-16 text-white sm:px-10 sm:pt-10 sm:pb-20 lg:px-12 lg:pt-12 lg:pb-24">
         <svg className="absolute -top-16 -right-12 size-56 sm:-top-20 sm:-right-10 sm:size-72" viewBox="0 0 360 360" aria-hidden="true">
           <circle cx="180" cy="180" r="150" fill="var(--color-sun)" />
           <circle cx="180" cy="180" r="176" fill="none" stroke="var(--color-sun)" strokeWidth="4" strokeDasharray="2 18" strokeLinecap="round" />
@@ -21,7 +21,7 @@ export function PublicHeader({ tr }: { tr: Awaited<ReturnType<typeof getPublicHe
         {meta.length > 0 && (
           <p className="relative inline-flex rounded-full bg-paper px-3.5 py-1.5 text-sm font-semibold text-ink">{meta.join(" · ")}</p>
         )}
-        <h1 className="relative mt-4 max-w-2xl text-4xl leading-[0.95] font-extrabold tracking-tight text-balance sm:text-6xl">{tr.name}</h1>
+        <h1 className="relative mt-4 max-w-2xl text-4xl leading-[0.95] font-extrabold tracking-tight text-balance sm:text-6xl lg:text-7xl">{tr.name}</h1>
       </div>
       <PublicNav slug={tr.slug} published={tr.schedulePublished} hasTables={tr.hasTables} hasBracket={tr.hasBracket} />
     </header>

@@ -1,4 +1,4 @@
-import { Alert, cx } from "@/components/ui";
+import { Alert } from "@/components/ui";
 import { LiveHint, LiveProvider } from "@/components/public/Live";
 import { PublicHeader } from "@/components/public/PublicHeader";
 import { getPublicHeader, getPublicResults } from "@/lib/public";
@@ -14,7 +14,7 @@ export default async function PublicSchedulePage({
   const tr = await getPublicHeader(slug);
   if (!tr.schedulePublished) {
     return (
-      <main className="mx-auto w-full max-w-3xl px-4 py-8">
+      <main className="mx-auto w-full max-w-[1600px] px-4 py-6 sm:px-6 sm:py-8 lg:px-10">
         <PublicHeader tr={tr} />
         <div className="mt-6">
           <Alert kind="info">{P.notPublished}</Alert>
@@ -53,7 +53,7 @@ export default async function PublicSchedulePage({
   if (used.has(null)) courts.push({ id: null, name: t.common.none });
 
   return (
-    <main className={cx("mx-auto w-full px-4 py-8", courts.length > 2 ? "max-w-6xl" : "max-w-3xl")}>
+    <main className="mx-auto w-full max-w-[1600px] px-4 py-6 sm:px-6 sm:py-8 lg:px-10">
       <PublicHeader tr={tr} />
       <LiveProvider slug={tr.slug} renderedAt={data.renderedAt}>
         <LiveHint />

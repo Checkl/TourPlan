@@ -18,14 +18,14 @@ export default async function PublicTournamentPage({ params }: PageProps<"/t/[sl
   const waitlist = tr.teams.filter((x) => x.status === "WAITLIST");
 
   return (
-    <main className="mx-auto w-full max-w-3xl px-4 py-8">
+    <main className="mx-auto w-full max-w-[1600px] px-4 py-6 sm:px-6 sm:py-8 lg:px-10">
       <PublicHeader tr={header} />
 
       {state !== "DISABLED" && (
         <Card
           className={cx(
             "mt-6 flex flex-wrap items-center justify-between gap-4",
-            state === "WAITLIST_ONLY" && "border-amber-300 bg-amber-50 dark:border-amber-400/40 dark:bg-amber-400/10",
+            state === "WAITLIST_ONLY" && "border border-amber-300 bg-amber-50 dark:border-amber-400/40 dark:bg-amber-400/10",
           )}
         >
           <div className="text-sm">
@@ -40,10 +40,7 @@ export default async function PublicTournamentPage({ params }: PageProps<"/t/[sl
             )}
           </div>
           {canRegister && (
-            <Link
-              href={`/t/${tr.slug}/anmelden`}
-              className={buttonClass()}
-            >
+            <Link href={`/t/${tr.slug}/anmelden`} className={buttonClass("primary", "w-full sm:w-auto")}>
               {state === "WAITLIST_ONLY" ? p.submitWaitlist : p.register}
             </Link>
           )}
@@ -76,7 +73,7 @@ function TeamList({ title, names, numbered }: { title: string; names: string[]; 
       <h3 className="mb-2 text-sm font-semibold text-zinc-600 dark:text-zinc-400">
         {title} ({names.length})
       </h3>
-      <List className={numbered ? "list-decimal pl-5 text-sm" : "grid gap-1 text-sm sm:grid-cols-2"}>
+      <List className={numbered ? "list-decimal pl-5 text-sm" : "grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"}>
         {names.map((n, i) => (
           <li key={`${n}-${i}`}>{n}</li>
         ))}

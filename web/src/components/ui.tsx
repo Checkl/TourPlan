@@ -88,7 +88,7 @@ export function Card({ className, ...props }: ComponentProps<"div">) {
   return (
     <div
       className={cx(
-        "rounded-3xl bg-paper p-6 dark:bg-zinc-900",
+        "rounded-3xl bg-paper p-4 sm:p-6 dark:bg-zinc-900",
         className,
       )}
       {...props}

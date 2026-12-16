@@ -4,13 +4,16 @@ import logo from "../../public/logo.png";
 import { getCurrentUser } from "@/lib/auth/session";
 import { logoutAction } from "@/app/(auth)/actions";
 import { t } from "@/i18n/de";
+import { MobileMenu } from "./MobileMenu";
 import { ThemeToggle } from "./ThemeToggle";
+
+const menuItem = "rounded-xl px-3 py-2.5 font-semibold hover:bg-zinc-100 dark:hover:bg-zinc-800";
 
 export async function SiteHeader() {
   const user = await getCurrentUser();
   return (
     <header className="site-header border-b border-zinc-200 bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-950">
-      <div className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-4 px-4">
+      <div className="mx-auto flex h-16 w-full max-w-[1600px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-10">
         <Link
           href={user ? "/dashboard" : "/"}
           className="flex items-center gap-2.5 font-display text-2xl font-extrabold tracking-tight text-ink dark:text-zinc-50"
@@ -18,7 +21,8 @@ export async function SiteHeader() {
           <Image src={logo} alt="" className="h-8 w-auto" priority />
           {t.app.name}
         </Link>
-        <nav className="flex items-center gap-4 text-sm font-semibold">
+        {/* breite Bildschirme: Links nebeneinander */}
+        <nav className="hidden items-center gap-5 text-sm font-semibold md:flex">
           <ThemeToggle />
           {user ? (
             <>
@@ -30,7 +34,7 @@ export async function SiteHeader() {
                   {t.nav.admin}
                 </Link>
               )}
-              <span className="hidden text-zinc-500 sm:inline">{user.name}</span>
+              <span className="text-zinc-500">{user.name}</span>
               <form action={logoutAction}>
                 <button className="hover:underline">{t.nav.logout}</button>
               </form>
@@ -41,6 +45,32 @@ export async function SiteHeader() {
             </Link>
           )}
         </nav>
+        {/* Handy: Menü-Button */}
+        <MobileMenu>
+          {user ? (
+            <>
+              <span className="px-3 pt-1 pb-2 text-sm text-zinc-500">{user.name}</span>
+              <Link href="/dashboard" className={menuItem}>
+                {t.nav.dashboard}
+              </Link>
+              {user.isAdmin && (
+                <Link href="/admin" className={menuItem}>
+                  {t.nav.admin}
+                </Link>
+              )}
+              <form action={logoutAction}>
+                <button className={`${menuItem} w-full text-left`}>{t.nav.logout}</button>
+              </form>
+            </>
+          ) : (
+            <Link href="/login" className={menuItem}>
+              {t.nav.login}
+            </Link>
+          )}
+          <div className="mt-2 border-t border-zinc-200 px-3 pt-3 dark:border-zinc-800">
+            <ThemeToggle />
+          </div>
+        </MobileMenu>
       </div>
     </header>
   );

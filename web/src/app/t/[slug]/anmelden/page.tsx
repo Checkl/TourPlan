@@ -21,40 +21,43 @@ export default async function RegisterPage({ params }: PageProps<"/t/[slug]/anme
   ].filter(Boolean);
 
   return (
-    <main className="mx-auto w-full max-w-3xl px-4 py-8">
-      <Link href={`/t/${tr.slug}`} className="text-sm text-zinc-500 hover:text-zinc-900 hover:underline dark:hover:text-zinc-100">
-        ← {p.backToTournament}
-      </Link>
-      <h1 className="mt-3 text-3xl font-bold tracking-tight">{p.registerTitle(tr.name)}</h1>
-      {meta.length > 0 && <p className="mt-1 text-zinc-600 dark:text-zinc-400">{meta.join(" · ")}</p>}
-      {facts.length > 0 && (
-        <p className="mt-3 flex flex-wrap gap-2 text-sm">
-          {facts.map((f) => (
-            <span key={f} className="rounded-full bg-zinc-200/70 px-3 py-1 dark:bg-zinc-800">
-              {f}
-            </span>
-          ))}
-        </p>
-      )}
+    <main className="mx-auto w-full max-w-[1600px] px-4 py-6 sm:px-6 sm:py-8 lg:px-10">
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:gap-10">
+        <div className="lg:sticky lg:top-6">
+          <Link href={`/t/${tr.slug}`} className="text-sm text-zinc-500 hover:text-zinc-900 hover:underline dark:hover:text-zinc-100">
+            ← {p.backToTournament}
+          </Link>
+          <h1 className="mt-3 text-4xl font-extrabold text-balance">{p.registerTitle(tr.name)}</h1>
+          {meta.length > 0 && <p className="mt-1 text-zinc-600 dark:text-zinc-400">{meta.join(" · ")}</p>}
+          {facts.length > 0 && (
+            <p className="mt-3 flex flex-wrap gap-2 text-sm">
+              {facts.map((f) => (
+                <span key={f} className="rounded-full bg-zinc-200/70 px-3 py-1 dark:bg-zinc-800">
+                  {f}
+                </span>
+              ))}
+            </p>
+          )}
 
-      {waitlistOnly && (
-        <div className="mt-6">
-          <Alert kind="warning">
-            <p className="font-semibold">{p.waitlistTitle}</p>
-            <p className="mt-1">{p.waitlistBody}</p>
-          </Alert>
+          {waitlistOnly && (
+            <div className="mt-6">
+              <Alert kind="warning">
+                <p className="font-semibold">{p.waitlistTitle}</p>
+                <p className="mt-1">{p.waitlistBody}</p>
+              </Alert>
+            </div>
+          )}
         </div>
-      )}
-
-      <Card className="mt-6">
-        {canRegister ? (
-          <RegisterForm slug={tr.slug} fields={fields} waitlistOnly={waitlistOnly} notes={tr.registrationNotes} />
-        ) : (
-          <Alert kind="info">
-            {state === "NOT_YET_OPEN" ? p.state.NOT_YET_OPEN(formatDateTime(tr.registrationOpensAt)) : p.state[state]}
-          </Alert>
-        )}
-      </Card>
+        <Card>
+          {canRegister ? (
+            <RegisterForm slug={tr.slug} fields={fields} waitlistOnly={waitlistOnly} notes={tr.registrationNotes} />
+          ) : (
+            <Alert kind="info">
+              {state === "NOT_YET_OPEN" ? p.state.NOT_YET_OPEN(formatDateTime(tr.registrationOpensAt)) : p.state[state]}
+            </Alert>
+          )}
+        </Card>
+      </div>
     </main>
   );
 }

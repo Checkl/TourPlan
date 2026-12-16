@@ -24,7 +24,7 @@ async function TournamentHeader({ params }: { params: Promise<{ id: string }> })
 
 export default function TournamentLayout({ children, params }: LayoutProps<"/dashboard/t/[id]">) {
   return (
-    <main className="mx-auto w-full max-w-5xl px-4 pt-8 pb-24">
+    <main className="mx-auto w-full max-w-[1600px] px-4 pt-6 pb-24 sm:px-6 sm:pt-8 lg:px-10">
       <Suspense fallback={<div className="mb-4 h-8 w-64 animate-pulse rounded bg-zinc-200 dark:bg-zinc-800" />}>
         <TournamentHeader params={params} />
       </Suspense>

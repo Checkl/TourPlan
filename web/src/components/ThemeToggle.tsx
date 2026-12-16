@@ -55,7 +55,7 @@ export function ThemeToggle() {
     ["dark", t.theme.dark, <MoonIcon key="d" />],
   ];
   return (
-    <div role="radiogroup" aria-label={t.theme.label} className="flex rounded-full border border-zinc-300 p-0.5 dark:border-zinc-700">
+    <div role="radiogroup" aria-label={t.theme.label} className="inline-flex rounded-full border border-zinc-300 p-0.5 dark:border-zinc-700">
       {options.map(([value, label, icon]) => (
         <button
           key={value}

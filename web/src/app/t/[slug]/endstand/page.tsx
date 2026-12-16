@@ -14,7 +14,7 @@ export default async function PublicFinalPage({
   const tr = await getPublicHeader(slug);
   const data = tr.schedulePublished ? await getPublicFinal(tr.id) : null;
   return (
-    <main className="mx-auto w-full max-w-3xl px-4 py-8">
+    <main className="mx-auto w-full max-w-[1600px] px-4 py-6 sm:px-6 sm:py-8 lg:px-10">
       <PublicHeader tr={tr} />
       {data ? (
         <LiveProvider slug={tr.slug} renderedAt={data.renderedAt}>

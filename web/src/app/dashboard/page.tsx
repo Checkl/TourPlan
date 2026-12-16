@@ -14,7 +14,7 @@ export default async function DashboardPage() {
   });
 
   return (
-    <main className="mx-auto w-full max-w-5xl px-4 py-8">
+    <main className="mx-auto w-full max-w-[1600px] px-4 py-6 sm:px-6 sm:py-8 lg:px-10">
       <PageTitle
         actions={
           <Link
