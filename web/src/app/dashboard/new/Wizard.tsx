@@ -37,6 +37,7 @@ export function Wizard() {
   const [formatType, setFormatType] = useState<"SETS" | "TIMED">("SETS");
   const [sets, setSets] = useState<SetsFormat>(defaultMatchFormat("INDOOR") as SetsFormat);
   const [timedMinutes, setTimedMinutes] = useState(15);
+  const [timedBreakMinutes, setTimedBreakMinutes] = useState(5);
   const [scoring, setScoring] = useState<Scoring>(defaultScoring);
   // Schritt 3
   const [courts, setCourts] = useState<string[]>(["Feld 1", "Feld 2"]);
@@ -78,8 +79,9 @@ export function Wizard() {
     matchFormat: formatType === "SETS" ? sets : { type: "TIMED", minutes: timedMinutes },
     scoring,
     courts: courts.map((c, i) => c.trim() || `Feld ${i + 1}`),
-    matchSlotMinutes,
-    breakMinutes,
+    // Bei Zeitspielen ist das Zeitfenster genau die Spielzeit, die Pause folgt danach
+    matchSlotMinutes: formatType === "TIMED" ? timedMinutes : matchSlotMinutes,
+    breakMinutes: formatType === "TIMED" ? timedBreakMinutes : breakMinutes,
     minRestSlots,
     assignReferees,
     resultEntryMode,
@@ -216,9 +218,14 @@ export function Wizard() {
                 </div>
               </>
             ) : (
-              <Field label={w.minutes}>
-                <NumberInput className="w-32" value={timedMinutes} min={1} max={180} onChange={setTimedMinutes} />
-              </Field>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field label={w.minutes}>
+                  <NumberInput className="w-32" value={timedMinutes} min={1} max={180} onChange={setTimedMinutes} />
+                </Field>
+                <Field label={w.timedBreak} hint={w.timedBreakHint}>
+                  <NumberInput className="w-32" value={timedBreakMinutes} min={0} max={120} onChange={setTimedBreakMinutes} />
+                </Field>
+              </div>
             )}
 
             <hr className="border-zinc-200 dark:border-zinc-800" />
@@ -256,13 +263,20 @@ export function Wizard() {
                 ))}
               </div>
             </Field>
+            {formatType === "TIMED" && (
+              <p className="text-sm text-zinc-600 dark:text-zinc-400">{w.timedRhythm(timedMinutes, timedBreakMinutes)}</p>
+            )}
             <div className="grid gap-4 sm:grid-cols-3">
-              <Field label={w.matchSlotMinutes}>
-                <NumberInput value={matchSlotMinutes} min={1} max={240} onChange={setMatchSlotMinutes} />
-              </Field>
-              <Field label={w.breakMinutes}>
-                <NumberInput value={breakMinutes} min={0} max={120} onChange={setBreakMinutes} />
-              </Field>
+              {formatType === "SETS" && (
+                <>
+                  <Field label={w.matchSlotMinutes}>
+                    <NumberInput value={matchSlotMinutes} min={1} max={240} onChange={setMatchSlotMinutes} />
+                  </Field>
+                  <Field label={w.breakMinutes}>
+                    <NumberInput value={breakMinutes} min={0} max={120} onChange={setBreakMinutes} />
+                  </Field>
+                </>
+              )}
               <Field label={w.minRestSlots}>
                 <NumberInput value={minRestSlots} min={0} max={10} onChange={setMinRestSlots} />
               </Field>
@@ -488,7 +502,9 @@ function Summary({ input }: { input: CreateTournamentInput }) {
         input.scoring.tieBreakers.map((tb) => w.tieBreaker[tb]).join(" → "),
     ],
     [w.courts, input.courts.join(", ")],
-    [w.matchSlotMinutes, w.slotSummary(input.matchSlotMinutes, input.breakMinutes)],
+    mf.type === "TIMED"
+      ? [w.timing, w.timedSummary(input.matchSlotMinutes, input.breakMinutes)]
+      : [w.matchSlotMinutes, w.slotSummary(input.matchSlotMinutes, input.breakMinutes)],
     [w.assignReferees, input.assignReferees ? t.common.yes : t.common.no],
     [w.resultEntry, w.resultEntryMode[input.resultEntryMode]],
     [

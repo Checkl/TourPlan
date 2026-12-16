@@ -196,6 +196,10 @@ export const de = {
     slotMinutes: "Dauer eines Zeitfensters (Min.)",
     slotMinutesHint: "Spielzeit inkl. Wechsel. Bei Satzspielen ein Richtwert.",
     breakMinutes: "Puffer zwischen Zeitfenstern (Min.)",
+    timedSlotMinutes: "Spielzeit (Min.)",
+    timedSlotHint: "Zeitspiel: gilt zugleich als Spielzeit des Turniers.",
+    timedBreakMinutes: "Pause zwischen den Spielen (Min.)",
+    timedBreakHint: "Feldwechsel, Einspielen, Ergebnis melden.",
     minRestSlots: "Mindestpause eines Teams (Zeitfenster)",
     minRestHint: "0 = Teams dürfen direkt hintereinander spielen.",
     assignReferees: "Schiedsrichter automatisch einteilen",
@@ -592,6 +596,8 @@ export const de = {
     winByTwo: "Mit 2 Punkten Vorsprung gewinnen",
     pointCap: "Höchstpunktzahl (optional)",
     minutes: "Spielzeit in Minuten",
+    timedBreak: "Pause zwischen den Spielen (Minuten)",
+    timedBreakHint: "Zeit für Feldwechsel, Einspielen und Ergebnis melden.",
     scoring: "Wertung",
     pointsWin: "Punkte für Sieg",
     pointsDraw: "Punkte für Unentschieden",
@@ -615,6 +621,8 @@ export const de = {
     courtNames: "Feldnamen",
     matchSlotMinutes: "Länge eines Zeitfensters (Minuten, inkl. Wechsel)",
     breakMinutes: "Puffer zwischen Zeitfenstern (Minuten)",
+    timedRhythm: (game: number, pause: number) =>
+      `Alle ${game + pause} Minuten beginnt eine neue Spielrunde (${game} Min. Spielzeit + ${pause} Min. Pause). Ändern kannst du das unter „Spielmodus & Wertung“.`,
     minRestSlots: "Mindestpause eines Teams zwischen eigenen Spielen (Zeitfenster)",
     assignReferees: "Schiedsrichter aus spielfreien Teams einteilen",
     // Schritt 4
@@ -638,6 +646,8 @@ export const de = {
     teams: "Teams",
     minutesShort: (n: number) => `${n} Min.`,
     slotSummary: (slot: number, pause: number) => `${slot} Min. (+ ${pause} Min. Puffer)`,
+    timedSummary: (game: number, pause: number) => `${game} Min. Spielzeit + ${pause} Min. Pause`,
+    timing: "Spielrhythmus",
     setsSummary: (f: { mode: "FIXED" | "BEST_OF"; sets: number; pointsPerSet: number; decidingSetPoints: number | null; winByTwo: boolean; pointCap: number | null }) =>
       `${f.sets} ${f.mode === "FIXED" ? (f.sets === 1 ? "Satz" : "feste Sätze") : "Sätze max. (Gewinnsätze)"} bis ${f.pointsPerSet}` +
       (f.decidingSetPoints ? `, letzter Satz bis ${f.decidingSetPoints}` : "") +

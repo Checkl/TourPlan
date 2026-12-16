@@ -8,6 +8,7 @@ import { requireTournamentAccess } from "@/lib/auth/access";
 import { hasResult, loadScheduleContext, savePlacements } from "@/lib/schedule";
 import { planSchedule, type Placement } from "@/lib/domain/schedule/plan";
 import { scheduleConfigSchema, toMinutes } from "@/lib/domain/schedule/times";
+import { matchFormatSchema } from "@/lib/domain/settings";
 import { t } from "@/i18n/de";
 
 type Result = { error?: string };
@@ -40,12 +41,19 @@ export async function saveScheduleSettingsAction(tournamentId: string, input: Sc
   const removed = existing.filter((c) => !keep.has(c.id));
   if (removed.some((c) => c._count.matches > 0)) return { error: E.courtInUse };
 
+  // Zeitspiel: das Zeitfenster ist die Spielzeit, also beides gemeinsam ändern
+  const tr = await db.tournament.findUniqueOrThrow({ where: { id: tournamentId }, select: { matchFormat: true } });
+  const format = matchFormatSchema.parse(tr.matchFormat);
+  if (format.type === "TIMED" && d.slotMinutes > 180) return { error: E.invalid };
+  const matchFormat = format.type === "TIMED" ? { ...format, minutes: d.slotMinutes } : undefined;
+
   await db.$transaction(async (tx) => {
     await tx.tournament.update({
       where: { id: tournamentId },
       data: {
         matchSlotMinutes: d.slotMinutes,
         breakMinutes: d.breakMinutes,
+        ...(matchFormat && { matchFormat }),
         minRestSlots: d.minRestSlots,
         assignReferees: d.assignReferees,
         scheduleConfig: d.config,

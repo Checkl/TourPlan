@@ -23,7 +23,7 @@ export default async function TournamentPage({ params }: PageProps<"/dashboard/t
   const scoring = scoringSchema.parse(tr.scoring);
   const w = t.wizard;
 
-  const format = mf.type === "TIMED" ? `${w.formatTimed}, ${w.minutesShort(mf.minutes)}` : w.setsSummary(mf);
+  const format = mf.type === "TIMED" ? `${w.formatTimed}, ${w.timedSummary(mf.minutes, tr.breakMinutes)}` : w.setsSummary(mf);
 
   return (
     <>

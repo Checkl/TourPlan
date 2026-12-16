@@ -3,13 +3,17 @@ import { hasResult, loadScheduleContext, matchTitle, sideLabels } from "@/lib/sc
 import { checkSchedule } from "@/lib/domain/schedule/check";
 import { fromMinutes, parseScheduleConfig, slotStarts, toMinutes } from "@/lib/domain/schedule/times";
 import { db } from "@/lib/db";
+import { matchFormatSchema } from "@/lib/domain/settings";
 import { ScheduleClient, type ScheduleView } from "./ScheduleClient";
 
 export default async function SchedulePage({ params }: PageProps<"/dashboard/t/[id]/schedule">) {
   const { id } = await params;
   await requireTournamentAccess(id);
   const ctx = await loadScheduleContext(id);
-  const stored = await db.tournament.findUniqueOrThrow({ where: { id }, select: { scheduleConfig: true, schedulePublished: true, slug: true } });
+  const stored = await db.tournament.findUniqueOrThrow({
+    where: { id },
+    select: { scheduleConfig: true, schedulePublished: true, slug: true, matchFormat: true },
+  });
 
   const names = new Map(ctx.tr.teams.map((x) => [x.id, x.name]));
   const teamName = (tid: string) => names.get(tid) ?? "?";
@@ -63,6 +67,7 @@ export default async function SchedulePage({ params }: PageProps<"/dashboard/t/[
     locked: ctx.dbMatches.some(hasResult),
     published: stored.schedulePublished,
     slug: stored.slug,
+    timed: matchFormatSchema.parse(stored.matchFormat).type === "TIMED",
     settings: {
       courts: ctx.tr.courts.map((c) => ({ id: c.id, name: c.name })),
       slotMinutes: ctx.tr.matchSlotMinutes,

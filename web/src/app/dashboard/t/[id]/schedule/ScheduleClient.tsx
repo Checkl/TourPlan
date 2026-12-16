@@ -45,6 +45,7 @@ export type ScheduleView = {
   locked: boolean;
   published: boolean;
   slug: string;
+  timed: boolean; // Zeitspiel: Zeitfenster = Spielzeit, Puffer = Pause zwischen den Spielen
   settings: ScheduleSettingsInput;
 };
 
@@ -115,7 +116,7 @@ export function ScheduleClient({ tournamentId, view }: { tournamentId: string; v
       {error && <Alert>{error}</Alert>}
       {!view.hasDays && <Alert kind="info">{S.noDays}</Alert>}
       {view.locked && <Alert kind="info">{S.locked}</Alert>}
-      {showSettings && <SettingsCard tournamentId={tournamentId} initial={view.settings} onSaved={() => setShowSettings(false)} />}
+      {showSettings && <SettingsCard tournamentId={tournamentId} initial={view.settings} timed={view.timed} onSaved={() => setShowSettings(false)} />}
 
       {view.placedCount === 0 ? (
         <p className="text-sm text-zinc-500">{S.empty}</p>
@@ -192,7 +193,17 @@ function ConfirmButton({
 
 // ---------- Einstellungen ----------
 
-function SettingsCard({ tournamentId, initial, onSaved }: { tournamentId: string; initial: ScheduleSettingsInput; onSaved: () => void }) {
+function SettingsCard({
+  tournamentId,
+  initial,
+  timed,
+  onSaved,
+}: {
+  tournamentId: string;
+  initial: ScheduleSettingsInput;
+  timed: boolean;
+  onSaved: () => void;
+}) {
   const [s, setS] = useState(initial);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -229,10 +240,10 @@ function SettingsCard({ tournamentId, initial, onSaved }: { tournamentId: string
       </Field>
 
       <div className="grid gap-4 sm:grid-cols-3">
-        <Field label={S.slotMinutes} hint={S.slotMinutesHint} htmlFor={`${uid}-slot`}>
-          <Input id={`${uid}-slot`} type="number" min={1} value={s.slotMinutes} onChange={(e) => setS({ ...s, slotMinutes: num(e.target.value, 1) })} />
+        <Field label={timed ? S.timedSlotMinutes : S.slotMinutes} hint={timed ? S.timedSlotHint : S.slotMinutesHint} htmlFor={`${uid}-slot`}>
+          <Input id={`${uid}-slot`} type="number" min={1} max={timed ? 180 : 240} value={s.slotMinutes} onChange={(e) => setS({ ...s, slotMinutes: num(e.target.value, 1) })} />
         </Field>
-        <Field label={S.breakMinutes} htmlFor={`${uid}-break`}>
+        <Field label={timed ? S.timedBreakMinutes : S.breakMinutes} hint={timed ? S.timedBreakHint : undefined} htmlFor={`${uid}-break`}>
           <Input id={`${uid}-break`} type="number" min={0} value={s.breakMinutes} onChange={(e) => setS({ ...s, breakMinutes: num(e.target.value, 0) })} />
         </Field>
         <Field label={S.minRestSlots} hint={S.minRestHint} htmlFor={`${uid}-rest`}>

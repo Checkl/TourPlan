@@ -37,7 +37,8 @@ export async function createTournamentAction(input: CreateTournamentInput): Prom
       status: d.registrationEnabled ? "REGISTRATION" : "DRAFT",
       matchFormat: d.matchFormat,
       scoring: d.scoring,
-      matchSlotMinutes: d.matchSlotMinutes,
+      // Zeitspiel: Zeitfenster = Spielzeit, die Pause steht in breakMinutes
+      matchSlotMinutes: d.matchFormat.type === "TIMED" ? d.matchFormat.minutes : d.matchSlotMinutes,
       breakMinutes: d.breakMinutes,
       minRestSlots: d.minRestSlots,
       assignReferees: d.assignReferees,
