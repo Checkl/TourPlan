@@ -1,5 +1,7 @@
 import Link from "next/link";
-import { getPublicHeader, getPublicTournament } from "@/lib/public";
+import { getPublicHeader, getPublicResults, getPublicTournament } from "@/lib/public";
+import { LiveHint, LiveProvider } from "@/components/public/Live";
+import { OverviewModules } from "@/components/public/OverviewModules";
 import { PublicHeader } from "@/components/public/PublicHeader";
 import { Announcement } from "@/components/public/Announcement";
 import { freeSlots } from "@/lib/domain/registration";
@@ -13,6 +15,8 @@ export default async function PublicTournamentPage({ params }: PageProps<"/t/[sl
   const { slug } = await params;
   const [{ tournament: tr, occupied, state }, header] = await Promise.all([getPublicTournament(slug), getPublicHeader(slug)]);
   const canRegister = state === "OPEN" || state === "WAITLIST_ONLY";
+  const results = header.schedulePublished ? await getPublicResults(header.id) : null;
+  const hasMatches = !!results && results.matches.length > 0;
 
   const confirmed = tr.teams.filter((x) => x.status === "CONFIRMED");
   const pending = tr.teams.filter((x) => x.status === "PENDING");
@@ -46,6 +50,22 @@ export default async function PublicTournamentPage({ params }: PageProps<"/t/[sl
             </Link>
           )}
         </Card>
+      )}
+
+      {results && hasMatches && (
+        <LiveProvider slug={tr.slug} renderedAt={results.renderedAt}>
+          <LiveHint />
+          <div className="mt-6">
+            <OverviewModules
+              slug={tr.slug}
+              matches={results.matches}
+              courts={results.courts}
+              teams={results.teams}
+              tables={results.tables}
+              final={{ rows: results.final.rows, complete: results.final.complete }}
+            />
+          </div>
+        </LiveProvider>
       )}
 
       {tr.showTeamList && (
