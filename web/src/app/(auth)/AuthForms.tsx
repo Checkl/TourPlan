@@ -3,7 +3,8 @@
 import { useActionState } from "react";
 import { Alert, Button, Field, Input } from "@/components/ui";
 import { t } from "@/i18n/de";
-import { loginAction, redeemLinkAction, setupAction, type FormState } from "./actions";
+import Link from "next/link";
+import { forgotPasswordAction, loginAction, redeemLinkAction, setupAction, type FormState } from "./actions";
 
 type Action = (state: FormState, formData: FormData) => Promise<FormState>;
 
@@ -70,5 +71,31 @@ export function RedeemForm({ token, purpose, email }: { token: string; purpose: 
       button={isInvite ? t.auth.inviteButton : t.auth.resetButton}
       email={isInvite ? email : null}
     />
+  );
+}
+
+export function ForgotForm() {
+  const [state, action, pending] = useActionState(forgotPasswordAction, undefined);
+  if (state?.sentTo) {
+    return (
+      <div className="flex flex-col gap-4">
+        <Alert kind="success">{t.auth.forgotSent(state.sentTo)}</Alert>
+        <Link href="/login" className="text-sm text-zinc-500 hover:underline">
+          ← {t.auth.backToLogin}
+        </Link>
+      </div>
+    );
+  }
+  return (
+    <form action={action} className="flex flex-col gap-4">
+      {state?.error && <Alert>{state.error}</Alert>}
+      <Field label={t.auth.email} htmlFor="email">
+        <Input id="email" name="email" type="email" autoComplete="email" required autoFocus />
+      </Field>
+      <Button disabled={pending}>{t.auth.forgotButton}</Button>
+      <Link href="/login" className="text-sm text-zinc-500 hover:underline">
+        ← {t.auth.backToLogin}
+      </Link>
+    </form>
   );
 }

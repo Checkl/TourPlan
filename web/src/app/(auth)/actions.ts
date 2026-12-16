@@ -1,9 +1,15 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { after } from "next/server";
+import { headers } from "next/headers";
 import { z } from "zod";
 import { db } from "@/lib/db";
-import { hashPassword, hashToken, verifyPassword } from "@/lib/auth/crypto";
+import { generateToken, hashPassword, hashToken, verifyPassword } from "@/lib/auth/crypto";
+import { mailConfigured, mailLayout, sendMail } from "@/lib/mail";
+import { appOrigin } from "@/lib/print";
+import { formatDateTime } from "@/lib/format";
+import { allowRequest } from "@/lib/rateLimit";
 import { createSession, destroySession } from "@/lib/auth/session";
 import { t } from "@/i18n/de";
 
@@ -109,4 +115,63 @@ export async function getLinkInfo(token: string) {
   if (!link) return null;
   // Reset: Konto-Adresse; Einladung: Adresse, an die sie ging (Formular vorausfüllen)
   return { purpose: link.purpose, email: link.user?.email ?? link.email ?? null };
+}
+
+export type ForgotState = { error?: string; sentTo?: string } | undefined;
+
+const HOUR = 60 * 60 * 1000;
+
+/**
+ * „Passwort vergessen“: schickt einen Reset-Link (1 Stunde gültig) an die Adresse, falls es dazu ein Konto gibt.
+ * Die Antwort ist immer gleich und der Versand läuft nach der Antwort, damit niemand herausfindet, welche Adressen ein Konto haben.
+ */
+export async function forgotPasswordAction(_: ForgotState, formData: FormData): Promise<ForgotState> {
+  const email = emailSchema.safeParse(String(formData.get("email") ?? ""));
+  if (!email.success) return { error: t.auth.invalidEmail };
+  if (!mailConfigured()) return { error: t.auth.forgotNoMail };
+
+  const h = await headers();
+  const ip = h.get("x-forwarded-for")?.split(",")[0]?.trim() || h.get("x-real-ip") || "unknown";
+  // höchstens 5 Anfragen je IP und 10 je Adresse in 15 Minuten
+  if (!allowRequest(`forgot-ip:${ip}`, 5, 15 * 60_000) || !allowRequest(`forgot-mail:${email.data}`, 10, 15 * 60_000)) {
+    return { error: t.auth.forgotTooMany };
+  }
+
+  const origin = await appOrigin();
+  after(async () => {
+    const user = await db.user.findUnique({ where: { email: email.data }, select: { id: true, name: true, email: true } });
+    if (!user) return;
+    // höchstens ein Link alle 2 Minuten je Konto (schützt das Postfach vor Mail-Bomben)
+    const recent = await db.accessLink.count({
+      where: { userId: user.id, purpose: "PASSWORD_RESET", createdAt: { gt: new Date(Date.now() - 2 * 60_000) } },
+    });
+    if (recent > 0) return;
+
+    const token = generateToken();
+    const expiresAt = new Date(Date.now() + HOUR);
+    await db.$transaction([
+      // ältere, unbenutzte Reset-Links für dieses Konto ungültig machen
+      db.accessLink.deleteMany({ where: { userId: user.id, purpose: "PASSWORD_RESET", usedAt: null } }),
+      db.accessLink.create({
+        data: { tokenHash: hashToken(token), purpose: "PASSWORD_RESET", userId: user.id, createdById: user.id, expiresAt },
+      }),
+    ]);
+
+    const M = t.auth.resetMail;
+    const url = `${origin}/link/${token}`;
+    const paragraphs = [M.hello(user.name), M.body];
+    const validity = M.validity(formatDateTime(expiresAt));
+    try {
+      await sendMail({
+        to: user.email,
+        subject: M.subject,
+        text: [...paragraphs, "", `${M.button}: ${url}`, "", validity, "", M.footer].join("\n"),
+        html: mailLayout({ title: M.title, paragraphs, button: { label: M.button, url }, footer: `${validity} ${M.footer}` }),
+      });
+    } catch (e) {
+      console.error("Mail zum Zurücksetzen des Passworts fehlgeschlagen", e);
+    }
+  });
+
+  return { sentTo: email.data };
 }
