@@ -4,20 +4,9 @@ import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth/session";
 import { createTournamentSchema, type CreateTournamentInput } from "@/lib/domain/settings";
-import { generateToken } from "@/lib/auth/crypto";
-import { slugify } from "@/lib/format";
+import { uniqueSlug } from "@/lib/slug";
 import { localInputToDate } from "@/lib/timezone";
 import { t } from "@/i18n/de";
-
-async function uniqueSlug(name: string) {
-  const base = slugify(name) || "turnier";
-  if (!(await db.tournament.findUnique({ where: { slug: base } }))) return base;
-  // Kollision: kurzes Zufallssuffix anhängen
-  for (;;) {
-    const candidate = `${base}-${generateToken(3).toLowerCase().replace(/[^a-z0-9]/g, "")}`;
-    if (!(await db.tournament.findUnique({ where: { slug: candidate } }))) return candidate;
-  }
-}
 
 export async function createTournamentAction(input: CreateTournamentInput): Promise<{ error: string } | void> {
   const user = await requireUser();

@@ -38,6 +38,7 @@ export default async function ExportPage({ params }: PageProps<"/dashboard/t/[id
           <h2 className="text-lg font-semibold">{X.jsonTitle}</h2>
           <p className="mt-1 text-sm text-zinc-500">{X.jsonHint}</p>
         </div>
+        <p className="text-sm text-zinc-500">{X.importHint}</p>
         <a href={`${base}/sicherung.json`} download className={buttonClass("primary", "w-full sm:w-fit")}>
           {X.download}
         </a>

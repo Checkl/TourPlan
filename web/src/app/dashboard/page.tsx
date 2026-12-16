@@ -4,6 +4,7 @@ import { requireUser } from "@/lib/auth/session";
 import { formatDateTime } from "@/lib/format";
 import { Card, PageTitle, buttonClass } from "@/components/ui";
 import { t } from "@/i18n/de";
+import { ImportButton } from "./ImportButton";
 
 export default async function DashboardPage() {
   const user = await requireUser();
@@ -17,12 +18,12 @@ export default async function DashboardPage() {
     <main className="mx-auto w-full max-w-[1600px] px-4 py-6 sm:px-6 sm:py-8 lg:px-10">
       <PageTitle
         actions={
-          <Link
-            href="/dashboard/new"
-            className={buttonClass()}
-          >
-            {t.dashboard.newTournament}
-          </Link>
+          <div className="flex flex-wrap items-start gap-2">
+            <ImportButton />
+            <Link href="/dashboard/new" className={buttonClass()}>
+              {t.dashboard.newTournament}
+            </Link>
+          </div>
         }
       >
         {t.dashboard.title}

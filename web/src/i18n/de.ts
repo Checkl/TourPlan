@@ -69,6 +69,18 @@ export const de = {
     empty: "Du hast noch keine Turniere. Lege dein erstes Turnier an.",
     role: { OWNER: "Ersteller", CO_ORGANIZER: "Co-Leitung" },
     teamCount: (n: number) => `${n} ${n === 1 ? "Team" : "Teams"}`,
+    import: {
+      button: "Turnier importieren",
+      busy: "Wird importiert …",
+      hint: "Eine Sicherung (.json aus „Export“) als neues Turnier anlegen",
+      errors: {
+        failed: "Die Datei konnte nicht hochgeladen werden.",
+        size: "Die Datei ist zu groß (max. 20 MB).",
+        format: "Das ist keine TourPlan-Sicherung. Bitte die .json-Datei aus „Export → Vollständige Sicherung“ wählen.",
+        version: "Diese Sicherung stammt aus einer neueren TourPlan-Version und kann hier nicht gelesen werden.",
+        invalid: "Die Sicherung ist unvollständig oder beschädigt und konnte nicht importiert werden.",
+      },
+    },
   },
   tournament: {
     status: {
@@ -107,6 +119,7 @@ export const de = {
     jsonHint:
       "Alle Daten des Turniers in einer Datei: Einstellungen, Teams mit Kontaktdaten und Zusatzangaben, Felder, Phasen, Spielplan, Ergebnisse, Endstand sowie Logo und Urkunden-Hintergrund. Geeignet zum Archivieren.",
     privacy: "Enthält Kontaktdaten der Teams – bitte vertraulich behandeln. Zugangscodes werden nicht exportiert.",
+    importHint: "Eine Sicherung lässt sich unter „Meine Turniere → Turnier importieren“ wieder einspielen; sie wird dabei als neues Turnier angelegt.",
     download: "Herunterladen",
     files: {
       teams: { label: "Teams", hint: "Name, Status, Setzplatz, Ansprechperson, E-Mail, Zusatzangaben" },
