@@ -1,0 +1,16 @@
+# Umgebung und Zugangsdaten
+.env
+web/.dev-login.txt
+
+# Abhängigkeiten und Build-Ausgaben
+node_modules
+web/.next
+web/src/generated
+*.tsbuildinfo
+
+# System und Editor
+.DS_Store
+.idea
+.vscode/*
+!.vscode/extensions.json
+*.log

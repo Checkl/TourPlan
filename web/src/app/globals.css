@@ -1,0 +1,45 @@
+@import "tailwindcss";
+
+/* Dunkelmodus nach Systemeinstellung – außer auf Druckseiten (.force-light), die immer hell sind */
+@custom-variant dark {
+  @media (prefers-color-scheme: dark) {
+    &:where(:root:not(:has(.force-light)) *) {
+      @slot;
+    }
+  }
+}
+
+@theme inline {
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+body {
+  font-family: var(--font-sans), system-ui, sans-serif;
+}
+
+/* Druckseiten: Kopfzeile der App ausblenden, A4 */
+:root:has(.force-light) .site-header,
+:root:has(.force-light) body {
+  background: white;
+  color: #18181b;
+}
+:root:has(.force-light) .site-header {
+  display: none;
+}
+@media print {
+  .site-header,
+  .no-print {
+    display: none !important;
+  }
+  @page {
+    size: A4;
+    margin: 12mm;
+  }
+  .page-break {
+    break-after: page;
+  }
+  .avoid-break {
+    break-inside: avoid;
+  }
+}

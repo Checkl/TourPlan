@@ -1,0 +1,35 @@
+import Link from "next/link";
+import { Suspense } from "react";
+import { db } from "@/lib/db";
+import { requireTournamentAccess } from "@/lib/auth/access";
+import { t } from "@/i18n/de";
+import { TournamentNav } from "./TournamentNav";
+
+async function TournamentHeader({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  await requireTournamentAccess(id);
+  const tr = await db.tournament.findUniqueOrThrow({ where: { id }, select: { name: true, status: true, slug: true } });
+  return (
+    <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+      <h1 className="text-2xl font-bold tracking-tight">
+        {tr.name}
+        <span className="ml-3 align-middle text-sm font-normal text-zinc-500">{t.tournament.status[tr.status]}</span>
+      </h1>
+      <Link href={`/t/${tr.slug}`} target="_blank" className="text-sm text-sky-700 hover:underline dark:text-sky-400">
+        {t.tournament.publicPage} ↗
+      </Link>
+    </div>
+  );
+}
+
+export default function TournamentLayout({ children, params }: LayoutProps<"/dashboard/t/[id]">) {
+  return (
+    <main className="mx-auto w-full max-w-5xl px-4 pt-8 pb-24">
+      <Suspense fallback={<div className="mb-4 h-8 w-64 animate-pulse rounded bg-zinc-200 dark:bg-zinc-800" />}>
+        <TournamentHeader params={params} />
+      </Suspense>
+      <TournamentNav />
+      {children}
+    </main>
+  );
+}

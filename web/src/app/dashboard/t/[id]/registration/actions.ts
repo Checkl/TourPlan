@@ -1,0 +1,47 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
+import { db } from "@/lib/db";
+import { requireTournamentAccess } from "@/lib/auth/access";
+import { registrationFieldsSchema } from "@/lib/domain/registration";
+import { localDateTime } from "@/lib/domain/settings";
+import { localInputToDate } from "@/lib/timezone";
+import { t } from "@/i18n/de";
+
+const settingsSchema = z
+  .object({
+    registrationEnabled: z.boolean(),
+    registrationOpensAt: localDateTime.nullable(),
+    registrationClosesAt: localDateTime.nullable(),
+    maxTeams: z.number().int().min(2).max(500).nullable(),
+    waitlistEnabled: z.boolean(),
+    registrationNeedsApproval: z.boolean(),
+    showTeamList: z.boolean(),
+    registrationFields: registrationFieldsSchema,
+  })
+  .refine((d) => !d.registrationOpensAt || !d.registrationClosesAt || d.registrationOpensAt < d.registrationClosesAt, {
+    message: t.registration.errors.closeBeforeOpen,
+  });
+
+export type RegistrationSettingsInput = z.input<typeof settingsSchema>;
+
+export async function saveRegistrationSettingsAction(
+  tournamentId: string,
+  input: RegistrationSettingsInput,
+): Promise<{ error?: string; ok?: boolean }> {
+  await requireTournamentAccess(tournamentId);
+  const parsed = settingsSchema.safeParse(input);
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? t.wizard.errors.generic };
+  const d = parsed.data;
+  await db.tournament.update({
+    where: { id: tournamentId },
+    data: {
+      ...d,
+      registrationOpensAt: d.registrationOpensAt ? localInputToDate(d.registrationOpensAt) : null,
+      registrationClosesAt: d.registrationClosesAt ? localInputToDate(d.registrationClosesAt) : null,
+    },
+  });
+  revalidatePath(`/dashboard/t/${tournamentId}`, "layout");
+  return { ok: true };
+}

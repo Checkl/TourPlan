@@ -1,0 +1,95 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
+import { db } from "@/lib/db";
+import { requireTournamentAccess } from "@/lib/auth/access";
+import { parseFields, validateFieldValues } from "@/lib/domain/registration";
+import { t } from "@/i18n/de";
+
+type Result = { error?: string };
+
+const refresh = (id: string) => {
+  revalidatePath(`/dashboard/t/${id}/teams`);
+  revalidatePath(`/dashboard/t/${id}`);
+};
+
+/** Stellt sicher, dass das Team zum Turnier gehört und das Konto Zugriff hat */
+async function requireTeam(tournamentId: string, teamId: string) {
+  await requireTournamentAccess(tournamentId);
+  const team = await db.team.findFirst({ where: { id: teamId, tournamentId } });
+  if (!team) throw new Error("Team nicht gefunden");
+  return team;
+}
+
+/** Ein oder mehrere Teams anlegen (eine Zeile = ein Team) */
+export async function addTeamsAction(tournamentId: string, text: string): Promise<Result> {
+  await requireTournamentAccess(tournamentId);
+  const names = [...new Set(text.split("\n").map((l) => l.trim()).filter(Boolean))].map((n) => n.slice(0, 100));
+  if (names.length === 0) return { error: t.teams.errors.nameRequired };
+  if (names.length > 200) return { error: t.teams.errors.tooMany };
+  await db.team.createMany({ data: names.map((name) => ({ tournamentId, name, status: "CONFIRMED" as const })) });
+  refresh(tournamentId);
+  return {};
+}
+
+const teamSchema = z.object({
+  name: z.string().trim().min(1).max(100),
+  contactName: z.string().trim().max(100),
+  contactEmail: z.union([z.literal(""), z.email()]),
+});
+
+export async function updateTeamAction(
+  tournamentId: string,
+  teamId: string,
+  data: { name: string; contactName: string; contactEmail: string; extra: Record<string, string | boolean> },
+): Promise<Result> {
+  await requireTeam(tournamentId, teamId);
+  const parsed = teamSchema.safeParse({ ...data, contactEmail: data.contactEmail.trim() });
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0]?.path[0] === "contactEmail" ? t.auth.invalidEmail : t.teams.errors.nameRequired };
+  }
+  const tr = await db.tournament.findUniqueOrThrow({ where: { id: tournamentId }, select: { registrationFields: true } });
+  // Die Leitung darf Pflichtfelder leer lassen – nur Werte bereinigen
+  const fields = parseFields(tr.registrationFields).map((f) => ({ ...f, required: false }));
+  const extra = validateFieldValues(fields, data.extra);
+  if ("error" in extra) return { error: extra.error };
+  await db.team.update({
+    where: { id: teamId },
+    data: {
+      name: parsed.data.name,
+      contactName: parsed.data.contactName || null,
+      contactEmail: parsed.data.contactEmail || null,
+      extraFields: extra.values,
+    },
+  });
+  refresh(tournamentId);
+  return {};
+}
+
+export async function setTeamStatusAction(tournamentId: string, teamId: string, status: "PENDING" | "CONFIRMED" | "WAITLIST") {
+  await requireTeam(tournamentId, teamId);
+  // Wer von der Warteliste nachrückt, kommt ans Ende der Setzliste (kein Setzplatz)
+  await db.team.update({ where: { id: teamId }, data: { status, ...(status !== "CONFIRMED" ? { seed: null } : {}) } });
+  refresh(tournamentId);
+}
+
+export async function deleteTeamAction(tournamentId: string, teamId: string) {
+  await requireTeam(tournamentId, teamId);
+  await db.team.delete({ where: { id: teamId } });
+  refresh(tournamentId);
+}
+
+/** Setzplatz eines Teams ändern; andere Teams mit gleichem Platz werden frei */
+export async function setSeedAction(tournamentId: string, teamId: string, seed: number | null): Promise<Result> {
+  await requireTeam(tournamentId, teamId);
+  if (seed !== null && (!Number.isInteger(seed) || seed < 1 || seed > 500)) return { error: t.teams.errors.seed };
+  await db.$transaction([
+    ...(seed !== null
+      ? [db.team.updateMany({ where: { tournamentId, seed, NOT: { id: teamId } }, data: { seed: null } })]
+      : []),
+    db.team.update({ where: { id: teamId }, data: { seed } }),
+  ]);
+  refresh(tournamentId);
+  return {};
+}

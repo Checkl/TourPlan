@@ -1,0 +1,28 @@
+import { db } from "@/lib/db";
+import { requireTournamentAccess } from "@/lib/auth/access";
+import { PrintClient } from "./PrintClient";
+
+export default async function PrintPage({ params }: PageProps<"/dashboard/t/[id]/print">) {
+  const { id } = await params;
+  await requireTournamentAccess(id);
+  const tr = await db.tournament.findUniqueOrThrow({
+    where: { id },
+    select: {
+      printOrganizer: true,
+      printSigner: true,
+      printLogoType: true,
+      courts: { orderBy: { order: "asc" }, select: { id: true, name: true } },
+      stages: { orderBy: { order: "asc" }, select: { id: true, name: true } },
+      teams: { where: { status: "CONFIRMED" }, select: { id: true } },
+    },
+  });
+  return (
+    <PrintClient
+      tournamentId={id}
+      courts={tr.courts}
+      stages={tr.stages}
+      teamCount={tr.teams.length}
+      settings={{ organizer: tr.printOrganizer ?? "", signer: tr.printSigner ?? "", hasLogo: tr.printLogoType !== null }}
+    />
+  );
+}

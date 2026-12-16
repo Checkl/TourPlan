@@ -1,0 +1,334 @@
+// TourPlan – Datenmodell
+// Begriffe: Tournament (Turnier) > Stage (Phase) > Group (Gruppe) > Slot (Startplatz) / Match (Spiel)
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ---------- Organisatoren & Login ----------
+
+model User {
+  id           String             @id @default(cuid())
+  email        String             @unique
+  name         String
+  passwordHash String
+  isAdmin      Boolean            @default(false) // darf Einladungen erstellen und Passwörter zurücksetzen
+  createdAt    DateTime           @default(now())
+  sessions     Session[]
+  memberships  TournamentMember[]
+  invitesMade  AccessLink[]       @relation("CreatedBy")
+  resetLinks   AccessLink[]       @relation("ResetFor")
+}
+
+enum AccessLinkPurpose {
+  INVITE // neues Konto anlegen
+  PASSWORD_RESET // Passwort eines bestehenden Kontos neu setzen
+}
+
+// Einmal-Link, den ein Admin erzeugt (Einladung oder Passwort-Reset)
+model AccessLink {
+  id          String            @id @default(cuid())
+  tokenHash   String            @unique
+  purpose     AccessLinkPurpose
+  note        String? // z. B. für wen die Einladung gedacht ist
+  createdById String
+  createdBy   User              @relation("CreatedBy", fields: [createdById], references: [id], onDelete: Cascade)
+  userId      String? // bei PASSWORD_RESET: betroffenes Konto
+  user        User?             @relation("ResetFor", fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt   DateTime
+  usedAt      DateTime?
+  createdAt   DateTime          @default(now())
+}
+
+model Session {
+  id        String   @id // zufälliges Token (gehasht gespeichert)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+// ---------- Turnier ----------
+
+enum Discipline {
+  INDOOR
+  BEACH
+}
+
+enum TournamentStatus {
+  DRAFT
+  REGISTRATION
+  RUNNING
+  FINISHED
+}
+
+// Wer gibt im Modus CODES ein: Code je Feld oder je Team (Schiri-Team)
+enum ResultCodeType {
+  COURT
+  TEAM
+}
+
+enum ResultEntryMode {
+  ADMIN_ONLY // nur Turnierleitung
+  CODES // Leitung + Schiris/Teams per Zugangscode
+  LIVE // Punkt-für-Punkt-Erfassung am Feld
+}
+
+model Tournament {
+  id          String           @id @default(cuid())
+  slug        String           @unique // öffentliche URL
+  name        String
+  discipline  Discipline       @default(INDOOR)
+  location    String?
+  startsAt    DateTime?
+  status      TournamentStatus @default(DRAFT)
+  members     TournamentMember[]
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  // Standard-Spielmodus (kann pro Phase überschrieben werden), siehe src/lib/domain/matchFormat.ts
+  matchFormat Json
+  // Wertung: Punkte für Sieg/Remis/Niederlage + Reihenfolge der Tie-Breaker, siehe src/lib/domain/scoring.ts
+  scoring     Json
+
+  // Zeitplanung
+  matchSlotMinutes   Int     @default(20) // Dauer eines Zeitfensters inkl. Wechsel
+  breakMinutes       Int     @default(0) // Puffer zwischen Zeitfenstern
+  minRestSlots       Int     @default(0) // Mindestpause eines Teams zwischen eigenen Spielen
+  assignReferees     Boolean @default(true)
+  // Spieltage und feste Pausen, siehe src/lib/domain/schedule/settings.ts
+  scheduleConfig     Json    @default("{}")
+
+  resultEntryMode ResultEntryMode @default(ADMIN_ONLY)
+  resultCodeType  ResultCodeType  @default(COURT)
+  schedulePublished Boolean @default(false) // Spielplan und Tabellen öffentlich sichtbar
+  // manuell festgelegte Endplatzierung { teamId: Platz } (null = berechnet)
+  finalOverride   Json?
+  // Druck: Urkunden-Logo (PNG/JPG/WebP, max. 1 MB) und Texte
+  printLogo      Bytes?
+  printLogoType  String?
+  printOrganizer String? // z. B. „Veranstalter: TV Musterstadt“
+  printSigner    String? // Name unter der Unterschriftslinie
+
+  // Öffentliche Anmeldung
+  registrationEnabled Boolean   @default(false)
+  registrationOpensAt DateTime?
+  registrationClosesAt DateTime?
+  maxTeams            Int?
+  waitlistEnabled     Boolean   @default(true)
+  registrationNeedsApproval Boolean @default(false) // Anmeldungen erst nach Bestätigung durch die Leitung fest
+  showTeamList        Boolean   @default(true) // Meldeliste öffentlich anzeigen
+  // Zusätzliche Formularfelder, siehe src/lib/domain/registration.ts
+  registrationFields  Json      @default("[]")
+  // Ergebnis der Auslosung: Team-IDs in Setzreihenfolge (Platz 1 = Index 0)
+  drawOrder           Json      @default("[]")
+
+  courts Court[]
+  teams  Team[]
+  stages Stage[]
+}
+
+enum MemberRole {
+  OWNER // Ersteller: darf zusätzlich löschen und Co-Leitungen verwalten
+  CO_ORGANIZER // darf alles bearbeiten
+}
+
+model TournamentMember {
+  tournamentId String
+  tournament   Tournament @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  userId       String
+  user         User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role         MemberRole
+  addedAt      DateTime   @default(now())
+
+  @@id([tournamentId, userId])
+  @@index([userId])
+}
+
+model Court {
+  id           String     @id @default(cuid())
+  tournamentId String
+  tournament   Tournament @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  name         String
+  order        Int
+  accessCode   String?    @unique // für Ergebnis-/Live-Eingabe am Feld
+  matches      Match[]
+
+  @@index([tournamentId])
+}
+
+enum TeamStatus {
+  PENDING // angemeldet, wartet auf Bestätigung durch die Leitung
+  CONFIRMED
+  WAITLIST
+}
+
+model Team {
+  id           String     @id @default(cuid())
+  tournamentId String
+  tournament   Tournament @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  name         String
+  contactName  String?
+  contactEmail String?
+  status       TeamStatus @default(CONFIRMED)
+  seed         Int? // Setzliste; null = wird zugelost
+  accessCode   String?    @unique // für Ergebniseingabe durch Teams
+  registeredAt DateTime   @default(now())
+  viaForm      Boolean    @default(false) // über das öffentliche Formular angemeldet
+  extraFields  Json       @default("{}") // Antworten auf Zusatzfelder (Feld-ID → Wert)
+
+  slots           Slot[]
+  refereedMatches Match[] @relation("Referee")
+
+  @@index([tournamentId])
+}
+
+// ---------- Phasen, Gruppen, Startplätze ----------
+
+enum StageType {
+  ROUND_ROBIN // eine oder mehrere Gruppen, jeder gegen jeden
+  KNOCKOUT // einfaches K.-o., optional alle Plätze ausspielen
+  DOUBLE_ELIMINATION
+  SWISS
+  PAIRINGS // einzelne Spiele, z. B. Kreuzspiele
+}
+
+model Stage {
+  id           String     @id @default(cuid())
+  tournamentId String
+  tournament   Tournament @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  order        Int
+  name         String
+  type         StageType
+  // Typ-spezifisch: z. B. { playAllPlacements: true } oder { rounds: 5 }
+  config       Json       @default("{}")
+  // optionale Überschreibung des Turnier-Spielmodus
+  matchFormat  Json?
+  // Reihenfolge bei Gleichstand im Gesamtranking über alle Gruppen (Team-IDs)
+  tieOrder     Json       @default("[]")
+
+  groups  Group[]
+  slots   Slot[]
+  matches Match[]
+
+  @@unique([tournamentId, order])
+}
+
+model Group {
+  id      String  @id @default(cuid())
+  stageId String
+  stage   Stage   @relation(fields: [stageId], references: [id], onDelete: Cascade)
+  name    String
+  order   Int
+  // Von der Leitung festgelegte Reihenfolge bei komplettem Gleichstand (Team-IDs)
+  tieOrder Json @default("[]")
+  slots   Slot[]
+  matches Match[]
+
+  @@index([stageId])
+}
+
+// Woher kommt das Team auf einem Startplatz?
+enum SlotSourceType {
+  SEED // aus Setzliste/Auslosung (erste Phase)
+  GROUP_RANK // Platz X der Gruppe G (vorherige Phase)
+  STAGE_RANK // Platz X im Gesamtranking einer Phase (über alle Gruppen, Quotient pro Spiel)
+  MATCH_WINNER
+  MATCH_LOSER
+}
+
+// Ein Startplatz: Platz in einer Gruppe oder eine Seite eines K.-o.-Spiels.
+// Ist teamId gesetzt, steht das Team fest; sonst wird es aus der Quelle aufgelöst.
+model Slot {
+  id      String @id @default(cuid())
+  stageId String
+  stage   Stage  @relation(fields: [stageId], references: [id], onDelete: Cascade)
+  groupId String?
+  group   Group? @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  position Int // Position in Gruppe bzw. Reihenfolge im Bracket
+
+  teamId String?
+  team   Team?   @relation(fields: [teamId], references: [id], onDelete: SetNull)
+
+  key String // stabil innerhalb der Phase, z. B. "G1-3" oder "P1-R2-1-A"
+
+  sourceType       SlotSourceType @default(SEED)
+  sourceStageId    String?
+  sourceGroupIndex Int?
+  sourceRank       Int?
+  sourceMatchKey   String?
+  label         String? // Anzeige, solange kein Team feststeht, z. B. "1. Gruppe A"
+
+  matchesAsA Match[] @relation("SlotA")
+  matchesAsB Match[] @relation("SlotB")
+
+  @@unique([stageId, key])
+  @@index([groupId])
+}
+
+// ---------- Spiele ----------
+
+enum MatchStatus {
+  SCHEDULED
+  LIVE
+  FINISHED
+}
+
+model Match {
+  id      String  @id @default(cuid())
+  stageId String
+  stage   Stage   @relation(fields: [stageId], references: [id], onDelete: Cascade)
+  groupId String?
+  group   Group?  @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  key     String // stabil innerhalb der Phase, z. B. "P1-R1-2"
+  round   Int // Runde innerhalb der Phase
+  number  Int? // fortlaufende Spielnummer im Turnier
+  label   String? // z. B. "Halbfinale 1", "Spiel um Platz 5"
+  // Welche Endplatzierungen werden mit diesem Spiel entschieden (bei Platzierungsspielen)
+  placementWinner Int?
+  placementLoser  Int?
+
+  slotAId String
+  slotA   Slot   @relation("SlotA", fields: [slotAId], references: [id], onDelete: Cascade)
+  slotBId String
+  slotB   Slot   @relation("SlotB", fields: [slotBId], references: [id], onDelete: Cascade)
+
+  refereeTeamId String?
+  refereeTeam   Team?   @relation("Referee", fields: [refereeTeamId], references: [id], onDelete: SetNull)
+
+  courtId     String?
+  court       Court?    @relation(fields: [courtId], references: [id], onDelete: SetNull)
+  scheduledAt DateTime?
+  timeSlot    Int? // Index des Zeitfensters (0, 1, 2, …)
+
+  status MatchStatus @default(SCHEDULED)
+  sets   SetScore[]
+  enteredBy String? // wer das Ergebnis eingetragen hat, z. B. "Feld 2 (Code)"
+  // Live-Zählung während des Spiels: { sets: [{a,b}], history: [...], version } (null = nicht gezählt)
+  live      Json?
+  startedAt DateTime?
+  enteredAt DateTime?
+  updatedAt DateTime @updatedAt
+
+  @@unique([stageId, key])
+  @@index([courtId])
+}
+
+model SetScore {
+  id      String @id @default(cuid())
+  matchId String
+  match   Match  @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  setNo   Int
+  pointsA Int    @default(0)
+  pointsB Int    @default(0)
+
+  @@unique([matchId, setNo])
+}

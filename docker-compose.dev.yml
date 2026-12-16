@@ -1,0 +1,15 @@
+# Nur Datenbank für die lokale Entwicklung:
+#   docker compose -f docker-compose.dev.yml up -d
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: tourplan
+      POSTGRES_PASSWORD: tourplan
+      POSTGRES_DB: tourplan
+    ports:
+      - "5432:5432"
+    volumes:
+      - db-dev-data:/var/lib/postgresql/data
+volumes:
+  db-dev-data:

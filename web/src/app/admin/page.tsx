@@ -1,0 +1,70 @@
+import { db } from "@/lib/db";
+import { requireAdmin } from "@/lib/auth/session";
+import { formatDate, formatDateTime } from "@/lib/format";
+import { Card, PageTitle } from "@/components/ui";
+import { t } from "@/i18n/de";
+import { InviteCreator, RevokeButton, UserActions } from "./AdminClient";
+
+export default async function AdminPage() {
+  const me = await requireAdmin();
+  const [users, openInvites] = await Promise.all([
+    db.user.findMany({ orderBy: { createdAt: "asc" }, select: { id: true, name: true, email: true, isAdmin: true, createdAt: true } }),
+    db.accessLink.findMany({
+      where: { purpose: "INVITE", usedAt: null, expiresAt: { gt: new Date() } },
+      orderBy: { createdAt: "desc" },
+    }),
+  ]);
+
+  return (
+    <main className="mx-auto w-full max-w-5xl px-4 py-8">
+      <PageTitle>{t.admin.title}</PageTitle>
+
+      <Card className="mb-6">
+        <h2 className="mb-4 text-lg font-semibold">{t.admin.invites}</h2>
+        <InviteCreator />
+        <h3 className="mt-6 mb-2 text-sm font-semibold">{t.admin.openInvites}</h3>
+        {openInvites.length === 0 ? (
+          <p className="text-sm text-zinc-500">{t.admin.noOpenInvites}</p>
+        ) : (
+          <ul className="divide-y divide-zinc-200 text-sm dark:divide-zinc-800">
+            {openInvites.map((inv) => (
+              <li key={inv.id} className="flex items-center justify-between py-2">
+                <span>
+                  {inv.note ?? t.common.none}{" "}
+                  <span className="text-zinc-500">
+                    · {t.admin.expires} {formatDateTime(inv.expiresAt)}
+                  </span>
+                </span>
+                <RevokeButton linkId={inv.id} />
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
+
+      <Card>
+        <h2 className="mb-4 text-lg font-semibold">{t.admin.users}</h2>
+        <ul className="divide-y divide-zinc-200 dark:divide-zinc-800">
+          {users.map((u) => (
+            <li key={u.id} className="flex flex-wrap items-start justify-between gap-3 py-3">
+              <div className="text-sm">
+                <div className="font-medium">
+                  {u.name}{" "}
+                  {u.isAdmin && (
+                    <span className="ml-1 rounded bg-sky-100 px-1.5 py-0.5 text-xs text-sky-800 dark:bg-sky-900 dark:text-sky-200">
+                      {t.admin.admin}
+                    </span>
+                  )}
+                </div>
+                <div className="text-zinc-500">
+                  {u.email} · {t.admin.createdAt} {formatDate(u.createdAt)}
+                </div>
+              </div>
+              <UserActions userId={u.id} name={u.name} isAdmin={u.isAdmin} isSelf={u.id === me.id} />
+            </li>
+          ))}
+        </ul>
+      </Card>
+    </main>
+  );
+}

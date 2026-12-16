@@ -1,0 +1,62 @@
+import Link from "next/link";
+import { db } from "@/lib/db";
+import { requireUser } from "@/lib/auth/session";
+import { formatDateTime } from "@/lib/format";
+import { Card, PageTitle } from "@/components/ui";
+import { t } from "@/i18n/de";
+
+export default async function DashboardPage() {
+  const user = await requireUser();
+  const memberships = await db.tournamentMember.findMany({
+    where: { userId: user.id },
+    include: { tournament: { include: { _count: { select: { teams: true } } } } },
+    orderBy: { tournament: { startsAt: "desc" } },
+  });
+
+  return (
+    <main className="mx-auto w-full max-w-5xl px-4 py-8">
+      <PageTitle
+        actions={
+          <Link
+            href="/dashboard/new"
+            className="rounded-md bg-sky-700 px-4 py-2 text-sm font-medium text-white hover:bg-sky-800"
+          >
+            {t.dashboard.newTournament}
+          </Link>
+        }
+      >
+        {t.dashboard.title}
+      </PageTitle>
+
+      {memberships.length === 0 ? (
+        <Card>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">{t.dashboard.empty}</p>
+        </Card>
+      ) : (
+        <ul className="grid gap-3 sm:grid-cols-2">
+          {memberships.map(({ tournament: tr, role }) => (
+            <li key={tr.id}>
+              <Link href={`/dashboard/t/${tr.id}`} className="block">
+                <Card className="transition-colors hover:border-sky-600">
+                  <div className="mb-1 flex items-center justify-between gap-2">
+                    <h2 className="font-semibold">{tr.name}</h2>
+                    <span className="rounded bg-zinc-100 px-2 py-0.5 text-xs dark:bg-zinc-800">
+                      {t.tournament.status[tr.status]}
+                    </span>
+                  </div>
+                  <p className="text-sm text-zinc-500">
+                    {t.tournament.discipline[tr.discipline]} · {formatDateTime(tr.startsAt)}
+                    {tr.location ? ` · ${tr.location}` : ""}
+                  </p>
+                  <p className="mt-1 text-xs text-zinc-500">
+                    {t.dashboard.teamCount(tr._count.teams)} · {t.dashboard.role[role]}
+                  </p>
+                </Card>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </main>
+  );
+}
