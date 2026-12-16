@@ -83,16 +83,16 @@ enum ResultEntryMode {
 }
 
 model Tournament {
-  id          String           @id @default(cuid())
-  slug        String           @unique // öffentliche URL
-  name        String
-  discipline  Discipline       @default(INDOOR)
-  location    String?
-  startsAt    DateTime?
-  status      TournamentStatus @default(DRAFT)
-  members     TournamentMember[]
-  createdAt   DateTime         @default(now())
-  updatedAt   DateTime         @updatedAt
+  id         String             @id @default(cuid())
+  slug       String             @unique // öffentliche URL
+  name       String
+  discipline Discipline         @default(INDOOR)
+  location   String?
+  startsAt   DateTime?
+  status     TournamentStatus   @default(DRAFT)
+  members    TournamentMember[]
+  createdAt  DateTime           @default(now())
+  updatedAt  DateTime           @updatedAt
 
   // Standard-Spielmodus (kann pro Phase überschrieben werden), siehe src/lib/domain/matchFormat.ts
   matchFormat Json
@@ -100,42 +100,47 @@ model Tournament {
   scoring     Json
 
   // Zeitplanung
-  matchSlotMinutes   Int     @default(20) // Dauer eines Zeitfensters inkl. Wechsel
-  breakMinutes       Int     @default(0) // Puffer zwischen Zeitfenstern
-  minRestSlots       Int     @default(0) // Mindestpause eines Teams zwischen eigenen Spielen
-  assignReferees     Boolean @default(true)
+  matchSlotMinutes Int     @default(20) // Dauer eines Zeitfensters inkl. Wechsel
+  breakMinutes     Int     @default(0) // Puffer zwischen Zeitfenstern
+  minRestSlots     Int     @default(0) // Mindestpause eines Teams zwischen eigenen Spielen
+  assignReferees   Boolean @default(true)
   // Spieltage und feste Pausen, siehe src/lib/domain/schedule/settings.ts
-  scheduleConfig     Json    @default("{}")
+  scheduleConfig   Json    @default("{}")
 
-  resultEntryMode ResultEntryMode @default(ADMIN_ONLY)
-  resultCodeType  ResultCodeType  @default(COURT)
-  schedulePublished Boolean @default(false) // Spielplan und Tabellen öffentlich sichtbar
+  resultEntryMode    ResultEntryMode @default(ADMIN_ONLY)
+  resultCodeType     ResultCodeType  @default(COURT)
+  schedulePublished  Boolean         @default(false) // Spielplan und Tabellen öffentlich sichtbar
   // manuell festgelegte Endplatzierung { teamId: Platz } (null = berechnet)
-  finalOverride   Json?
+  finalOverride      Json?
   // Druck: Urkunden-Logo (PNG/JPG/WebP, max. 1 MB) und Texte
-  printLogo      Bytes?
-  printLogoType  String?
-  printOrganizer String? // z. B. „Veranstalter: TV Musterstadt“
-  printSigner    String? // Name unter der Unterschriftslinie
+  printLogo          Bytes?
+  printLogoType      String?
+  printOrganizer     String? // z. B. „Veranstalter: TV Musterstadt“
+  printSigner        String? // Name unter der Unterschriftslinie
   // Urkunde: Ausrichtung und optional eigenes Hintergrundbild (Text steht an fester Stelle darüber)
   certOrientation    CertOrientation @default(LANDSCAPE)
   certBackground     Bytes?
   certBackgroundType String?
 
   // Öffentliche Anmeldung
-  registrationEnabled Boolean   @default(false)
-  registrationOpensAt DateTime?
-  registrationClosesAt DateTime?
-  maxTeams            Int?
-  waitlistEnabled     Boolean   @default(true)
-  registrationNeedsApproval Boolean @default(false) // Anmeldungen erst nach Bestätigung durch die Leitung fest
-  showTeamList        Boolean   @default(true) // Meldeliste öffentlich anzeigen
+  registrationEnabled       Boolean   @default(false)
+  registrationOpensAt       DateTime?
+  registrationClosesAt      DateTime?
+  maxTeams                  Int?
+  waitlistEnabled           Boolean   @default(true)
+  registrationNeedsApproval Boolean   @default(false) // Anmeldungen erst nach Bestätigung durch die Leitung fest
+  showTeamList              Boolean   @default(true) // Meldeliste öffentlich anzeigen
   // Zusätzliche Formularfelder, siehe src/lib/domain/registration.ts
-  registrationFields  Json      @default("[]")
+  registrationFields        Json      @default("[]")
   // Hinweise vor dem Absenden (z. B. Datenschutz); Links als [Text](https://…) oder nackte URL
-  registrationNotes   String?
+  registrationNotes         String?
+  // Ankündigung auf der öffentlichen Übersichtsseite (z. B. Siegerehrung, Party)
+  announcementTitle         String?
+  announcementText          String?
+  announcementLinkLabel     String?
+  announcementLinkUrl       String?
   // Ergebnis der Auslosung: Team-IDs in Setzreihenfolge (Platz 1 = Index 0)
-  drawOrder           Json      @default("[]")
+  drawOrder                 Json      @default("[]")
 
   courts Court[]
   teams  Team[]
@@ -229,15 +234,15 @@ model Stage {
 }
 
 model Group {
-  id      String  @id @default(cuid())
-  stageId String
-  stage   Stage   @relation(fields: [stageId], references: [id], onDelete: Cascade)
-  name    String
-  order   Int
+  id       String  @id @default(cuid())
+  stageId  String
+  stage    Stage   @relation(fields: [stageId], references: [id], onDelete: Cascade)
+  name     String
+  order    Int
   // Von der Leitung festgelegte Reihenfolge bei komplettem Gleichstand (Team-IDs)
-  tieOrder Json @default("[]")
-  slots   Slot[]
-  matches Match[]
+  tieOrder Json    @default("[]")
+  slots    Slot[]
+  matches  Match[]
 
   @@index([stageId])
 }
@@ -254,11 +259,11 @@ enum SlotSourceType {
 // Ein Startplatz: Platz in einer Gruppe oder eine Seite eines K.-o.-Spiels.
 // Ist teamId gesetzt, steht das Team fest; sonst wird es aus der Quelle aufgelöst.
 model Slot {
-  id      String @id @default(cuid())
-  stageId String
-  stage   Stage  @relation(fields: [stageId], references: [id], onDelete: Cascade)
-  groupId String?
-  group   Group? @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  id       String  @id @default(cuid())
+  stageId  String
+  stage    Stage   @relation(fields: [stageId], references: [id], onDelete: Cascade)
+  groupId  String?
+  group    Group?  @relation(fields: [groupId], references: [id], onDelete: Cascade)
   position Int // Position in Gruppe bzw. Reihenfolge im Bracket
 
   teamId String?
@@ -271,7 +276,7 @@ model Slot {
   sourceGroupIndex Int?
   sourceRank       Int?
   sourceMatchKey   String?
-  label         String? // Anzeige, solange kein Team feststeht, z. B. "1. Gruppe A"
+  label            String? // Anzeige, solange kein Team feststeht, z. B. "1. Gruppe A"
 
   matchesAsA Match[] @relation("SlotA")
   matchesAsB Match[] @relation("SlotB")
@@ -289,15 +294,15 @@ enum MatchStatus {
 }
 
 model Match {
-  id      String  @id @default(cuid())
-  stageId String
-  stage   Stage   @relation(fields: [stageId], references: [id], onDelete: Cascade)
-  groupId String?
-  group   Group?  @relation(fields: [groupId], references: [id], onDelete: Cascade)
-  key     String // stabil innerhalb der Phase, z. B. "P1-R1-2"
-  round   Int // Runde innerhalb der Phase
-  number  Int? // fortlaufende Spielnummer im Turnier
-  label   String? // z. B. "Halbfinale 1", "Spiel um Platz 5"
+  id              String  @id @default(cuid())
+  stageId         String
+  stage           Stage   @relation(fields: [stageId], references: [id], onDelete: Cascade)
+  groupId         String?
+  group           Group?  @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  key             String // stabil innerhalb der Phase, z. B. "P1-R1-2"
+  round           Int // Runde innerhalb der Phase
+  number          Int? // fortlaufende Spielnummer im Turnier
+  label           String? // z. B. "Halbfinale 1", "Spiel um Platz 5"
   // Welche Endplatzierungen werden mit diesem Spiel entschieden (bei Platzierungsspielen)
   placementWinner Int?
   placementLoser  Int?
@@ -315,14 +320,14 @@ model Match {
   scheduledAt DateTime?
   timeSlot    Int? // Index des Zeitfensters (0, 1, 2, …)
 
-  status MatchStatus @default(SCHEDULED)
-  sets   SetScore[]
+  status    MatchStatus @default(SCHEDULED)
+  sets      SetScore[]
   enteredBy String? // wer das Ergebnis eingetragen hat, z. B. "Feld 2 (Code)"
   // Live-Zählung während des Spiels: { sets: [{a,b}], history: [...], version } (null = nicht gezählt)
   live      Json?
   startedAt DateTime?
   enteredAt DateTime?
-  updatedAt DateTime @updatedAt
+  updatedAt DateTime    @updatedAt
 
   @@unique([stageId, key])
   @@index([courtId])

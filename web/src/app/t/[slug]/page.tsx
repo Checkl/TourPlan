@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getPublicHeader, getPublicTournament } from "@/lib/public";
 import { PublicHeader } from "@/components/public/PublicHeader";
+import { Announcement } from "@/components/public/Announcement";
 import { freeSlots } from "@/lib/domain/registration";
 import { formatDateTime } from "@/lib/format";
 import { Card, cx, buttonClass } from "@/components/ui";
@@ -61,6 +62,11 @@ export default async function PublicTournamentPage({ params }: PageProps<"/t/[sl
           )}
         </section>
       )}
+
+      <Announcement
+        className="mt-8"
+        a={{ title: tr.announcementTitle, text: tr.announcementText, linkLabel: tr.announcementLinkLabel, linkUrl: tr.announcementLinkUrl }}
+      />
     </main>
   );
 }
