@@ -32,6 +32,8 @@ services:
     restart: unless-stopped
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER:-tourplan}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-tourplan}
+      PUBLIC_URL: ${PUBLIC_URL:-}
+      INSECURE_COOKIES: ${INSECURE_COOKIES:-}
     ports:
       - "${APP_PORT:-3000}:3000"
     depends_on:

@@ -1,57 +1,157 @@
 # TourPlan
 
-Turniersystem für Hallen- und Beachvolleyball als WebApp.
+Turnierverwaltung für Hallen- und Beachvolleyball als WebApp. Mit TourPlan legst du Turniere an, nimmst Anmeldungen entgegen und planst Phasen, Spielplan, Felder und Schiedsrichter. Die Ergebnisse geben Turnierleitung, Schiris oder Teams ein. Zuschauer verfolgen alles live auf einer öffentlichen Turnierseite oder am Beamer.
 
-## Anforderungen (Stand 15.12.2026)
+## Funktionen
 
-**Spielmodus**
-- Halle und Beach, meist inoffizielle Regeln: „x Sätze bis n Punkte" oder Zeitspiele ohne Endpunktzahl
-- Wertung (Punkte für Sieg/Remis/Niederlage, Reihenfolge der Tie-Breaker) pro Turnier einstellbar
+**Turniere und Teams**
+- Halle oder Beach, eigene Spielregeln: „x Sätze bis n Punkte“ oder Zeitspiele
+- Wertung pro Turnier einstellbar: Punkte für Sieg, Remis und Niederlage sowie die Reihenfolge der Tie-Breaker
+- Teams trägt die Turnierleitung ein, oder sie melden sich selbst über ein öffentliches Formular an. Das Formular hat einen Öffnungszeitpunkt, eine Obergrenze mit Warteliste und Abmeldungen.
+- Setzliste und Auslosung, Teams lassen sich von Hand verschieben
 
-**Turniermodi**
-- Jeder gegen jeden, Gruppen + K.-o., reines K.-o. (einfach/doppelt), Schweizer System
-- Mehrstufig kombinierbar, z. B. Gruppe → Gruppe → K.-o.
-- Übergänge zwischen Phasen frei konfigurierbar („1. Gruppe A → Gruppe E, Platz 1"), dazu Vorlagen
-- Meist werden alle Plätze ausgespielt (abschaltbar)
-- Ziel: alle Teams haben eine ähnlich hohe Gesamtspielzeit
-- Gruppengrößen: System schlägt vor, Organisator passt an
-- Vergleich über unterschiedlich große Gruppen: Quotient pro Spiel
-- Setzliste + Zulosung, manuelles Verschieben möglich
+**Turniermodus**
+- Phasen sind frei kombinierbar: Jeder gegen jeden (Hin- und Rückrunde), Gruppen, K.-o.-Baum, einzelne Spiele wie Kreuzspiele
+- Übergänge zwischen Phasen frei konfigurierbar, z. B. „2. Gruppe A → Viertelfinale 3“
+- Vorlagen: Jeder gegen jeden, K.-o., Gruppen + Kreuzspiele + K.-o., Platzierungsgruppen, Dreiergruppen mit Kreuzspielen
+- Unterschiedlich große Gruppen werden über den Quotienten pro Spiel verglichen
+- Alle Plätze werden ausgespielt; das lässt sich pro K.-o.-Baum abschalten
 
-**Zeitplan**
-- Automatische Planung über x Felder und Zeitfenster
-- Schiri-Einteilung durch spielfreie Teams; möglichst nicht direkt vor einem eigenen Spiel
+**Spielplan**
+- Automatische Planung über mehrere Felder und Zeitfenster
+- Spielfreie Teams pfeifen, möglichst nicht direkt vor ihrem eigenen Spiel
+- Prüfung des Plans auf Konflikte
 
-**Teams & Anmeldung**
-- Organisator trägt Teams ein
-- Optional öffentliches Anmeldeformular: Öffnungszeitpunkt, automatisches Schließen bzw. Warteliste ab n Anmeldungen, Abmeldungen löschbar
+**Ergebnisse**
+- Drei Eingabemodi: nur Turnierleitung, zusätzlich Schiris oder Teams per Code (je Feld oder je Team), oder Live-Zählen Punkt für Punkt am Feld
+- Tabellen, Turnierbaum und Endstand werden automatisch berechnet; der Endstand lässt sich von Hand korrigieren
 
-**Ergebnisse & Anzeige**
-- Ergebniseingabe einstellbar: nur Leitung / Leitung + Schiris/Teams per Code / Live-Zählung pro Feld
-- Öffentliche Turnierseite, Druckansicht/PDF, Beamer-/TV-Modus
+**Öffentliche Ansichten** (unter `/t/<turnier>`)
+- Übersicht, Spielplan, Tabellen, Turnierbaum, Endstand, Anmeldung
+- Aktualisieren sich live, ohne neu zu laden
+- Beamer-/TV-Modus mit wechselnden Ansichten
 
-**Betrieb**
+**Druck**
+- Spielplan, Feldpläne mit QR-Codes, Spielberichtsbögen, Endstand, Urkunden
+
+**Konten**
 - Mehrere Organisatoren mit eigenem Login
-- Oberfläche Deutsch, Texte zentral für spätere Übersetzung
-- Docker auf eigenem Server
+- Pro Turnier gibt es eine Leitung (Ersteller) und beliebig viele Co-Leitungen
+- Admins laden neue Konten per Einladungslink ein und erstellen Links zum Zurücksetzen des Passworts
+
+Noch nicht umgesetzt: Schweizer System und Doppel-K.-o.
 
 ## Technik
 
-Next.js 16 (TypeScript, App Router, Tailwind) · PostgreSQL 17 · Prisma · docker-compose
+- Next.js 16 (App Router, TypeScript, Tailwind CSS 4)
+- PostgreSQL 17 mit Prisma 6
+- Vitest für Tests
+- Docker Compose für den Betrieb
 
-## Entwicklung
+## Lokale Entwicklung
+
+Du brauchst Node.js (20.17 oder neuer, empfohlen 22) und Docker.
+
+1. Die Datenbank starten (läuft auf Port 5432):
+
+   ```bash
+   docker compose -f docker-compose.dev.yml up -d
+   ```
+
+2. In `web/.env` die Verbindung zur Datenbank eintragen:
+
+   ```
+   DATABASE_URL=postgresql://tourplan:tourplan@localhost:5432/tourplan
+   ```
+
+3. Abhängigkeiten installieren und das Datenbankschema anwenden:
+
+   ```bash
+   cd web && npm install && npx prisma migrate dev
+   ```
+
+4. Den Dev-Server starten. Er läuft dann unter http://localhost:3000:
+
+   ```bash
+   npm run dev
+   ```
+
+5. Beim ersten Aufruf leitet die App auf `/setup` weiter. Dort legst du das erste Konto an, es wird automatisch Admin. Weitere Konten lädst du danach unter `/admin` per Einladungslink ein.
+
+### Nützliche Befehle (im Ordner `web`)
+
+| Befehl | Zweck |
+| --- | --- |
+| `npm run dev` | Dev-Server mit Hot Reload |
+| `npm test` | Tests (Vitest) |
+| `npm run lint` | ESLint |
+| `npm run build` | Produktions-Build |
+| `npx prisma migrate dev --name <name>` | Neue Migration nach einer Änderung an `prisma/schema.prisma` |
+| `npx prisma studio` | Datenbank im Browser ansehen |
+
+## Betrieb auf einem Server
+
+1. Die Vorlage kopieren und mindestens ein sicheres Datenbank-Passwort setzen:
+
+   ```bash
+   cp .env.example .env
+   ```
+
+2. Alles bauen und starten:
+
+   ```bash
+   docker compose up -d --build
+   ```
+
+Docker Compose startet drei Dienste:
+- **db:** PostgreSQL mit dauerhaftem Volume `db-data`
+- **migrate:** wendet beim Start die Datenbank-Migrationen an und beendet sich dann
+- **app:** die WebApp
+
+Die App lauscht auf `APP_PORT` (Standard 3000). Davor gehört ein Reverse Proxy mit HTTPS, z. B. Caddy oder nginx. Ohne HTTPS funktioniert der Login nicht, weil die Sitzungs-Cookies in Produktion nur über HTTPS gesendet werden.
+
+### Einstellungen in `.env`
+
+| Variable | Bedeutung |
+| --- | --- |
+| `POSTGRES_PASSWORD` | Datenbank-Passwort (Pflicht) |
+| `POSTGRES_USER`, `POSTGRES_DB` | Benutzer und Name der Datenbank (Standard `tourplan`) |
+| `APP_PORT` | Port der App auf dem Server (Standard 3000) |
+| `PUBLIC_URL` | Öffentliche Adresse, z. B. `https://turniere.example.de`, für QR-Codes und Links in Ausdrucken. Ohne Angabe wird sie aus der Anfrage abgeleitet. |
+| `INSECURE_COOKIES` | `1` erlaubt den Login ohne HTTPS. Nur zum Testen im lokalen Netz verwenden. |
+
+Die Zeitzone ist auf Europe/Berlin voreingestellt (`NEXT_PUBLIC_TIMEZONE`, wird beim Bauen festgelegt).
+
+### Update
 
 ```bash
-docker compose -f docker-compose.dev.yml up -d   # Datenbank starten
-cd web && npm install && npx prisma migrate dev  # Schema anwenden
-npm run dev                                      # http://localhost:3000
+git pull && docker compose up -d --build
 ```
 
-## Produktion
+Neue Migrationen werden dabei automatisch angewendet.
+
+### Sicherung
 
 ```bash
-cp .env.example .env   # Passwort setzen!
-docker compose up -d --build
+docker compose exec db pg_dump -U tourplan tourplan > backup.sql
 ```
 
-Der Dienst `migrate` wendet beim Start automatisch die Datenbank-Migrationen an.
+## Projektstruktur
+
+```
+docker-compose.yml        Produktion (db, migrate, app)
+docker-compose.dev.yml    nur die Datenbank für die Entwicklung
+web/
+  prisma/                 Datenbankschema und Migrationen
+  src/app/                Seiten und Server Actions
+    (auth)/               Login, Ersteinrichtung, Einladungslinks
+    admin/                Kontoverwaltung
+    dashboard/            Turnierverwaltung für Organisatoren
+    t/[slug]/             öffentliche Turnierseiten und Beamer
+    e/[code]/             Ergebniseingabe und Live-Zählen per Code
+    print/                Druckansichten
+  src/lib/domain/         Turnierlogik ohne Datenbank: Phasen, Spielplan, Ergebnisse, Tabellen (mit Tests)
+  src/lib/                Datenbankzugriff, Anmeldung, Hilfsfunktionen
+  src/components/         gemeinsame Oberflächen-Bausteine
+  src/i18n/de.ts          alle Texte der Oberfläche
+```
