@@ -1,4 +1,6 @@
+import Image from "next/image";
 import Link from "next/link";
+import logo from "../../public/logo.png";
 import { getCurrentUser } from "@/lib/auth/session";
 import { logoutAction } from "@/app/(auth)/actions";
 import { t } from "@/i18n/de";
@@ -9,7 +11,11 @@ export async function SiteHeader() {
   return (
     <header className="site-header border-b border-zinc-200 bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-950">
       <div className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-4 px-4">
-        <Link href={user ? "/dashboard" : "/"} className="font-display text-2xl font-extrabold tracking-tight text-ink dark:text-zinc-50">
+        <Link
+          href={user ? "/dashboard" : "/"}
+          className="flex items-center gap-2.5 font-display text-2xl font-extrabold tracking-tight text-ink dark:text-zinc-50"
+        >
+          <Image src={logo} alt="" className="h-8 w-auto" priority />
           {t.app.name}
         </Link>
         <nav className="flex items-center gap-4 text-sm font-semibold">
