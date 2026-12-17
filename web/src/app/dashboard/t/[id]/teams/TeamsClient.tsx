@@ -6,7 +6,7 @@ import { ExtraFieldInput, formatExtraValue, readExtraFields } from "@/components
 import { plainLabel, type RegistrationField } from "@/lib/domain/registration";
 import { formatDateTime } from "@/lib/format";
 import { t } from "@/i18n/de";
-import { addTeamsAction, deleteTeamAction, setSeedAction, setTeamStatusAction, updateTeamAction } from "./actions";
+import { addTeamsAction, deleteTeamAction, setPaidAction, setSeedAction, setTeamStatusAction, updateTeamAction } from "./actions";
 
 type Status = "PENDING" | "CONFIRMED" | "WAITLIST";
 
@@ -20,6 +20,7 @@ export type TeamRow = {
   registeredAt: string;
   viaForm: boolean;
   extra: Record<string, string | boolean>;
+  paidAt: string | null;
 };
 
 const tt = t.teams;
@@ -32,6 +33,7 @@ export function TeamsClient({
   free,
   occupied,
   mailEnabled,
+  payment,
 }: {
   tournamentId: string;
   teams: TeamRow[];
@@ -40,6 +42,7 @@ export function TeamsClient({
   free: number | null;
   occupied: number;
   mailEnabled: boolean;
+  payment: boolean;
 }) {
   const by = (s: Status) => teams.filter((x) => x.status === s);
   const confirmed = by("CONFIRMED").sort(
@@ -53,6 +56,9 @@ export function TeamsClient({
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-zinc-600 dark:text-zinc-400">
         <span>{tt.count(occupied, maxTeams)}</span>
+        {payment && (
+          <span>{t.payment.paidCount(confirmed.filter((x) => x.paidAt).length, confirmed.length)}</span>
+        )}
         {mailEnabled && <span className="text-xs text-zinc-500">{tt.mailHint}</span>}
       </div>
 
@@ -69,7 +75,7 @@ export function TeamsClient({
       {pending.length > 0 && (
         <Section title={tt.sections.PENDING} count={pending.length}>
           {pending.map((team) => (
-            <TeamItem key={team.id} tournamentId={tournamentId} team={team} fields={fields} />
+            <TeamItem key={team.id} tournamentId={tournamentId} team={team} fields={fields} payment={payment} />
           ))}
         </Section>
       )}
@@ -77,14 +83,14 @@ export function TeamsClient({
       <Section title={tt.sections.CONFIRMED} count={confirmed.length} hint={tt.seedHint}>
         {confirmed.length === 0 && <p className="py-2 text-sm text-zinc-500">{tt.empty}</p>}
         {confirmed.map((team) => (
-          <TeamItem key={team.id} tournamentId={tournamentId} team={team} fields={fields} />
+          <TeamItem key={team.id} tournamentId={tournamentId} team={team} fields={fields} payment={payment} />
         ))}
       </Section>
 
       {waitlist.length > 0 && (
         <Section title={tt.sections.WAITLIST} count={waitlist.length}>
           {waitlist.map((team, i) => (
-            <TeamItem key={team.id} tournamentId={tournamentId} team={team} fields={fields} waitlistPos={i + 1} />
+            <TeamItem key={team.id} tournamentId={tournamentId} team={team} fields={fields} payment={payment} waitlistPos={i + 1} />
           ))}
         </Section>
       )}
@@ -112,11 +118,13 @@ function TeamItem({
   tournamentId,
   team,
   fields,
+  payment,
   waitlistPos,
 }: {
   tournamentId: string;
   team: TeamRow;
   fields: RegistrationField[];
+  payment: boolean;
   waitlistPos?: number;
 }) {
   const [editing, setEditing] = useState(false);
@@ -128,12 +136,25 @@ function TeamItem({
       <div className="flex flex-wrap items-center gap-3">
         {team.status === "CONFIRMED" && <SeedInput tournamentId={tournamentId} team={team} />}
         {waitlistPos && <span className="w-14 text-xs text-zinc-500">{tt.waitlistPos(waitlistPos)}</span>}
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 basis-60">
           <div className="font-medium">
             {team.name}
             {team.viaForm && (
               <span className="ml-2 rounded bg-zinc-100 px-1.5 py-0.5 text-xs font-normal text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400">
                 {tt.viaForm}
+              </span>
+            )}
+            {payment && team.paidAt && (
+              <span
+                className="ml-2 rounded bg-emerald-100 px-1.5 whitespace-nowrap py-0.5 text-xs font-normal text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300"
+                title={t.payment.paidSince(formatDateTime(team.paidAt))}
+              >
+                {t.payment.paid}
+              </span>
+            )}
+            {payment && !team.paidAt && team.status === "CONFIRMED" && (
+              <span className="ml-2 rounded bg-amber-100 px-1.5 whitespace-nowrap py-0.5 text-xs font-normal text-amber-800 dark:bg-amber-950 dark:text-amber-300">
+                {t.payment.unpaid}
               </span>
             )}
           </div>
@@ -162,6 +183,15 @@ function TeamItem({
           )}
           {team.status !== "WAITLIST" && (
             <StatusButton tournamentId={tournamentId} teamId={team.id} status="WAITLIST" label={tt.toWaitlist} variant="ghost" />
+          )}
+          {payment && (
+            <Button
+              variant={team.paidAt ? "ghost" : "secondary"}
+              disabled={pending}
+              onClick={() => start(() => setPaidAction(tournamentId, team.id, !team.paidAt))}
+            >
+              {team.paidAt ? t.payment.markUnpaid : t.payment.markPaid}
+            </Button>
           )}
           <Button variant="ghost" onClick={() => setEditing((e) => !e)}>
             {tt.edit}

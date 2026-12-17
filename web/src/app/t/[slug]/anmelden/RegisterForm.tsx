@@ -7,7 +7,7 @@ import { ExtraFieldInput } from "@/components/ExtraFieldInput";
 import { LinkedText } from "@/components/LinkedText";
 import type { RegistrationField } from "@/lib/domain/registration";
 import { t } from "@/i18n/de";
-import { registerTeamAction } from "./actions";
+import { registerTeamAction, type PaymentInfo } from "./actions";
 
 const p = t.publicPage;
 
@@ -25,7 +25,7 @@ export function RegisterForm({
   const [state, action, pending] = useActionState(registerTeamAction.bind(null, slug), undefined);
 
   if (state && "done" in state) {
-    const { team, status, waitlistPos } = state.done;
+    const { team, status, waitlistPos, payment } = state.done;
     return (
       <div className="flex flex-col gap-4">
         {status === "WAITLIST" ? (
@@ -33,6 +33,7 @@ export function RegisterForm({
         ) : (
           <Alert kind="success">{p.result[status](team)}</Alert>
         )}
+        {payment && <PaymentBox info={payment} />}
         <Link href={`/t/${slug}`} className="text-sm text-brand-700 hover:underline dark:text-brand-400">
           {p.backToTournament}
         </Link>
@@ -91,5 +92,29 @@ export function RegisterForm({
         </div>
       </div>
     </form>
+  );
+}
+
+function PaymentBox({ info }: { info: PaymentInfo }) {
+  const P = t.payment;
+  return (
+    <div className="flex flex-wrap items-start gap-5 rounded-2xl bg-zinc-100 p-4 text-sm dark:bg-zinc-800/60">
+      <div className="min-w-0 flex-1">
+        <p className="font-semibold">{P.boxTitle(info.amount)}</p>
+        <p className="mt-1">{P.intro}</p>
+        <dl className="mt-2 flex flex-col gap-0.5">
+          <dd>{P.holderLine(info.holder)}</dd>
+          <dd className="font-mono">{P.ibanLine(info.iban)}</dd>
+          {info.bic && <dd>{P.bicLine(info.bic)}</dd>}
+          <dd>{P.amountLine(info.amount)}</dd>
+          <dd className="font-semibold">{P.refLine(info.reference)}</dd>
+        </dl>
+        {info.note && <p className="mt-2 whitespace-pre-line text-zinc-600 dark:text-zinc-400">{info.note}</p>}
+      </div>
+      <div className="w-32 shrink-0">
+        <div className="rounded-lg bg-white p-2 [&>svg]:h-auto [&>svg]:w-full" role="img" aria-label={P.qrAlt} dangerouslySetInnerHTML={{ __html: info.qr }} />
+        <p className="mt-1 text-xs text-zinc-500">{P.qrCaption}</p>
+      </div>
+    </div>
   );
 }

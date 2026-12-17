@@ -4,6 +4,8 @@ import { parseFields } from "@/lib/domain/registration";
 import { dateToLocalInput } from "@/lib/timezone";
 import { RegistrationSettings } from "./RegistrationSettings";
 import { TeamMailSettings } from "./TeamMailSettings";
+import { PaymentSettings } from "./PaymentSettings";
+import { formatIban } from "@/lib/payment";
 import { mailConfigured } from "@/lib/mail";
 import { parseMailTexts } from "@/lib/teamMailTexts";
 
@@ -29,6 +31,16 @@ export default async function RegistrationPage({
           showTeamList: tr.showTeamList,
           registrationFields: parseFields(tr.registrationFields),
           registrationNotes: tr.registrationNotes,
+        }}
+      />
+      <PaymentSettings
+        tournamentId={id}
+        initial={{
+          fee: tr.entryFeeCents ? (tr.entryFeeCents / 100).toFixed(2).replace(".", ",") : "",
+          holder: tr.paymentHolder ?? "",
+          iban: tr.paymentIban ? formatIban(tr.paymentIban) : "",
+          bic: tr.paymentBic ?? "",
+          note: tr.paymentNote ?? "",
         }}
       />
       <TeamMailSettings

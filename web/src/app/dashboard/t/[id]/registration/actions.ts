@@ -8,6 +8,7 @@ import { registrationFieldsSchema } from "@/lib/domain/registration";
 import { localDateTime } from "@/lib/domain/settings";
 import { localInputToDate } from "@/lib/timezone";
 import { t } from "@/i18n/de";
+import { isValidBic, isValidIban, normalizeIban, parseEuro } from "@/lib/payment";
 import { compactMailTexts, mailTextsSchema, type MailTexts } from "@/lib/teamMailTexts";
 
 const settingsSchema = z
@@ -64,5 +65,35 @@ export async function saveTeamMailSettingsAction(
     data: { teamMailsEnabled: parsed.data.enabled, teamMailTexts: compactMailTexts(parsed.data.texts) },
   });
   revalidatePath(`/dashboard/t/${tournamentId}/registration`);
+  return { ok: true };
+}
+
+export type PaymentSettingsInput = { fee: string; holder: string; iban: string; bic: string; note: string };
+
+/** Startgeld und Bankverbindung speichern (leerer Betrag = kein Startgeld) */
+export async function savePaymentSettingsAction(tournamentId: string, input: PaymentSettingsInput): Promise<{ error?: string; ok?: boolean }> {
+  await requireTournamentAccess(tournamentId);
+  const P = t.payment.errors;
+  const cents = parseEuro(input.fee);
+  if (cents !== null && (Number.isNaN(cents) || cents < 0)) return { error: P.fee };
+  const holder = input.holder.trim().slice(0, 70);
+  const iban = normalizeIban(input.iban);
+  const bic = input.bic.replace(/\s+/g, "").toUpperCase();
+  if (cents) {
+    if (!holder) return { error: P.holder };
+    if (!isValidIban(iban)) return { error: P.iban };
+  } else if (iban && !isValidIban(iban)) return { error: P.iban };
+  if (bic && !isValidBic(bic)) return { error: P.bic };
+  await db.tournament.update({
+    where: { id: tournamentId },
+    data: {
+      entryFeeCents: cents || null,
+      paymentHolder: holder || null,
+      paymentIban: iban || null,
+      paymentBic: bic || null,
+      paymentNote: input.note.trim().slice(0, 1000) || null,
+    },
+  });
+  revalidatePath(`/dashboard/t/${tournamentId}`, "layout");
   return { ok: true };
 }

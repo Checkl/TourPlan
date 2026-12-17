@@ -18,27 +18,32 @@ export function MessageForm({
   ort,
   counts,
   mailConfigured,
+  payment,
 }: {
   tournamentId: string;
   tournamentName: string;
   datum: string;
   ort: string;
-  counts: Record<Status, { mail: number; none: number }>;
+  counts: Record<Status, { mail: number; none: number; unpaidMail: number }>;
   mailConfigured: boolean;
+  payment: boolean;
 }) {
   const router = useRouter();
   const [audience, setAudience] = useState<Status[]>(["CONFIRMED"]);
   const [subject, setSubject] = useState("");
   const [body, setBody] = useState("Hallo {name},\n\n");
   const [withLink, setWithLink] = useState(true);
+  const [onlyUnpaid, setOnlyUnpaid] = useState(false);
+  const [withPayment, setWithPayment] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [msg, setMsg] = useState<{ kind: "error" | "success"; text: string } | null>(null);
   const [pending, start] = useTransition();
 
-  const recipients = audience.reduce((n, s) => n + counts[s].mail, 0);
+  const unpaidOnly = payment && onlyUnpaid;
+  const recipients = audience.reduce((n, s) => n + (unpaidOnly ? counts[s].unpaidMail : counts[s].mail), 0);
   const withoutMail = audience.reduce((n, s) => n + counts[s].none, 0);
-  const input = { subject, body, audience, withLink };
-  const vars = { ...t.teamMail.example, platz: "", turnier: tournamentName, datum, ort };
+  const input = { subject, body, audience, withLink, onlyUnpaid: unpaidOnly, withPayment: payment && withPayment };
+  const vars = { ...t.teamMail.example, platz: "", turnier: tournamentName, datum, ort, verwendungszweck: "TURNIER " + t.teamMail.example.team };
   const filled = subject.trim() && body.trim();
 
   const toggle = (s: Status) => setAudience((a) => (a.includes(s) ? a.filter((x) => x !== s) : [...a, s]));
@@ -85,6 +90,7 @@ export function MessageForm({
             />
           ))}
         </div>
+        {payment && <Checkbox label={t.payment.onlyUnpaid} checked={onlyUnpaid} onChange={(e) => setOnlyUnpaid(e.target.checked)} />}
         <p className="text-xs text-zinc-500">
           {T.recipients(recipients)}
           {withoutMail > 0 && ` · ${T.noEmail(withoutMail)}`}
@@ -107,6 +113,7 @@ export function MessageForm({
         ))}
       </p>
       <Checkbox label={T.withLink} checked={withLink} onChange={(e) => setWithLink(e.target.checked)} />
+      {payment && <Checkbox label={t.payment.withPayment} checked={withPayment} onChange={(e) => setWithPayment(e.target.checked)} />}
 
       {filled && (
         <div className="rounded-md border border-dashed border-zinc-300 p-3 text-sm dark:border-zinc-700">
@@ -117,6 +124,7 @@ export function MessageForm({
               {p}
             </p>
           ))}
+          {payment && withPayment && <p className="mt-3 text-xs text-zinc-500">+ {t.payment.settingsTitle}</p>}
           {withLink && <p className="mt-3 text-xs text-zinc-500">{t.teamMail.button}</p>}
         </div>
       )}

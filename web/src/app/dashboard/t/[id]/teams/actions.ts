@@ -101,3 +101,10 @@ export async function setSeedAction(tournamentId: string, teamId: string, seed: 
   refresh(tournamentId);
   return {};
 }
+
+/** Startgeld als bezahlt markieren oder zurücknehmen (nur intern sichtbar) */
+export async function setPaidAction(tournamentId: string, teamId: string, paid: boolean) {
+  await requireTeam(tournamentId, teamId);
+  await db.team.update({ where: { id: teamId }, data: { paidAt: paid ? new Date() : null } });
+  refresh(tournamentId);
+}

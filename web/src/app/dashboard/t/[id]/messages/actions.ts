@@ -10,6 +10,8 @@ import { appOrigin } from "@/lib/print";
 import { formatDateTime } from "@/lib/format";
 import { buildBroadcastMail, sendBroadcast } from "@/lib/teamMail";
 import { t } from "@/i18n/de";
+import { paymentReference } from "@/lib/payment";
+import { paymentMailParts } from "@/lib/paymentMail";
 
 const T = t.messages;
 
@@ -18,6 +20,8 @@ const inputSchema = z.object({
   body: z.string().trim().min(1).max(10000),
   audience: z.array(z.enum(["CONFIRMED", "PENDING", "WAITLIST"])).min(1),
   withLink: z.boolean(),
+  onlyUnpaid: z.boolean().default(false),
+  withPayment: z.boolean().default(false),
 });
 export type MessageInput = z.input<typeof inputSchema>;
 type Result = { error?: string; ok?: string };
@@ -26,7 +30,18 @@ async function context(tournamentId: string) {
   const { user } = await requireTournamentAccess(tournamentId);
   const tr = await db.tournament.findUniqueOrThrow({
     where: { id: tournamentId },
-    select: { name: true, slug: true, startsAt: true, location: true, organizerEmail: true },
+    select: {
+      name: true,
+      slug: true,
+      startsAt: true,
+      location: true,
+      organizerEmail: true,
+      entryFeeCents: true,
+      paymentHolder: true,
+      paymentIban: true,
+      paymentBic: true,
+      paymentNote: true,
+    },
   });
   return { user, tr, replyTo: tr.organizerEmail ?? user.email };
 }
@@ -45,7 +60,7 @@ export async function sendTestMessageAction(tournamentId: string, input: Message
   const p = parse(input);
   if (!p.data) return { error: p.error };
   const sample = await db.team.findFirst({
-    where: { tournamentId, status: { in: p.data.audience }, contactEmail: { not: null } },
+    where: { tournamentId, status: { in: p.data.audience }, contactEmail: { not: null }, ...(p.data.onlyUnpaid ? { paidAt: null } : {}) },
     orderBy: { registeredAt: "asc" },
     select: { name: true, contactName: true },
   });
@@ -56,8 +71,10 @@ export async function sendTestMessageAction(tournamentId: string, input: Message
     platz: "",
     datum: tr.startsAt ? formatDateTime(tr.startsAt) : "",
     ort: tr.location ?? "",
+    verwendungszweck: paymentReference(tr.slug, sample?.name ?? t.teamMail.example.team),
   };
-  const mail = buildBroadcastMail(p.data, vars, tr, await appOrigin());
+  const pay = p.data.withPayment ? await paymentMailParts(tr, tr.slug, vars.team) : null;
+  const mail = buildBroadcastMail(p.data, vars, tr, await appOrigin(), pay);
   try {
     await sendMail({ to: user.email, replyTo, ...mail, subject: T.testPrefix + mail.subject });
     return { ok: T.testSent(user.email) };
@@ -79,7 +96,7 @@ export async function sendMessageAction(tournamentId: string, input: MessageInpu
   if (lastHour >= 10) return { error: T.tooMany };
 
   const teams = await db.team.findMany({
-    where: { tournamentId, status: { in: p.data.audience }, contactEmail: { not: null } },
+    where: { tournamentId, status: { in: p.data.audience }, contactEmail: { not: null }, ...(p.data.onlyUnpaid ? { paidAt: null } : {}) },
     select: { id: true },
   });
   if (teams.length === 0) return { error: T.noRecipients };
@@ -96,7 +113,8 @@ export async function sendMessageAction(tournamentId: string, input: MessageInpu
   });
   const origin = await appOrigin();
   const ids = teams.map((x) => x.id);
-  after(() => sendBroadcast(msg.id, ids, p.data.withLink, replyTo, origin));
+  const opts = { withLink: p.data.withLink, withPayment: p.data.withPayment };
+  after(() => sendBroadcast(msg.id, ids, opts, replyTo, origin));
   revalidatePath(`/dashboard/t/${tournamentId}/messages`);
   return { ok: T.sending(teams.length) };
 }

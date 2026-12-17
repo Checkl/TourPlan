@@ -2,6 +2,7 @@ import { db } from "@/lib/db";
 import { requireTournamentAccess } from "@/lib/auth/access";
 import { freeSlots, occupiedSlots, parseFields } from "@/lib/domain/registration";
 import { mailConfigured } from "@/lib/mail";
+import { paymentActive } from "@/lib/payment";
 import { TeamsClient, type TeamRow } from "./TeamsClient";
 
 export default async function TeamsPage({ params }: PageProps<"/dashboard/t/[id]/teams">) {
@@ -13,6 +14,11 @@ export default async function TeamsPage({ params }: PageProps<"/dashboard/t/[id]
       maxTeams: true,
       registrationFields: true,
       teamMailsEnabled: true,
+      entryFeeCents: true,
+      paymentHolder: true,
+      paymentIban: true,
+      paymentBic: true,
+      paymentNote: true,
       teams: { orderBy: [{ registeredAt: "asc" }, { name: "asc" }] },
     },
   });
@@ -27,6 +33,7 @@ export default async function TeamsPage({ params }: PageProps<"/dashboard/t/[id]
     registeredAt: tm.registeredAt.toISOString(),
     viaForm: tm.viaForm,
     extra: (tm.extraFields ?? {}) as Record<string, string | boolean>,
+    paidAt: tm.paidAt?.toISOString() ?? null,
   }));
 
   const counts = {
@@ -44,6 +51,7 @@ export default async function TeamsPage({ params }: PageProps<"/dashboard/t/[id]
       free={freeSlots(tr.maxTeams, occupied)}
       occupied={occupied}
       mailEnabled={mailConfigured() && tr.teamMailsEnabled}
+      payment={paymentActive(tr)}
     />
   );
 }

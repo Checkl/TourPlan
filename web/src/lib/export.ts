@@ -83,7 +83,7 @@ async function teamsCsv(tournamentId: string): Promise<string> {
       registrationFields: true,
       teams: {
         orderBy: [{ status: "asc" }, { registeredAt: "asc" }],
-        select: { name: true, status: true, seed: true, contactName: true, contactEmail: true, registeredAt: true, viaForm: true, extraFields: true },
+        select: { name: true, status: true, seed: true, contactName: true, contactEmail: true, registeredAt: true, viaForm: true, extraFields: true, paidAt: true },
       },
     },
   });
@@ -98,13 +98,14 @@ async function teamsCsv(tournamentId: string): Promise<string> {
       x.contactEmail,
       formatDateTime(x.registeredAt),
       x.viaForm ? t.common.yes : t.common.no,
+      x.paidAt ? formatDateTime(x.paidAt) : "",
       ...fields.map((f) => {
         const v = extra[f.id];
         return typeof v === "boolean" ? (v ? t.common.yes : t.common.no) : (v ?? "");
       }),
     ];
   });
-  return toCsv([C.team, C.status, C.seed, C.contact, C.email, C.registeredAt, C.viaForm, ...fields.map((f) => plainLabel(f.label))], rows);
+  return toCsv([C.team, C.status, C.seed, C.contact, C.email, C.registeredAt, C.viaForm, t.payment.csvPaid, ...fields.map((f) => plainLabel(f.label))], rows);
 }
 
 // ---------- JSON-Sicherung ----------

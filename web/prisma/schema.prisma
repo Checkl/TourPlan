@@ -141,6 +141,11 @@ model Tournament {
   registrationNotes         String?
   teamMailsEnabled          Boolean   @default(true) // Mails an Teams bei Anmeldung und Statusänderung
   teamMailTexts             Json      @default("{}") // eigene Betreffs/Texte je Mailart (leer = Standard)
+  entryFeeCents             Int? // Startgeld je Team in Cent (leer = kein Startgeld)
+  paymentHolder             String? // Kontoinhaber für die Überweisung
+  paymentIban               String?
+  paymentBic                String?
+  paymentNote               String? // z. B. Zahlungsfrist, erscheint in der Mail
   // Ankündigung auf der öffentlichen Übersichtsseite (z. B. Siegerehrung, Party)
   announcementTitle         String?
   announcementText          String?
@@ -208,6 +213,7 @@ model Team {
   registeredAt DateTime   @default(now())
   viaForm      Boolean    @default(false) // über das öffentliche Formular angemeldet
   extraFields  Json       @default("{}") // Antworten auf Zusatzfelder (Feld-ID → Wert)
+  paidAt       DateTime? // Startgeld eingegangen (nur intern sichtbar)
 
   slots           Slot[]
   refereedMatches Match[] @relation("Referee")

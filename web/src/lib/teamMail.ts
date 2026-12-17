@@ -3,6 +3,8 @@ import { db } from "@/lib/db";
 import { formatDateTime } from "@/lib/format";
 import { mailConfigured, mailLayout, sendMail } from "@/lib/mail";
 import { t } from "@/i18n/de";
+import { paymentMailParts } from "@/lib/paymentMail";
+import { paymentReference } from "@/lib/payment";
 import { fillPlaceholders, parseMailTexts, resolveMailText, toParagraphs, type MailKind } from "@/lib/teamMailTexts";
 
 // Mails rund um die Team-Anmeldung. Alle Funktionen werfen nie: Fehler landen nur im Log,
@@ -21,6 +23,7 @@ async function load(teamId: string) {
       contactEmail: true,
       status: true,
       registeredAt: true,
+      paidAt: true,
       tournament: {
         select: {
           id: true,
@@ -31,6 +34,11 @@ async function load(teamId: string) {
           organizerEmail: true,
           teamMailsEnabled: true,
           teamMailTexts: true,
+          entryFeeCents: true,
+          paymentHolder: true,
+          paymentIban: true,
+          paymentBic: true,
+          paymentNote: true,
           members: { where: { role: "OWNER" }, select: { user: { select: { email: true } } } },
         },
       },
@@ -73,12 +81,16 @@ export async function sendTeamMail(teamId: string, kind: Kind, origin: string): 
     const paragraphs = [...body, ...facts];
     const footer = tr.organizerEmail ? M.footerReply : M.footer;
     const url = `${origin}/t/${tr.slug}`;
+    // Zahlungsinfos nur, wenn der Platz sicher ist und noch nicht bezahlt wurde
+    const pay =
+      (mailKind === "receivedConfirmed" || mailKind === "confirmed") && !team.paidAt ? await paymentMailParts(tr, tr.slug, team.name) : null;
     await sendMail({
       to: team.contactEmail,
       subject,
-      text: [body.join("\n\n"), "", ...facts, "", `${M.button}: ${url}`, "", footer].join("\n"),
-      html: mailLayout({ title: tr.name, paragraphs, button: { label: M.button, url }, footer }),
+      text: [body.join("\n\n"), "", ...facts, ...(pay ? ["", ...pay.text] : []), "", `${M.button}: ${url}`, "", footer].join("\n"),
+      html: mailLayout({ title: tr.name, paragraphs, box: pay?.box, button: { label: M.button, url }, footer }),
       replyTo: tr.organizerEmail ?? undefined,
+      attachments: pay?.attachments,
     });
   } catch (e) {
     console.error("Team-Mail fehlgeschlagen", e);
@@ -114,7 +126,7 @@ export async function sendOrganizerNotice(teamId: string, origin: string): Promi
   }
 }
 
-export type BroadcastVars = { name: string; team: string; turnier: string; platz: string; datum: string; ort: string };
+export type BroadcastVars = { name: string; team: string; turnier: string; platz: string; datum: string; ort: string; verwendungszweck: string };
 
 /** Eine Rundmail bauen (auch für die Testmail) */
 export function buildBroadcastMail(
@@ -122,6 +134,7 @@ export function buildBroadcastMail(
   vars: BroadcastVars,
   tr: { name: string; slug: string },
   origin: string,
+  pay?: Awaited<ReturnType<typeof paymentMailParts>>,
 ) {
   const subject = fillPlaceholders(msg.subject, vars).replace(/\s+/g, " ").trim();
   const paragraphs = toParagraphs(fillPlaceholders(msg.body, vars));
@@ -129,20 +142,43 @@ export function buildBroadcastMail(
   const footer = t.messages.footer(tr.name);
   return {
     subject,
-    text: [paragraphs.join("\n\n"), ...(msg.withLink ? ["", `${M.button}: ${url}`] : []), "", footer].join("\n"),
-    html: mailLayout({ title: tr.name, paragraphs, button: msg.withLink ? { label: M.button, url } : undefined, footer }),
+    text: [paragraphs.join("\n\n"), ...(pay ? ["", ...pay.text] : []), ...(msg.withLink ? ["", `${M.button}: ${url}`] : []), "", footer].join("\n"),
+    html: mailLayout({ title: tr.name, paragraphs, box: pay?.box, button: msg.withLink ? { label: M.button, url } : undefined, footer }),
+    attachments: pay?.attachments,
   };
 }
 
 /** Rundmail an alle Empfänger verschicken (nacheinander) und Zähler im Verlauf mitschreiben */
-export async function sendBroadcast(messageId: string, teamIds: string[], withLink: boolean, replyTo: string, origin: string): Promise<void> {
+export async function sendBroadcast(
+  messageId: string,
+  teamIds: string[],
+  opts: { withLink: boolean; withPayment: boolean },
+  replyTo: string,
+  origin: string,
+): Promise<void> {
   const msg = await db.tournamentMessage.findUnique({
     where: { id: messageId },
-    select: { subject: true, body: true, tournament: { select: { name: true, slug: true, startsAt: true, location: true } } },
+    select: {
+      subject: true,
+      body: true,
+      tournament: {
+        select: {
+          name: true,
+          slug: true,
+          startsAt: true,
+          location: true,
+          entryFeeCents: true,
+          paymentHolder: true,
+          paymentIban: true,
+          paymentBic: true,
+          paymentNote: true,
+        },
+      },
+    },
   });
   if (!msg) return;
   const tr = msg.tournament;
-  const teams = await db.team.findMany({ where: { id: { in: teamIds } }, select: { name: true, contactName: true, contactEmail: true } });
+  const teams = await db.team.findMany({ where: { id: { in: teamIds } }, select: { name: true, contactName: true, contactEmail: true, paidAt: true } });
   let sent = 0;
   let failed = 0;
   for (const [i, team] of teams.entries()) {
@@ -154,9 +190,11 @@ export async function sendBroadcast(messageId: string, teamIds: string[], withLi
       platz: "",
       datum: tr.startsAt ? formatDateTime(tr.startsAt) : "",
       ort: tr.location ?? "",
+      verwendungszweck: paymentReference(tr.slug, team.name),
     };
     try {
-      await sendMail({ to: team.contactEmail, replyTo, ...buildBroadcastMail({ ...msg, withLink }, vars, tr, origin) });
+      const pay = opts.withPayment && !team.paidAt ? await paymentMailParts(tr, tr.slug, team.name) : null;
+      await sendMail({ to: team.contactEmail, replyTo, ...buildBroadcastMail({ ...msg, withLink: opts.withLink }, vars, tr, origin, pay) });
       sent++;
     } catch (e) {
       failed++;

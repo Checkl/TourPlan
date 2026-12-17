@@ -4,6 +4,7 @@ import { mailConfigured } from "@/lib/mail";
 import { formatDateTime } from "@/lib/format";
 import { Card } from "@/components/ui";
 import { t } from "@/i18n/de";
+import { paymentActive } from "@/lib/payment";
 import { MessageForm, ProgressRefresh } from "./MessageForm";
 
 const T = t.messages;
@@ -18,8 +19,11 @@ export default async function MessagesPage({ params }: PageProps<"/dashboard/t/[
   const { id } = await params;
   await requireTournamentAccess(id);
   const [tr, teams, history] = await Promise.all([
-    db.tournament.findUniqueOrThrow({ where: { id }, select: { name: true, startsAt: true, location: true } }),
-    db.team.findMany({ where: { tournamentId: id }, select: { status: true, contactEmail: true } }),
+    db.tournament.findUniqueOrThrow({
+      where: { id },
+      select: { name: true, startsAt: true, location: true, entryFeeCents: true, paymentHolder: true, paymentIban: true, paymentBic: true, paymentNote: true },
+    }),
+    db.team.findMany({ where: { tournamentId: id }, select: { status: true, contactEmail: true, paidAt: true } }),
     db.tournamentMessage.findMany({
       where: { tournamentId: id },
       orderBy: { createdAt: "desc" },
@@ -28,8 +32,15 @@ export default async function MessagesPage({ params }: PageProps<"/dashboard/t/[
     }),
   ]);
 
-  const counts = { CONFIRMED: { mail: 0, none: 0 }, PENDING: { mail: 0, none: 0 }, WAITLIST: { mail: 0, none: 0 } };
-  for (const tm of teams) counts[tm.status][tm.contactEmail ? "mail" : "none"]++;
+  const counts = {
+    CONFIRMED: { mail: 0, none: 0, unpaidMail: 0 },
+    PENDING: { mail: 0, none: 0, unpaidMail: 0 },
+    WAITLIST: { mail: 0, none: 0, unpaidMail: 0 },
+  };
+  for (const tm of teams) {
+    counts[tm.status][tm.contactEmail ? "mail" : "none"]++;
+    if (tm.contactEmail && !tm.paidAt) counts[tm.status].unpaidMail++;
+  }
   const running = stillSending(history);
 
   return (
@@ -41,6 +52,7 @@ export default async function MessagesPage({ params }: PageProps<"/dashboard/t/[
         ort={tr.location ?? ""}
         counts={counts}
         mailConfigured={mailConfigured()}
+        payment={paymentActive(tr)}
       />
       <Card>
         <h2 className="mb-3 text-lg font-semibold">{T.history}</h2>

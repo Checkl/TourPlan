@@ -6,6 +6,7 @@ import { Alert, Card } from "@/components/ui";
 import { t } from "@/i18n/de";
 import { ContactNote } from "@/components/public/ContactNote";
 import { RegisterForm } from "./RegisterForm";
+import { formatEuro, paymentActive } from "@/lib/payment";
 
 const p = t.publicPage;
 
@@ -19,6 +20,7 @@ export default async function RegisterPage({ params }: PageProps<"/t/[slug]/anme
   const facts = [
     state === "OPEN" && tr.maxTeams !== null ? p.freeSlots(freeSlots(tr.maxTeams, occupied)) : null,
     canRegister && tr.registrationClosesAt ? p.closesAt(formatDateTime(tr.registrationClosesAt)) : null,
+    paymentActive(tr) ? t.payment.publicFee(formatEuro(tr.entryFeeCents)) : null,
   ].filter(Boolean);
 
   return (

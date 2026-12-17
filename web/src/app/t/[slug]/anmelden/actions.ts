@@ -7,12 +7,16 @@ import { t } from "@/i18n/de";
 import { after } from "next/server";
 import { appOrigin } from "@/lib/print";
 import { sendOrganizerNotice, sendTeamMail } from "@/lib/teamMail";
+import { epcPayload, formatEuro, formatIban, paymentActive, paymentReference } from "@/lib/payment";
+import { qrSvg } from "@/lib/print";
 
 const p = t.publicPage;
 
+export type PaymentInfo = { amount: string; holder: string; iban: string; bic: string | null; reference: string; note: string | null; qr: string };
+
 export type RegisterState =
   | { error: string }
-  | { done: { team: string; status: "CONFIRMED" | "PENDING" | "WAITLIST"; waitlistPos: number } }
+  | { done: { team: string; status: "CONFIRMED" | "PENDING" | "WAITLIST"; waitlistPos: number; payment?: PaymentInfo } }
   | undefined;
 
 const baseSchema = z.object({
@@ -71,7 +75,8 @@ export async function registerTeamAction(slug: string, _: RegisterState, formDat
       },
     });
     const waitlistPos = status === "WAITLIST" ? await tx.team.count({ where: { tournamentId: tr.id, status: "WAITLIST" } }) : 0;
-    return { done: { team: base.data.teamName, status, waitlistPos }, teamId: team.id };
+    const pay = status === "CONFIRMED" && paymentActive(tr) ? tr : null;
+    return { done: { team: base.data.teamName, status, waitlistPos }, teamId: team.id, pay, slug: tr.slug };
   });
   if ("error" in result) return result;
 
@@ -80,5 +85,24 @@ export async function registerTeamAction(slug: string, _: RegisterState, formDat
     await sendTeamMail(result.teamId, "received", origin);
     await sendOrganizerNotice(result.teamId, origin);
   });
+  // Zahlungsinfos gleich auf der Bestätigungsseite zeigen (Platz ist sicher)
+  if (result.pay) {
+    const reference = paymentReference(result.slug, result.done.team);
+    const cfg = result.pay;
+    return {
+      done: {
+        ...result.done,
+        payment: {
+          amount: formatEuro(cfg.entryFeeCents),
+          holder: cfg.paymentHolder,
+          iban: formatIban(cfg.paymentIban),
+          bic: cfg.paymentBic,
+          reference,
+          note: cfg.paymentNote,
+          qr: await qrSvg(epcPayload({ holder: cfg.paymentHolder, iban: cfg.paymentIban, bic: cfg.paymentBic, cents: cfg.entryFeeCents, reference })),
+        },
+      },
+    };
+  }
   return { done: result.done };
 }

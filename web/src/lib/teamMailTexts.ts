@@ -43,7 +43,7 @@ export function resolveMailText(texts: MailTexts, kind: MailKind): MailText {
   return { subject: texts[kind]?.subject?.trim() || def.subject, body: texts[kind]?.body?.trim() || def.body };
 }
 
-export type MailVars = { name: string; team: string; turnier: string; platz: string; datum: string; ort: string };
+export type MailVars = { name: string; team: string; turnier: string; platz: string; datum: string; ort: string; verwendungszweck?: string };
 
 /** {name}, {team} … ersetzen (Groß-/Kleinschreibung egal); unbekannte Platzhalter bleiben stehen */
 export function fillPlaceholders(text: string, vars: MailVars): string {
