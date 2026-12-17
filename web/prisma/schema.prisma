@@ -137,6 +137,8 @@ model Tournament {
   registrationFields        Json      @default("[]")
   // Hinweise vor dem Absenden (z. B. Datenschutz); Links als [Text](https://…) oder nackte URL
   registrationNotes         String?
+  teamMailsEnabled          Boolean   @default(true) // Mails an Teams bei Anmeldung und Statusänderung
+  teamMailTexts             Json      @default("{}") // eigene Betreffs/Texte je Mailart (leer = Standard)
   // Ankündigung auf der öffentlichen Übersichtsseite (z. B. Siegerehrung, Party)
   announcementTitle         String?
   announcementText          String?

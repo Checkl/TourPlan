@@ -12,6 +12,7 @@ export default async function TeamsPage({ params }: PageProps<"/dashboard/t/[id]
     select: {
       maxTeams: true,
       registrationFields: true,
+      teamMailsEnabled: true,
       teams: { orderBy: [{ registeredAt: "asc" }, { name: "asc" }] },
     },
   });
@@ -42,7 +43,7 @@ export default async function TeamsPage({ params }: PageProps<"/dashboard/t/[id]
       maxTeams={tr.maxTeams}
       free={freeSlots(tr.maxTeams, occupied)}
       occupied={occupied}
-      mailEnabled={mailConfigured()}
+      mailEnabled={mailConfigured() && tr.teamMailsEnabled}
     />
   );
 }

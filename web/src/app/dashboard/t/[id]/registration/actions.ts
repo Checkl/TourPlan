@@ -8,6 +8,7 @@ import { registrationFieldsSchema } from "@/lib/domain/registration";
 import { localDateTime } from "@/lib/domain/settings";
 import { localInputToDate } from "@/lib/timezone";
 import { t } from "@/i18n/de";
+import { compactMailTexts, mailTextsSchema, type MailTexts } from "@/lib/teamMailTexts";
 
 const settingsSchema = z
   .object({
@@ -45,5 +46,23 @@ export async function saveRegistrationSettingsAction(
     },
   });
   revalidatePath(`/dashboard/t/${tournamentId}`, "layout");
+  return { ok: true };
+}
+
+const mailSettingsSchema = z.object({ enabled: z.boolean(), texts: mailTextsSchema });
+
+/** Mails an Teams ein-/ausschalten und eigene Texte speichern (nur Abweichungen vom Standard) */
+export async function saveTeamMailSettingsAction(
+  tournamentId: string,
+  input: { enabled: boolean; texts: MailTexts },
+): Promise<{ error?: string; ok?: boolean }> {
+  await requireTournamentAccess(tournamentId);
+  const parsed = mailSettingsSchema.safeParse(input);
+  if (!parsed.success) return { error: t.teamMail.tooLong };
+  await db.tournament.update({
+    where: { id: tournamentId },
+    data: { teamMailsEnabled: parsed.data.enabled, teamMailTexts: compactMailTexts(parsed.data.texts) },
+  });
+  revalidatePath(`/dashboard/t/${tournamentId}/registration`);
   return { ok: true };
 }

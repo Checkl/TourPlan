@@ -414,18 +414,57 @@ export const de = {
     },
   },
   teamMail: {
-    subject: {
-      CONFIRMED: (tr: string) => `Anmeldung bestätigt: ${tr}`,
-      PENDING: (tr: string) => `Anmeldung eingegangen: ${tr}`,
-      WAITLIST: (tr: string) => `Warteliste: ${tr}`,
+    // Standardtexte; Platzhalter: {name} {team} {turnier} {platz} {datum} {ort}
+    defaults: {
+      receivedConfirmed: {
+        subject: "Anmeldung bestätigt: {turnier}",
+        body: "Hallo {name},\n\neure Anmeldung von „{team}“ für {turnier} ist eingegangen. Ihr seid dabei – wir freuen uns auf euch!",
+      },
+      receivedPending: {
+        subject: "Anmeldung eingegangen: {turnier}",
+        body: "Hallo {name},\n\neure Anmeldung von „{team}“ für {turnier} ist eingegangen. Die Turnierleitung prüft sie und ihr bekommt eine weitere Mail, sobald sie bestätigt ist.",
+      },
+      receivedWaitlist: {
+        subject: "Warteliste: {turnier}",
+        body: "Hallo {name},\n\nalle Plätze bei {turnier} sind vergeben, deshalb steht „{team}“ auf der Warteliste (Platz {platz}). Das ist noch keine feste Teilnahme. Wird ein Platz frei, bekommt ihr eine Mail.",
+      },
+      confirmed: {
+        subject: "Anmeldung bestätigt: {turnier}",
+        body: "Hallo {name},\n\ngute Nachrichten: „{team}“ ist für {turnier} bestätigt. Ihr seid dabei – wir freuen uns auf euch!",
+      },
+      waitlist: {
+        subject: "Warteliste: {turnier}",
+        body: "Hallo {name},\n\n„{team}“ steht bei {turnier} jetzt auf der Warteliste (Platz {platz}). Das ist noch keine feste Teilnahme. Wird ein Platz frei, bekommt ihr eine Mail.",
+      },
     },
-    hello: (name: string) => `Hallo ${name},`,
-    receivedConfirmed: "eure Anmeldung von „{team}“ für {tournament} ist eingegangen. Ihr seid dabei – wir freuen uns auf euch!",
-    receivedPending: "eure Anmeldung von „{team}“ für {tournament} ist eingegangen. Die Turnierleitung prüft sie und ihr bekommt eine weitere Mail, sobald sie bestätigt ist.",
-    receivedWaitlist: (pos: number) =>
-      `alle Plätze bei {tournament} sind vergeben, deshalb steht „{team}“ auf der Warteliste (Platz ${pos}). Das ist noch keine feste Teilnahme. Wird ein Platz frei, bekommt ihr eine Mail.`,
-    confirmed: "gute Nachrichten: „{team}“ ist für {tournament} bestätigt. Ihr seid dabei – wir freuen uns auf euch!",
-    waitlist: "„{team}“ steht bei {tournament} jetzt auf der Warteliste. Das ist noch keine feste Teilnahme. Wird ein Platz frei, bekommt ihr eine Mail.",
+    kinds: {
+      receivedConfirmed: { label: "Nach der Anmeldung: Platz sicher", hint: "Anmeldung ohne Freigabe, solange Plätze frei sind." },
+      receivedPending: { label: "Nach der Anmeldung: wartet auf Freigabe", hint: "Wenn Anmeldungen erst bestätigt werden müssen." },
+      receivedWaitlist: { label: "Nach der Anmeldung: Warteliste", hint: "Wenn alle Plätze belegt sind." },
+      confirmed: { label: "Bestätigt oder nachgerückt", hint: "Wenn du im Dashboard auf „Bestätigen“ oder „Nachrücken“ klickst." },
+      waitlist: { label: "Auf die Warteliste verschoben", hint: "Wenn du im Dashboard auf „Auf Warteliste“ klickst." },
+    },
+    settingsTitle: "E-Mails an Teams",
+    settingsIntro: "TourPlan schreibt der Ansprechperson nach der Anmeldung und wenn sich der Status ändert. Unter jedem Text stehen automatisch Termin, Ort und ein Button zur Turnierseite.",
+    enabled: "E-Mails an Teams senden",
+    mailOff: "Der Mailversand ist auf diesem Server nicht eingerichtet. Die Texte werden erst verschickt, wenn SMTP in der .env eingetragen ist.",
+    placeholders: "Platzhalter:",
+    placeholderList: [
+      ["{name}", "Ansprechperson"],
+      ["{team}", "Teamname"],
+      ["{turnier}", "Turniername"],
+      ["{platz}", "Platz auf der Warteliste"],
+      ["{datum}", "Beginn des Turniers"],
+      ["{ort}", "Ort"],
+    ] as [string, string][],
+    subjectLabel: "Betreff",
+    bodyLabel: "Text",
+    bodyHint: "Eine Leerzeile beginnt einen neuen Absatz.",
+    customized: "angepasst",
+    reset: "Standardtext",
+    preview: "Vorschau mit Beispieldaten",
+    example: { name: "Mia Muster", team: "Die Baggerbienen", platz: "2", datum: "12.06.2027, 09:00", ort: "Strandbad" },
+    tooLong: "Ein Text ist zu lang.",
     when: (at: string) => `Wann: ${at}`,
     where: (place: string) => `Wo: ${place}`,
     button: "Zur Turnierseite",

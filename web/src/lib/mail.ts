@@ -40,7 +40,7 @@ export function mailLayout({ title, paragraphs, button, footer }: { title: strin
 <tr><td style="background:#12a89d;color:#fff;padding:24px 28px;font-size:22px;font-weight:bold">TourPlan</td></tr>
 <tr><td style="padding:28px">
 <h1 style="margin:0 0 16px;font-size:22px">${esc(title)}</h1>
-${paragraphs.map((p) => `<p style="margin:0 0 14px;font-size:15px;line-height:1.5">${esc(p)}</p>`).join("\n")}
+${paragraphs.map((p) => `<p style="margin:0 0 14px;font-size:15px;line-height:1.5">${esc(p).replace(/\n/g, "<br>")}</p>`).join("\n")}
 ${
   button
     ? `<p style="margin:24px 0"><a href="${esc(button.url)}" style="display:inline-block;background:#ffd23f;color:#10302e;font-weight:bold;text-decoration:none;padding:12px 22px;border-radius:999px;border:2px solid #10302e">${esc(button.label)}</a></p>

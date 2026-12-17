@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { formatDateTime } from "@/lib/format";
 import { mailConfigured, mailLayout, sendMail } from "@/lib/mail";
 import { t } from "@/i18n/de";
+import { fillPlaceholders, parseMailTexts, resolveMailText, toParagraphs, type MailKind } from "@/lib/teamMailTexts";
 
 // Mails rund um die Team-Anmeldung. Alle Funktionen werfen nie: Fehler landen nur im Log,
 // damit eine Anmeldung oder Statusänderung nie am Mailversand scheitert.
@@ -28,6 +29,8 @@ async function load(teamId: string) {
           startsAt: true,
           location: true,
           organizerEmail: true,
+          teamMailsEnabled: true,
+          teamMailTexts: true,
           members: { where: { role: "OWNER" }, select: { user: { select: { email: true } } } },
         },
       },
@@ -40,33 +43,40 @@ export async function sendTeamMail(teamId: string, kind: Kind, origin: string): 
   if (!mailConfigured()) return;
   try {
     const team = await load(teamId);
-    if (!team?.contactEmail) return;
+    if (!team?.contactEmail || !team.tournament.teamMailsEnabled) return;
     const tr = team.tournament;
 
-    let body: string;
-    if (kind === "received") {
-      body =
-        team.status === "CONFIRMED"
-          ? M.receivedConfirmed
+    const mailKind: MailKind =
+      kind === "received"
+        ? team.status === "CONFIRMED"
+          ? "receivedConfirmed"
           : team.status === "PENDING"
-            ? M.receivedPending
-            : M.receivedWaitlist(
-                await db.team.count({
-                  where: { tournamentId: tr.id, status: "WAITLIST", registeredAt: { lte: team.registeredAt } },
-                }),
-              );
-    } else body = kind === "confirmed" ? M.confirmed : M.waitlist;
-
-    const facts = [tr.startsAt ? M.when(formatDateTime(tr.startsAt)) : null, tr.location ? M.where(tr.location) : null].filter(
-      (x): x is string => !!x,
-    );
-    const paragraphs = [M.hello(team.contactName || team.name), body.replaceAll("{team}", team.name).replaceAll("{tournament}", tr.name), ...facts];
+            ? "receivedPending"
+            : "receivedWaitlist"
+        : kind;
+    const pos =
+      team.status === "WAITLIST"
+        ? await db.team.count({ where: { tournamentId: tr.id, status: "WAITLIST", registeredAt: { lte: team.registeredAt } } })
+        : 0;
+    const vars = {
+      name: team.contactName || team.name,
+      team: team.name,
+      turnier: tr.name,
+      platz: pos ? String(pos) : "",
+      datum: tr.startsAt ? formatDateTime(tr.startsAt) : "",
+      ort: tr.location ?? "",
+    };
+    const text = resolveMailText(parseMailTexts(tr.teamMailTexts), mailKind);
+    const subject = fillPlaceholders(text.subject, vars).replace(/\s+/g, " ").trim();
+    const facts = [tr.startsAt ? M.when(vars.datum) : null, tr.location ? M.where(tr.location) : null].filter((x): x is string => !!x);
+    const body = toParagraphs(fillPlaceholders(text.body, vars));
+    const paragraphs = [...body, ...facts];
     const footer = tr.organizerEmail ? M.footerReply : M.footer;
     const url = `${origin}/t/${tr.slug}`;
     await sendMail({
       to: team.contactEmail,
-      subject: M.subject[kind === "received" ? team.status : kind === "confirmed" ? "CONFIRMED" : "WAITLIST"](tr.name),
-      text: [...paragraphs, "", `${M.button}: ${url}`, "", footer].join("\n"),
+      subject,
+      text: [body.join("\n\n"), "", ...facts, "", `${M.button}: ${url}`, "", footer].join("\n"),
       html: mailLayout({ title: tr.name, paragraphs, button: { label: M.button, url }, footer }),
       replyTo: tr.organizerEmail ?? undefined,
     });
