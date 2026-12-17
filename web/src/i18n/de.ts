@@ -137,6 +137,7 @@ export const de = {
     discipline: { INDOOR: "Halle", BEACH: "Beach" },
     publicPage: "Öffentliche Seite",
     tabs: { overview: "Übersicht", settings: "Einstellungen", teams: "Teams", registration: "Anmeldung", phases: "Phasen", schedule: "Spielplan", results: "Ergebnisse", standings: "Tabellen", final: "Endstand", messages: "Nachrichten", print: "Drucken", export: "Export" },
+    tabGroups: { prepare: "Vorbereitung", play: "Turniertag", share: "Teams & Ausgabe" },
     overview: "Übersicht",
     members: "Turnierleitung",
     addMember: "Co-Leitung hinzufügen",

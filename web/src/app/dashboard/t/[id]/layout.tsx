@@ -28,8 +28,10 @@ export default function TournamentLayout({ children, params }: LayoutProps<"/das
       <Suspense fallback={<div className="mb-4 h-8 w-64 animate-pulse rounded bg-zinc-200 dark:bg-zinc-800" />}>
         <TournamentHeader params={params} />
       </Suspense>
-      <TournamentNav />
-      {children}
+      <div className="lg:grid lg:grid-cols-[13rem_minmax(0,1fr)] lg:items-start lg:gap-8">
+        <TournamentNav />
+        <div className="min-w-0">{children}</div>
+      </div>
     </main>
   );
 }
