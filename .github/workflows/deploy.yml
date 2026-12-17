@@ -1,0 +1,103 @@
+# Bei jedem Push auf main: prüfen, Docker-Images bauen und in die GitHub Container Registry
+# laden, dann per SSH auf dem Server ausrollen (nur wenn das Deployment eingerichtet ist, siehe README).
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: # manuell auslösbar unter „Actions“
+
+# nie zwei Deployments gleichzeitig; ein laufendes wird nicht abgebrochen
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  check:
+    uses: ./.github/workflows/ci.yml
+
+  images:
+    needs: check
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      app: ${{ steps.names.outputs.app }}
+      migrate: ${{ steps.names.outputs.migrate }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Image-Namen (Registry verlangt Kleinbuchstaben)
+        id: names
+        run: |
+          base="ghcr.io/${GITHUB_REPOSITORY,,}"
+          echo "app=$base" >> "$GITHUB_OUTPUT"
+          echo "migrate=$base-migrate" >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: App-Image
+        uses: docker/build-push-action@v6
+        with:
+          context: web
+          target: runner
+          push: true
+          tags: |
+            ${{ steps.names.outputs.app }}:latest
+            ${{ steps.names.outputs.app }}:${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Migrations-Image
+        uses: docker/build-push-action@v6
+        with:
+          context: web
+          target: builder
+          push: true
+          tags: |
+            ${{ steps.names.outputs.migrate }}:latest
+            ${{ steps.names.outputs.migrate }}:${{ github.sha }}
+          cache-from: type=gha
+
+  deploy:
+    needs: images
+    # erst aktiv, wenn unter Settings → Secrets and variables → Actions die Variable DEPLOY_HOST gesetzt ist
+    if: vars.DEPLOY_HOST != ''
+    runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - name: Auf dem Server ausrollen
+        uses: appleboy/ssh-action@v1
+        env:
+          APP_IMAGE: ${{ needs.images.outputs.app }}:${{ github.sha }}
+          MIGRATE_IMAGE: ${{ needs.images.outputs.migrate }}:${{ github.sha }}
+          REGISTRY_USER: ${{ github.actor }}
+          REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DEPLOY_PATH: ${{ vars.DEPLOY_PATH }}
+        with:
+          host: ${{ vars.DEPLOY_HOST }}
+          port: ${{ vars.DEPLOY_PORT || 22 }}
+          username: ${{ vars.DEPLOY_USER }}
+          key: ${{ secrets.DEPLOY_SSH_KEY }}
+          fingerprint: ${{ secrets.DEPLOY_HOST_FINGERPRINT }}
+          envs: APP_IMAGE,MIGRATE_IMAGE,REGISTRY_USER,REGISTRY_TOKEN,DEPLOY_PATH
+          script_stop: true
+          script: |
+            set -eu
+            cd "${DEPLOY_PATH:-$HOME/TourPlan}"
+            # docker-compose.yml und Doku aktuell halten (die .env bleibt unberührt)
+            git pull --ff-only
+            # Images holen; das Token gilt nur für diesen Lauf und wird danach wieder entfernt
+            echo "$REGISTRY_TOKEN" | docker login ghcr.io -u "$REGISTRY_USER" --password-stdin
+            export APP_IMAGE MIGRATE_IMAGE
+            docker compose pull migrate app
+            docker logout ghcr.io
+            # Migrationen laufen automatisch vor dem App-Start (Dienst „migrate“)
+            docker compose up -d --no-build --remove-orphans
+            docker image prune -f
+            docker compose ps

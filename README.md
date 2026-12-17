@@ -131,7 +131,52 @@ Die Zeitzone ist auf Europe/Berlin voreingestellt (`NEXT_PUBLIC_TIMEZONE`, wird 
 git pull && docker compose up -d --build
 ```
 
-Neue Migrationen werden dabei automatisch angewendet.
+Mit automatischem Deployment (siehe unten) entfällt das. Neue Migrationen werden dabei automatisch angewendet.
+
+### Automatisches Deployment mit GitHub Actions
+
+Zwei Workflows liegen in `.github/workflows`:
+- **CI** (`ci.yml`) prüft jeden Pull Request und jeden Push auf andere Branches: Lint, Typen, Tests und Build.
+- **Deploy** (`deploy.yml`) läuft bei jedem Push auf `main`:
+  1. Er macht dieselben Prüfungen. Schlägt eine fehl, wird nichts ausgerollt.
+  2. Er baut die Docker-Images und lädt sie in die GitHub Container Registry (`ghcr.io/<owner>/tourplan` und `…/tourplan-migrate`).
+  3. Er meldet sich per SSH auf dem Server an, holt die Images und startet neu. Migrationen laufen dabei automatisch.
+
+Der Server baut dann nichts mehr selbst. Solange die Variable `DEPLOY_HOST` nicht gesetzt ist, baut der Workflow nur die Images und überspringt das Ausrollen.
+
+**Einmalig auf dem Server:**
+
+1. Einen Benutzer für das Deployment anlegen, der Docker nutzen darf, das Repository dort auschecken und die `.env` wie oben unter „Betrieb auf einem Server“ beschrieben anlegen.
+   ```bash
+   sudo adduser --disabled-password deploy && sudo usermod -aG docker deploy
+   sudo -iu deploy git clone git@github.com:<owner>/TourPlan.git
+   ```
+   Für ein privates Repository braucht der Server einen [Deploy-Key](https://docs.github.com/de/authentication/connecting-to-github-with-ssh/managing-deploy-keys) mit Lesezugriff.
+2. Ein eigenes SSH-Schlüsselpaar für GitHub Actions erzeugen. Der öffentliche Teil gehört dem Deploy-Benutzer, der private kommt gleich als Secret zu GitHub.
+   ```bash
+   ssh-keygen -t ed25519 -N "" -C github-actions -f tourplan-deploy
+   sudo -iu deploy sh -c 'mkdir -p ~/.ssh && cat >> ~/.ssh/authorized_keys' < tourplan-deploy.pub
+   ```
+3. In der `.env` des Servers diese beiden Zeilen ergänzen, damit auch ein manueller Neustart die fertigen Images nutzt:
+   ```
+   APP_IMAGE=ghcr.io/<owner>/tourplan:latest
+   MIGRATE_IMAGE=ghcr.io/<owner>/tourplan-migrate:latest
+   ```
+
+**Einmalig auf GitHub** unter *Settings → Secrets and variables → Actions*:
+
+| Art | Name | Inhalt |
+| --- | --- | --- |
+| Variable | `DEPLOY_HOST` | Adresse des Servers. Erst wenn sie gesetzt ist, wird ausgerollt. |
+| Variable | `DEPLOY_USER` | z. B. `deploy` |
+| Variable | `DEPLOY_PATH` | Ordner des Repositorys auf dem Server (Standard `~/TourPlan`) |
+| Variable | `DEPLOY_PORT` | SSH-Port, nur wenn nicht 22 |
+| Secret | `DEPLOY_SSH_KEY` | Inhalt der privaten Schlüsseldatei `tourplan-deploy` |
+| Secret | `DEPLOY_HOST_FINGERPRINT` | SHA256-Fingerabdruck des Server-Schlüssels. Auf dem Server ausgeben mit `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub`, nur den Teil `SHA256:…` eintragen. Damit spricht GitHub sicher mit dem richtigen Server. |
+
+Unter *Settings → Environments* entsteht beim ersten Lauf die Umgebung `production`. Dort lässt sich bei Bedarf festlegen, dass jemand jedes Deployment erst freigeben muss („Required reviewers“).
+
+Ein Deployment lässt sich jederzeit auch von Hand starten: *Actions → Deploy → Run workflow*. Für eine Rückkehr zu einer früheren Version trägst du in der `.env` statt `latest` den Commit-Hash der gewünschten Version ein, z. B. `ghcr.io/<owner>/tourplan:565b19d…` mit dem vollen Hash, und führst `docker compose up -d` aus.
 
 ### Sicherung
 
