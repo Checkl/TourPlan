@@ -19,6 +19,7 @@ export function TournamentNav() {
     { href: `${base}/results`, label: t.tournament.tabs.results },
     { href: `${base}/standings`, label: t.tournament.tabs.standings },
     { href: `${base}/final`, label: t.tournament.tabs.final },
+    { href: `${base}/messages`, label: t.tournament.tabs.messages },
     { href: `${base}/print`, label: t.tournament.tabs.print },
     { href: `${base}/export`, label: t.tournament.tabs.export },
   ];

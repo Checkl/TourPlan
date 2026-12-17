@@ -113,3 +113,57 @@ export async function sendOrganizerNotice(teamId: string, origin: string): Promi
     console.error("Benachrichtigung an die Turnierleitung fehlgeschlagen", e);
   }
 }
+
+export type BroadcastVars = { name: string; team: string; turnier: string; platz: string; datum: string; ort: string };
+
+/** Eine Rundmail bauen (auch für die Testmail) */
+export function buildBroadcastMail(
+  msg: { subject: string; body: string; withLink: boolean },
+  vars: BroadcastVars,
+  tr: { name: string; slug: string },
+  origin: string,
+) {
+  const subject = fillPlaceholders(msg.subject, vars).replace(/\s+/g, " ").trim();
+  const paragraphs = toParagraphs(fillPlaceholders(msg.body, vars));
+  const url = `${origin}/t/${tr.slug}`;
+  const footer = t.messages.footer(tr.name);
+  return {
+    subject,
+    text: [paragraphs.join("\n\n"), ...(msg.withLink ? ["", `${M.button}: ${url}`] : []), "", footer].join("\n"),
+    html: mailLayout({ title: tr.name, paragraphs, button: msg.withLink ? { label: M.button, url } : undefined, footer }),
+  };
+}
+
+/** Rundmail an alle Empfänger verschicken (nacheinander) und Zähler im Verlauf mitschreiben */
+export async function sendBroadcast(messageId: string, teamIds: string[], withLink: boolean, replyTo: string, origin: string): Promise<void> {
+  const msg = await db.tournamentMessage.findUnique({
+    where: { id: messageId },
+    select: { subject: true, body: true, tournament: { select: { name: true, slug: true, startsAt: true, location: true } } },
+  });
+  if (!msg) return;
+  const tr = msg.tournament;
+  const teams = await db.team.findMany({ where: { id: { in: teamIds } }, select: { name: true, contactName: true, contactEmail: true } });
+  let sent = 0;
+  let failed = 0;
+  for (const [i, team] of teams.entries()) {
+    if (!team.contactEmail) continue;
+    const vars = {
+      name: team.contactName || team.name,
+      team: team.name,
+      turnier: tr.name,
+      platz: "",
+      datum: tr.startsAt ? formatDateTime(tr.startsAt) : "",
+      ort: tr.location ?? "",
+    };
+    try {
+      await sendMail({ to: team.contactEmail, replyTo, ...buildBroadcastMail({ ...msg, withLink }, vars, tr, origin) });
+      sent++;
+    } catch (e) {
+      failed++;
+      console.error("Rundmail an ein Team fehlgeschlagen", e);
+    }
+    // Fortschritt gelegentlich speichern, damit die Seite ihn anzeigen kann
+    if (i % 10 === 9) await db.tournamentMessage.update({ where: { id: messageId }, data: { sent, failed } });
+  }
+  await db.tournamentMessage.update({ where: { id: messageId }, data: { sent, failed } });
+}
