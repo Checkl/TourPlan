@@ -74,6 +74,16 @@ export function PrintClient({
         <PrintCard title={P.schedule.title} hint={P.schedule.hint} action={`${base}/spielplan`} />
         <PrintCard title={P.final.title} hint={P.final.hint} action={`${base}/endstand`} />
 
+        <PrintCard title={P.participants.title} hint={P.participants.hint} action={`${base}/teilnehmer`}>
+          <div className="flex flex-col gap-2">
+            <Checkbox name="kontakt" value="1" defaultChecked label={P.participants.withContact} />
+            <Checkbox name="anwesend" value="1" defaultChecked label={P.participants.withCheckin} />
+            <Checkbox name="angaben" value="1" label={P.participants.withExtra} />
+            <Checkbox name="wartend" value="1" label={P.participants.withPending} />
+            <Checkbox name="warteliste" value="1" label={P.participants.withWaitlist} />
+          </div>
+        </PrintCard>
+
         <PrintCard title={P.certificates.title} hint={P.certificates.hint} action={`${base}/urkunden`}>
           <div className="grid grid-cols-2 gap-3">
             <Field label={P.certificates.from}>
