@@ -1,7 +1,16 @@
 "use client";
 
 import { useState, useTransition, type ReactNode } from "react";
-import { Alert, Button, Card, Checkbox, Field, Input, Select, buttonClass } from "@/components/ui";
+import {
+  Alert,
+  Button,
+  Card,
+  Checkbox,
+  Field,
+  Input,
+  Select,
+  buttonClass,
+} from "@/components/ui";
 import { Segmented } from "@/components/FormatFields";
 import { t } from "@/i18n/de";
 import { ImageUpload } from "@/components/ImageUpload";
@@ -11,7 +20,13 @@ const P = t.print;
 
 type Option = { id: string; name: string };
 type Orientation = "LANDSCAPE" | "PORTRAIT";
-type PrintSettings = { organizer: string; signer: string; hasLogo: boolean; hasBackground: boolean; orientation: Orientation };
+type PrintSettings = {
+  organizer: string;
+  signer: string;
+  hasLogo: boolean;
+  hasBackground: boolean;
+  orientation: Orientation;
+};
 
 export function PrintClient({
   tournamentId,
@@ -28,10 +43,57 @@ export function PrintClient({
 }) {
   const base = `/print/t/${tournamentId}`;
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-8">
       <p className="text-sm text-zinc-600 dark:text-zinc-400">{P.intro}</p>
-      <div className="grid gap-4 md:grid-cols-2">
-        <PrintCard title={P.courts.title} hint={P.courts.hint} action={`${base}/felder`}>
+      <PrintSection
+        title={P.sections.before.title}
+        hint={P.sections.before.hint}
+      >
+        <PrintCard
+          title={P.participants.title}
+          hint={P.participants.hint}
+          action={`${base}/teilnehmer`}
+        >
+          <div className="flex flex-col gap-2">
+            <Checkbox
+              name="kontakt"
+              value="1"
+              defaultChecked
+              label={P.participants.withContact}
+            />
+            <Checkbox
+              name="anwesend"
+              value="1"
+              defaultChecked
+              label={P.participants.withCheckin}
+            />
+            <Checkbox
+              name="angaben"
+              value="1"
+              label={P.participants.withExtra}
+            />
+            <Checkbox
+              name="wartend"
+              value="1"
+              label={P.participants.withPending}
+            />
+            <Checkbox
+              name="warteliste"
+              value="1"
+              label={P.participants.withWaitlist}
+            />
+          </div>
+        </PrintCard>
+      </PrintSection>
+      <PrintSection
+        title={P.sections.during.title}
+        hint={P.sections.during.hint}
+      >
+        <PrintCard
+          title={P.courts.title}
+          hint={P.courts.hint}
+          action={`${base}/felder`}
+        >
           <Field label={P.courts.court}>
             <Select name="feld" defaultValue="">
               <option value="">{P.all}</option>
@@ -45,7 +107,11 @@ export function PrintClient({
           <Checkbox name="ergebnisse" value="1" label={P.courts.withResults} />
         </PrintCard>
 
-        <PrintCard title={P.sheets.title} hint={P.sheets.hint} action={`${base}/boegen`}>
+        <PrintCard
+          title={P.sheets.title}
+          hint={P.sheets.hint}
+          action={`${base}/boegen`}
+        >
           <div className="grid grid-cols-2 gap-3">
             <Field label={P.sheets.stage}>
               <Select name="phase" defaultValue="">
@@ -71,41 +137,93 @@ export function PrintClient({
           <OnlyOpen />
         </PrintCard>
 
-        <PrintCard title={P.schedule.title} hint={P.schedule.hint} action={`${base}/spielplan`} />
-        <PrintCard title={P.final.title} hint={P.final.hint} action={`${base}/endstand`} />
-
-        <PrintCard title={P.participants.title} hint={P.participants.hint} action={`${base}/teilnehmer`}>
-          <div className="flex flex-col gap-2">
-            <Checkbox name="kontakt" value="1" defaultChecked label={P.participants.withContact} />
-            <Checkbox name="anwesend" value="1" defaultChecked label={P.participants.withCheckin} />
-            <Checkbox name="angaben" value="1" label={P.participants.withExtra} />
-            <Checkbox name="wartend" value="1" label={P.participants.withPending} />
-            <Checkbox name="warteliste" value="1" label={P.participants.withWaitlist} />
-          </div>
-        </PrintCard>
-
-        <PrintCard title={P.certificates.title} hint={P.certificates.hint} action={`${base}/urkunden`}>
+        <PrintCard
+          title={P.schedule.title}
+          hint={P.schedule.hint}
+          action={`${base}/spielplan`}
+        />
+      </PrintSection>
+      <PrintSection title={P.sections.after.title} hint={P.sections.after.hint}>
+        <PrintCard
+          title={P.final.title}
+          hint={P.final.hint}
+          action={`${base}/endstand`}
+        />
+        <PrintCard
+          title={P.certificates.title}
+          hint={P.certificates.hint}
+          action={`${base}/urkunden`}
+        >
           <div className="grid grid-cols-2 gap-3">
             <Field label={P.certificates.from}>
-              <Input type="number" name="von" min={1} max={Math.max(1, teamCount)} defaultValue={1} required />
+              <Input
+                type="number"
+                name="von"
+                min={1}
+                max={Math.max(1, teamCount)}
+                defaultValue={1}
+                required
+              />
             </Field>
             <Field label={P.certificates.to}>
-              <Input type="number" name="bis" min={1} max={Math.max(1, teamCount)} defaultValue={Math.min(3, Math.max(1, teamCount))} required />
+              <Input
+                type="number"
+                name="bis"
+                min={1}
+                max={Math.max(1, teamCount)}
+                defaultValue={Math.min(3, Math.max(1, teamCount))}
+                required
+              />
             </Field>
           </div>
         </PrintCard>
 
         <Settings tournamentId={tournamentId} initial={settings} />
-      </div>
+      </PrintSection>
     </div>
   );
 }
 
-function PrintCard({ title, hint, action, children }: { title: string; hint: string; action: string; children?: ReactNode }) {
+function PrintSection({
+  title,
+  hint,
+  children,
+}: {
+  title: string;
+  hint: string;
+  children: ReactNode;
+}) {
+  return (
+    <section className="flex flex-col gap-3">
+      <div>
+        <h2 className="text-lg font-semibold">{title}</h2>
+        <p className="text-sm text-zinc-600 dark:text-zinc-400">{hint}</p>
+      </div>
+      <div className="grid gap-4 md:grid-cols-2">{children}</div>
+    </section>
+  );
+}
+
+function PrintCard({
+  title,
+  hint,
+  action,
+  children,
+}: {
+  title: string;
+  hint: string;
+  action: string;
+  children?: ReactNode;
+}) {
   return (
     <Card className="p-4">
-      <form method="get" action={action} target="_blank" className="flex h-full flex-col gap-3">
-        <h2 className="font-semibold">{title}</h2>
+      <form
+        method="get"
+        action={action}
+        target="_blank"
+        className="flex h-full flex-col gap-3"
+      >
+        <h3 className="font-semibold">{title}</h3>
         <p className="text-sm text-zinc-600 dark:text-zinc-400">{hint}</p>
         {children}
         <Button type="submit" variant="secondary" className="mt-auto w-fit">
@@ -121,24 +239,48 @@ function OnlyOpen() {
   const [only, setOnly] = useState(true);
   return (
     <>
-      <Checkbox checked={only} onChange={(e) => setOnly(e.target.checked)} label={P.sheets.onlyOpen} />
+      <Checkbox
+        checked={only}
+        onChange={(e) => setOnly(e.target.checked)}
+        label={P.sheets.onlyOpen}
+      />
       {!only && <input type="hidden" name="alle" value="1" />}
     </>
   );
 }
 
-function Settings({ tournamentId, initial }: { tournamentId: string; initial: PrintSettings }) {
+function Settings({
+  tournamentId,
+  initial,
+}: {
+  tournamentId: string;
+  initial: PrintSettings;
+}) {
   const S = P.settings;
   const [organizer, setOrganizer] = useState(initial.organizer);
   const [signer, setSigner] = useState(initial.signer);
-  const [orientation, setOrientation] = useState<Orientation>(initial.orientation);
-  const [msg, setMsg] = useState<{ kind: "error" | "success"; text: string } | null>(null);
+  const [orientation, setOrientation] = useState<Orientation>(
+    initial.orientation,
+  );
+  const [msg, setMsg] = useState<{
+    kind: "error" | "success";
+    text: string;
+  } | null>(null);
   const [pending, start] = useTransition();
 
   const save = () =>
     start(async () => {
-      const res = await savePrintTextsAction(tournamentId, organizer, signer, orientation);
-      setMsg(res.error ? { kind: "error", text: res.error } : { kind: "success", text: S.saved });
+      const res = await savePrintTextsAction(
+        tournamentId,
+        organizer,
+        signer,
+        orientation,
+      );
+      setMsg(
+        res.error
+          ? { kind: "error", text: res.error }
+          : { kind: "success", text: S.saved },
+      );
     });
 
   return (
@@ -157,16 +299,31 @@ function Settings({ tournamentId, initial }: { tournamentId: string; initial: Pr
             />
           </Field>
           <Field label={S.organizer} htmlFor="print-organizer">
-            <Input id="print-organizer" value={organizer} maxLength={200} onChange={(e) => setOrganizer(e.target.value)} />
+            <Input
+              id="print-organizer"
+              value={organizer}
+              maxLength={200}
+              onChange={(e) => setOrganizer(e.target.value)}
+            />
           </Field>
           <Field label={S.signer} htmlFor="print-signer">
-            <Input id="print-signer" value={signer} maxLength={100} onChange={(e) => setSigner(e.target.value)} />
+            <Input
+              id="print-signer"
+              value={signer}
+              maxLength={100}
+              onChange={(e) => setSigner(e.target.value)}
+            />
           </Field>
           <div className="flex flex-wrap items-center gap-2">
             <Button disabled={pending} onClick={save}>
               {S.save}
             </Button>
-            <a href={`/print/t/${tournamentId}/urkunden?vorschau=1`} target="_blank" title={S.previewHint} className={buttonClass("secondary")}>
+            <a
+              href={`/print/t/${tournamentId}/urkunden?vorschau=1`}
+              target="_blank"
+              title={S.previewHint}
+              className={buttonClass("secondary")}
+            >
               {S.preview} ↗
             </a>
           </div>

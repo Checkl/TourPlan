@@ -775,6 +775,11 @@ export const de = {
   print: {
     intro: "Druckansichten öffnen sich in einem neuen Tab. Dort „Drucken“ wählen – im Druckdialog lässt sich auch „Als PDF sichern“ auswählen.",
     open: "Druckansicht öffnen",
+    sections: {
+      before: { title: "Vor dem Turnier", hint: "Zur Vorbereitung und für den Check-in." },
+      during: { title: "Während des Turniers", hint: "Zum Aushängen und für die Schiedsgerichte." },
+      after: { title: "Nach dem Turnier", hint: "Ergebnisse und Urkunden für die Siegerehrung." },
+    },
     print: "Drucken",
     back: "Schließen",
     all: "Alle",
