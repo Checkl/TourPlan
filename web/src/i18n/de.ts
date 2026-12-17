@@ -1,7 +1,7 @@
 // Alle Oberflächentexte zentral, damit später weitere Sprachen ergänzt werden können.
 export const de = {
   app: { name: "TourPlan", tagline: "Turniersystem für Volleyball" },
-  nav: { dashboard: "Meine Turniere", admin: "Verwaltung", logout: "Abmelden", login: "Anmelden", menu: "Menü" },
+  nav: { dashboard: "Meine Turniere", admin: "Verwaltung", account: "Mein Konto", logout: "Abmelden", login: "Anmelden", menu: "Menü" },
   common: {
     save: "Speichern",
     cancel: "Abbrechen",
@@ -37,6 +37,9 @@ export const de = {
     resetIntro: (email: string) => `Neues Passwort für ${email}`,
     resetButton: "Passwort speichern",
     linkInvalid: "Dieser Link ist ungültig, abgelaufen oder wurde bereits benutzt.",
+    tooManyAttempts: "Zu viele fehlgeschlagene Anmeldeversuche. Bitte in 15 Minuten noch einmal versuchen oder „Passwort vergessen?“ nutzen.",
+    passwordCommon: "Dieses Passwort ist zu leicht zu erraten. Bitte ein anderes wählen – am besten mehrere Wörter oder eine längere Zeichenfolge.",
+    passwordPersonal: "Das Passwort darf nicht aus deinem Namen oder deiner E-Mail-Adresse bestehen.",
     forgotLink: "Passwort vergessen?",
     forgotNoMail: "Passwort vergessen? Bitte wende dich an die Verwaltung von TourPlan, sie kann dir einen Link zum Zurücksetzen schicken.",
     forgotTitle: "Passwort vergessen",
@@ -54,6 +57,24 @@ export const de = {
       validity: (date: string) => `Der Link ist bis ${date} gültig und nur einmal nutzbar.`,
       footer: "Wenn du kein neues Passwort angefordert hast, ignoriere diese Mail einfach. Dein bisheriges Passwort bleibt dann gültig.",
     },
+  },
+  account: {
+    title: "Mein Konto",
+    name: "Name",
+    email: "E-Mail",
+    passwordTitle: "Passwort ändern",
+    current: "Aktuelles Passwort",
+    newPassword: "Neues Passwort",
+    repeat: "Neues Passwort wiederholen",
+    change: "Passwort ändern",
+    changed: "Das Passwort wurde geändert. Andere Geräte sind jetzt abgemeldet.",
+    wrongCurrent: "Das aktuelle Passwort stimmt nicht.",
+    same: "Das neue Passwort ist dasselbe wie das alte.",
+    sessionsTitle: "Angemeldete Geräte",
+    sessions: (n: number) => (n <= 1 ? "Du bist nur auf diesem Gerät angemeldet." : `Du bist auf ${n} Geräten angemeldet (dieses eingeschlossen).`),
+    logoutOthers: "Auf allen anderen Geräten abmelden",
+    loggedOutOthers: "Alle anderen Geräte sind abgemeldet.",
+    sessionHint: "Eine Anmeldung bleibt 30 Tage gültig. Wenn du dich an einem fremden Gerät angemeldet hast, kannst du sie hier beenden.",
   },
   admin: {
     title: "Verwaltung",

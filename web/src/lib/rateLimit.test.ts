@@ -19,3 +19,19 @@ describe("allowRequest", () => {
     expect(allowRequest("c", 1, 1000, t0 + 1001)).toBe(true);
   });
 });
+
+describe("Fehlversuche", async () => {
+  const { isLimited, recordHit, clearHits } = await import("./rateLimit");
+  it("sperrt nach max Fehlversuchen und gibt nach clearHits wieder frei", () => {
+    const t0 = 3_000_000;
+    for (let i = 0; i < 3; i++) {
+      expect(isLimited("login:x", 3, 1000, t0 + i)).toBe(false);
+      recordHit("login:x", 1000, t0 + i);
+    }
+    expect(isLimited("login:x", 3, 1000, t0 + 10)).toBe(true);
+    expect(isLimited("login:x", 3, 1000, t0 + 1100)).toBe(false); // Zeitfenster vorbei
+    recordHit("login:x", 1000, t0 + 1200);
+    clearHits("login:x");
+    expect(isLimited("login:x", 1, 1000, t0 + 1201)).toBe(false);
+  });
+});

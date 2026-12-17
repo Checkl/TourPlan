@@ -9,7 +9,8 @@ import { generateToken, hashPassword, hashToken, verifyPassword } from "@/lib/au
 import { mailConfigured, mailLayout, sendMail } from "@/lib/mail";
 import { appOrigin } from "@/lib/print";
 import { formatDateTime } from "@/lib/format";
-import { allowRequest } from "@/lib/rateLimit";
+import { allowRequest, clearHits, clientIp, isLimited, recordHit } from "@/lib/rateLimit";
+import { passwordProblem } from "@/lib/auth/passwordPolicy";
 import { createSession, destroySession } from "@/lib/auth/session";
 import { t } from "@/i18n/de";
 
@@ -24,7 +25,11 @@ const newAccountSchema = z
     password: z.string().min(8, t.auth.passwordTooShort).max(200),
     passwordRepeat: z.string(),
   })
-  .refine((d) => d.password === d.passwordRepeat, { message: t.auth.passwordMismatch });
+  .refine((d) => d.password === d.passwordRepeat, { message: t.auth.passwordMismatch })
+  .superRefine((d, ctx) => {
+    const problem = passwordProblem(d.password, { email: d.email, name: d.name });
+    if (problem) ctx.addIssue({ code: "custom", message: problem });
+  });
 
 const newPasswordSchema = z
   .object({ password: z.string().min(8, t.auth.passwordTooShort).max(200), passwordRepeat: z.string() })
@@ -34,14 +39,32 @@ function firstError(e: z.ZodError) {
   return e.issues[0]?.message ?? t.wizard.errors.generic;
 }
 
+const LOGIN_WINDOW = 15 * 60_000;
+
+// Vergleichswert für unbekannte Adressen: so dauert der Login immer gleich lang
+// und verrät nicht über die Antwortzeit, ob es ein Konto gibt
+let dummyHash: Promise<string> | null = null;
+const getDummyHash = () => (dummyHash ??= hashPassword(generateToken()));
+
 export async function loginAction(_: FormState, formData: FormData): Promise<FormState> {
   const email = emailSchema.safeParse(formData.get("email"));
   const password = String(formData.get("password") ?? "");
   if (!email.success) return { error: t.auth.invalidCredentials };
+
+  // Drosselung: höchstens 5 Fehlversuche je Adresse und 30 je IP in 15 Minuten
+  const ip = clientIp(await headers());
+  const mailKey = `login-mail:${email.data}`;
+  const ipKey = `login-ip:${ip}`;
+  if (isLimited(mailKey, 5, LOGIN_WINDOW) || isLimited(ipKey, 30, LOGIN_WINDOW)) return { error: t.auth.tooManyAttempts };
+
   const user = await db.user.findUnique({ where: { email: email.data } });
-  if (!user || !(await verifyPassword(password, user.passwordHash))) {
+  const ok = user ? await verifyPassword(password, user.passwordHash) : (await verifyPassword(password, await getDummyHash()), false);
+  if (!user || !ok) {
+    recordHit(mailKey, LOGIN_WINDOW);
+    recordHit(ipKey, LOGIN_WINDOW);
     return { error: t.auth.invalidCredentials };
   }
+  clearHits(mailKey);
   await createSession(user.id);
   redirect("/dashboard");
 }
@@ -99,6 +122,8 @@ export async function redeemLinkAction(token: string, _: FormState, formData: Fo
     if (!link.user) return { error: t.auth.linkInvalid };
     const parsed = newPasswordSchema.safeParse(Object.fromEntries(formData));
     if (!parsed.success) return { error: firstError(parsed.error) };
+    const problem = passwordProblem(parsed.data.password, { email: link.user.email });
+    if (problem) return { error: problem };
     const passwordHash = await hashPassword(parsed.data.password);
     await db.$transaction([
       db.user.update({ where: { id: link.user.id }, data: { passwordHash } }),
@@ -130,8 +155,7 @@ export async function forgotPasswordAction(_: ForgotState, formData: FormData): 
   if (!email.success) return { error: t.auth.invalidEmail };
   if (!mailConfigured()) return { error: t.auth.forgotNoMail };
 
-  const h = await headers();
-  const ip = h.get("x-forwarded-for")?.split(",")[0]?.trim() || h.get("x-real-ip") || "unknown";
+  const ip = clientIp(await headers());
   // höchstens 5 Anfragen je IP und 10 je Adresse in 15 Minuten
   if (!allowRequest(`forgot-ip:${ip}`, 5, 15 * 60_000) || !allowRequest(`forgot-mail:${email.data}`, 10, 15 * 60_000)) {
     return { error: t.auth.forgotTooMany };

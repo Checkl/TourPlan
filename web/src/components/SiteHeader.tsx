@@ -34,7 +34,9 @@ export async function SiteHeader() {
                   {t.nav.admin}
                 </Link>
               )}
-              <span className="text-zinc-500">{user.name}</span>
+              <Link href="/konto" className="text-zinc-500 hover:underline" title={t.nav.account}>
+                {user.name}
+              </Link>
               <form action={logoutAction}>
                 <button className="hover:underline">{t.nav.logout}</button>
               </form>
@@ -50,6 +52,9 @@ export async function SiteHeader() {
           {user ? (
             <>
               <span className="px-3 pt-1 pb-2 text-sm text-zinc-500">{user.name}</span>
+              <Link href="/konto" className={menuItem}>
+                {t.nav.account}
+              </Link>
               <Link href="/dashboard" className={menuItem}>
                 {t.nav.dashboard}
               </Link>

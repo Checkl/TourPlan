@@ -11,6 +11,8 @@ const SESSION_DAYS = 30;
 export async function createSession(userId: string) {
   const token = generateToken();
   const expiresAt = new Date(Date.now() + SESSION_DAYS * 24 * 60 * 60 * 1000);
+  // abgelaufene Sitzungen nebenbei aufräumen
+  await db.session.deleteMany({ where: { expiresAt: { lt: new Date() } } });
   await db.session.create({ data: { id: hashToken(token), userId, expiresAt } });
   const jar = await cookies();
   jar.set(COOKIE, token, {
@@ -27,6 +29,12 @@ export async function destroySession() {
   const token = jar.get(COOKIE)?.value;
   if (token) await db.session.deleteMany({ where: { id: hashToken(token) } });
   jar.delete(COOKIE);
+}
+
+/** ID (Hash) der aktuellen Sitzung, z. B. um alle anderen zu beenden */
+export async function currentSessionId(): Promise<string | null> {
+  const token = (await cookies()).get(COOKIE)?.value;
+  return token ? hashToken(token) : null;
 }
 
 /** Aktuell eingeloggtes Konto oder null (einmal pro Request gecacht) */
