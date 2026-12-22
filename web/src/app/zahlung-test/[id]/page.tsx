@@ -20,7 +20,8 @@ export default async function SimulatedCheckoutPage({ params }: PageProps<"/zahl
     "use server";
     const url = finishSimulated(id, formData.get("ok") === "1");
     if (!url) notFound();
-    redirect(new URL(url).pathname);
+    const back = new URL(url);
+    redirect(back.pathname + back.search);
   }
 
   return (

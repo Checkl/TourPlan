@@ -122,13 +122,17 @@ Die App lauscht auf `APP_PORT` (Standard 3000). Davor gehört ein Reverse Proxy 
 | `SMTP_HOST`, `SMTP_PORT` | SMTP-Server für den Mailversand, z. B. `smtp-relay.brevo.com` und `587`. Ohne `SMTP_HOST` verschickt TourPlan keine Mails und zeigt Links zum Weitergeben an. |
 | `SMTP_USER`, `SMTP_PASS` | SMTP-Zugangsdaten (bei Brevo: Login und SMTP-Schlüssel unter „SMTP & API“). |
 | `MAIL_FROM` | Absender, z. B. `TourPlan <turniere@example.de>`. Die Domain muss beim Mailanbieter bestätigt sein (SPF/DKIM). |
-| `SUMUP_API_KEY`, `SUMUP_MERCHANT_CODE` | API-Schlüssel und Händlercode des SumUp-Kontos für die Online-Zahlung. Braucht `PUBLIC_URL` mit HTTPS. Ohne Angabe gibt es nur die Überweisung. |
+| `SUMUP_API_KEY`, `SUMUP_MERCHANT_CODE` | API-Schlüssel und Händlercode des SumUp-Kontos für die Online-Zahlung. Braucht `PUBLIC_URL` mit HTTPS. |
+| `PAYPAL_CLIENT_ID`, `PAYPAL_CLIENT_SECRET` | Zugangsdaten der REST-App aus dem PayPal-Geschäftskonto für die Online-Zahlung. Braucht `PUBLIC_URL` mit HTTPS. |
+| `PAYPAL_ENV` | `sandbox` zum Testen mit PayPal-Testkonten, sonst `live`. |
 
 ### Startgeld online bezahlen
 
-Unter „Anmeldung → Startgeld & Bezahlung“ lässt sich je Turnier die Online-Zahlung einschalten. Der Platz ist dann 30 Minuten reserviert und erst mit der Zahlung fest. Alle Zahlungen gehen auf das eine SumUp-Konto dieser Installation. Erstattet wird von Hand bei SumUp, in TourPlan wird das nur vermerkt.
+Unter „Anmeldung → Startgeld & Bezahlung“ lässt sich je Turnier die Online-Zahlung einschalten. Der Platz ist dann 30 Minuten reserviert und erst mit der Zahlung fest. Angeboten werden alle Anbieter, die in der `.env` stehen (SumUp, PayPal oder beide); ohne Anbieter gibt es nur die Überweisung. Alle Zahlungen gehen auf die Konten dieser Installation. Erstattet wird von Hand beim Anbieter, in TourPlan wird das nur vermerkt.
 
-Zum Entwickeln ohne SumUp-Konto `PAYMENT_SIMULATION=1` in `web/.env` setzen. In Produktion ist die Simulation immer aus.
+SumUp meldet Zahlungen von selbst. Bei PayPal ist das freiwillig: Dafür in der REST-App einen Webhook auf `https://<adresse>/api/payments/paypal` mit den Ereignissen `CHECKOUT.ORDER.APPROVED` und `PAYMENT.CAPTURE.*` anlegen. Ohne Webhook bemerkt TourPlan eine Zahlung beim Zurückkehren auf die Seite, sonst nach wenigen Minuten.
+
+Zum Entwickeln ohne Anbieterkonto `PAYMENT_SIMULATION=1` in `web/.env` setzen. In Produktion ist die Simulation immer aus.
 
 Die Zeitzone ist auf Europe/Berlin voreingestellt (`NEXT_PUBLIC_TIMEZONE`, wird beim Bauen festgelegt).
 

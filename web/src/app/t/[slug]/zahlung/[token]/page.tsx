@@ -20,9 +20,10 @@ export const instant = false;
 // Der Link enthält ein Geheimnis: nicht indexieren und nicht als Referrer weitergeben
 export const metadata: Metadata = { robots: { index: false, follow: false }, referrer: "no-referrer" };
 
-export default async function PaymentPage({ params }: PageProps<"/t/[slug]/zahlung/[token]">) {
+export default async function PaymentPage({ params, searchParams }: PageProps<"/t/[slug]/zahlung/[token]">) {
   await connection();
   const { slug, token } = await params;
+  const returned = (await searchParams).zurueck === "1";
   const header = await getPublicHeader(slug);
   const team = await db.team.findFirst({
     where: { payToken: token, tournamentId: header.id },
@@ -62,7 +63,7 @@ export default async function PaymentPage({ params }: PageProps<"/t/[slug]/zahlu
           <>
             <Alert kind="warning">{O.expired(team.name)}</Alert>
             {/* Zahlung kurz vor Ablauf: Stand trotzdem noch abfragen */}
-            {team.payments.length > 0 && <PayForm token={token} providers={[]} hasOpen />}
+            {team.payments.length > 0 && <PayForm token={token} providers={[]} hasOpen returned={returned} />}
           </>
         ) : !onlineActive(tr) || providers.length === 0 ? (
           <Alert>{O.errors.unavailable}</Alert>
@@ -78,7 +79,7 @@ export default async function PaymentPage({ params }: PageProps<"/t/[slug]/zahlu
             </dl>
             {team.reservedUntil && <Alert kind="info">{O.reserved(formatDateTime(team.reservedUntil))}</Alert>}
             {tr.paymentNote && <p className="text-sm whitespace-pre-line text-zinc-600 dark:text-zinc-400">{tr.paymentNote}</p>}
-            <PayForm token={token} providers={providers} hasOpen={team.payments.length > 0} />
+            <PayForm token={token} providers={providers} hasOpen={team.payments.length > 0} returned={returned} />
           </>
         )}
       </Card>

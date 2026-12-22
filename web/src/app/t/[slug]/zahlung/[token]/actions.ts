@@ -10,7 +10,7 @@ import { allowRequest, clientIp } from "@/lib/rateLimit";
 
 const O = t.onlinePayment;
 const tokenSchema = z.string().min(20).max(100);
-const providerSchema = z.enum(["SUMUP", "SIMULATION"]);
+const providerSchema = z.enum(["SUMUP", "PAYPAL", "SIMULATION"]);
 
 export async function startPaymentAction(token: string, _: { error: string } | undefined, formData: FormData): Promise<{ error: string }> {
   const tk = tokenSchema.safeParse(token);

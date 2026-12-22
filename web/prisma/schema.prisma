@@ -238,6 +238,7 @@ enum PaymentMode {
 
 enum PaymentProvider {
   SUMUP
+  PAYPAL
   SIMULATION // nur Entwicklung (PAYMENT_SIMULATION=1)
 }
 

@@ -14,6 +14,7 @@ const input = {
   amountCents: 2050,
   description: "Startgeld",
   returnUrl: "https://example.test/zurueck",
+  cancelUrl: "https://example.test/",
   webhookUrl: null,
   validUntil: new Date("2027-01-01T10:00:00Z"),
 };

@@ -16,7 +16,7 @@ const CREATING_MS = 60_000;
 /** Bezahlseite nur wiederverwenden, solange sie sicher noch gültig ist (SumUp: 30 Minuten) */
 const REUSE_MS = 25 * 60_000;
 
-type PaymentState = "OPEN" | "FAILED" | "PAID" | "CLOSED";
+type PaymentState = "OPEN" | "PROCESSING" | "FAILED" | "PAID" | "CLOSED";
 
 const minutes = (n: number) => new Date(Date.now() + n * 60_000);
 
@@ -60,14 +60,32 @@ async function apply(payment: Payment, remote: RemotePayment | { state: "EXPIRED
     await db.payment.updateMany({ where: { id: payment.id, status: "OPEN" }, data: { status: "CLOSED" } });
     return "CLOSED";
   }
-  return remote.state;
+  // APPROVED kommt hier nur an, wenn nicht eingezogen werden soll: für uns weiter offen
+  return remote.state === "APPROVED" ? "OPEN" : remote.state;
 }
 
-/** Status beim Anbieter abfragen und übernehmen */
+/**
+ * Freigegebene Zahlung einziehen – nur, solange der Platz noch für das Team gehalten wird.
+ * Sonst wird der Vorgang geschlossen, ohne dass Geld fließt.
+ */
+async function captureApproved(payment: Payment): Promise<PaymentState> {
+  const adapter = providerAdapter(payment.provider);
+  const team = payment.teamId ? await db.team.findUnique({ where: { id: payment.teamId } }) : null;
+  const current = await db.payment.findUnique({ where: { id: payment.id }, select: { status: true } });
+  if (!adapter.capture || !team || !canPay(team) || current?.status !== "OPEN") return apply(payment, { state: "EXPIRED" });
+  const remote = await adapter.capture(payment.providerId!, payment.id);
+  const state = await apply(payment, remote);
+  // abgelehnter Einzug: nicht automatisch wiederholen, das Team startet selbst einen neuen Versuch
+  if (state === "FAILED") await apply(payment, { state: "EXPIRED" });
+  return state;
+}
+
+/** Status beim Anbieter abfragen und übernehmen; freigegebene Zahlungen werden dabei eingezogen */
 async function refresh(payment: Payment): Promise<PaymentState> {
   if (payment.status === "PAID") return "PAID";
   if (!payment.providerId) return "OPEN";
-  return apply(payment, await providerAdapter(payment.provider).fetch(payment.providerId));
+  const remote = await providerAdapter(payment.provider).fetch(payment.providerId);
+  return remote.state === "APPROVED" ? captureApproved(payment) : apply(payment, remote);
 }
 
 /** Vorgang beim Anbieter schließen; „OPEN“ heißt: läuft gerade noch, später erneut versuchen */
@@ -87,7 +105,7 @@ export async function closeOpenPayments(teamId: string): Promise<"OPEN" | "PAID"
   for (const p of await db.payment.findMany({ where: { teamId, status: "OPEN" } })) {
     const state = await close(p);
     if (state === "PAID") result = "PAID";
-    else if (state === "OPEN" && result !== "PAID") result = "OPEN";
+    else if (state !== "CLOSED" && result !== "PAID") result = "OPEN";
   }
   return result;
 }
@@ -135,11 +153,12 @@ export async function startPayment(token: string, provider: PaymentProvider): Pr
         const state = await refresh(p);
         if (state === "PAID") return { error: "paid" };
         if (state === "OPEN") return { url: p.checkoutUrl };
+        if (state === "PROCESSING") return { error: "busy" };
         if (state === "CLOSED") continue;
       }
       const state = await close(p);
       if (state === "PAID") return { error: "paid" };
-      if (state === "OPEN") return { error: "busy" };
+      if (state !== "CLOSED") return { error: "busy" };
     }
 
     // Zeile unter Sperre anlegen: bei zwei gleichzeitigen Klicks gewinnt einer
@@ -158,7 +177,8 @@ export async function startPayment(token: string, provider: PaymentProvider): Pr
         reference: payment.id,
         amountCents,
         description: `Startgeld ${tr.name}: ${team.name}`.slice(0, 200),
-        returnUrl: `${origin}${payPath(tr.slug, token)}`,
+        returnUrl: `${origin}${payPath(tr.slug, token)}?zurueck=1`,
+        cancelUrl: `${origin}${payPath(tr.slug, token)}`,
         webhookUrl: origin.startsWith("https://") ? `${origin}/api/payments/${provider.toLowerCase()}` : null,
         validUntil: team.reservedUntil && team.reservedUntil < latest ? team.reservedUntil : latest,
       });
@@ -175,16 +195,16 @@ export async function startPayment(token: string, provider: PaymentProvider): Pr
 }
 
 /** Für die Zahlungsseite: offene Vorgänge abfragen und den aktuellen Stand melden */
-export async function checkPayment(token: string): Promise<"NONE" | "OPEN" | "FAILED" | "PAID" | "GONE"> {
+export async function checkPayment(token: string): Promise<"NONE" | "OPEN" | "PROCESSING" | "FAILED" | "PAID" | "GONE"> {
   const team = await db.team.findUnique({ where: { payToken: token }, select: { id: true, paidAt: true } });
   if (!team) return "GONE";
   if (team.paidAt) return "PAID";
-  let result: "NONE" | "OPEN" | "FAILED" = "NONE";
+  let result: "NONE" | "OPEN" | "PROCESSING" | "FAILED" = "NONE";
   for (const p of await db.payment.findMany({ where: { teamId: team.id, status: "OPEN" } })) {
     try {
       const state = await refresh(p);
       if (state === "PAID") return "PAID";
-      if (state === "OPEN" || state === "FAILED") result = state;
+      if (state !== "CLOSED") result = state;
     } catch (e) {
       console.error("Zahlungsstatus konnte nicht abgefragt werden", e);
       result = "OPEN";
