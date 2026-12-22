@@ -9,6 +9,8 @@ import { localDateTime } from "@/lib/domain/settings";
 import { localInputToDate } from "@/lib/timezone";
 import { t } from "@/i18n/de";
 import { isValidBic, isValidIban, normalizeIban, parseEuro } from "@/lib/payment";
+import { availableProviders } from "@/lib/payments/providers";
+import { releaseExpired } from "@/lib/payments/service";
 import { compactMailTexts, mailTextsSchema, type MailTexts } from "@/lib/teamMailTexts";
 
 const settingsSchema = z
@@ -68,7 +70,7 @@ export async function saveTeamMailSettingsAction(
   return { ok: true };
 }
 
-export type PaymentSettingsInput = { fee: string; holder: string; iban: string; bic: string; note: string };
+export type PaymentSettingsInput = { mode: "TRANSFER" | "ONLINE"; deadlineDays: string; fee: string; holder: string; iban: string; bic: string; note: string };
 
 /** Startgeld und Bankverbindung speichern (leerer Betrag = kein Startgeld) */
 export async function savePaymentSettingsAction(tournamentId: string, input: PaymentSettingsInput): Promise<{ error?: string; ok?: boolean }> {
@@ -79,14 +81,28 @@ export async function savePaymentSettingsAction(tournamentId: string, input: Pay
   const holder = input.holder.trim().slice(0, 70);
   const iban = normalizeIban(input.iban);
   const bic = input.bic.replace(/\s+/g, "").toUpperCase();
-  if (cents) {
+  const mode = input.mode === "ONLINE" ? "ONLINE" : "TRANSFER";
+  const deadline = Number(input.deadlineDays);
+  if (mode === "ONLINE") {
+    if (cents && availableProviders().length === 0) return { error: P.onlineOff };
+    if (!Number.isInteger(deadline) || deadline < 1 || deadline > 60) return { error: P.deadline };
+  }
+  if (cents && mode === "TRANSFER") {
     if (!holder) return { error: P.holder };
     if (!isValidIban(iban)) return { error: P.iban };
   } else if (iban && !isValidIban(iban)) return { error: P.iban };
   if (bic && !isValidBic(bic)) return { error: P.bic };
+  // Umstellen erst, wenn niemand mehr mitten in der Bezahlung steckt
+  if (mode !== "ONLINE" || !cents) {
+    await releaseExpired(tournamentId);
+    const waiting = await db.team.count({ where: { tournamentId, reservedUntil: { not: null } } });
+    if (waiting > 0) return { error: P.reservations(waiting) };
+  }
   await db.tournament.update({
     where: { id: tournamentId },
     data: {
+      paymentMode: mode,
+      ...(mode === "ONLINE" ? { paymentDeadlineDays: deadline } : {}),
       entryFeeCents: cents || null,
       paymentHolder: holder || null,
       paymentIban: iban || null,

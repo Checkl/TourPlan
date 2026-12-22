@@ -6,7 +6,7 @@ import { ExtraFieldInput, formatExtraValue, readExtraFields } from "@/components
 import { plainLabel, type RegistrationField } from "@/lib/domain/registration";
 import { formatDateTime } from "@/lib/format";
 import { t } from "@/i18n/de";
-import { addTeamsAction, deleteTeamAction, setPaidAction, setSeedAction, setTeamStatusAction, updateTeamAction } from "./actions";
+import { addTeamsAction, deleteTeamAction, markRefundedAction, setPaidAction, setSeedAction, setTeamStatusAction, updateTeamAction } from "./actions";
 
 type Status = "PENDING" | "CONFIRMED" | "WAITLIST";
 
@@ -21,9 +21,17 @@ export type TeamRow = {
   viaForm: boolean;
   extra: Record<string, string | boolean>;
   paidAt: string | null;
+  /** Online-Zahlung: Platz bis dahin reserviert */
+  reservedUntil: string | null;
+  payUrl: string | null;
+  onlinePayment: { id: string; via: string } | null;
 };
 
+/** Geldeingang, zu dem es keinen festen Platz gibt */
+export type ReviewPayment = { id: string; team: string; amount: string; paidAt: string; via: string; reason: keyof typeof t.onlinePayment.review };
+
 const tt = t.teams;
+const O = t.onlinePayment;
 
 export function TeamsClient({
   tournamentId,
@@ -34,6 +42,8 @@ export function TeamsClient({
   occupied,
   mailEnabled,
   payment,
+  online,
+  review,
 }: {
   tournamentId: string;
   teams: TeamRow[];
@@ -43,6 +53,8 @@ export function TeamsClient({
   occupied: number;
   mailEnabled: boolean;
   payment: boolean;
+  online: boolean;
+  review: ReviewPayment[];
 }) {
   const by = (s: Status) => teams.filter((x) => x.status === s);
   const confirmed = by("CONFIRMED").sort(
@@ -61,6 +73,9 @@ export function TeamsClient({
         )}
         {mailEnabled && <span className="text-xs text-zinc-500">{tt.mailHint}</span>}
       </div>
+
+      {online && (pending.length > 0 || waitlist.length > 0) && <p className="text-xs text-zinc-500">{O.requestHint}</p>}
+      {review.length > 0 && <ReviewPayments tournamentId={tournamentId} payments={review} />}
 
       {nextUp && free !== null && free > 0 && (
         <Alert kind="info">
@@ -97,6 +112,32 @@ export function TeamsClient({
 
       <AddTeams tournamentId={tournamentId} />
     </div>
+  );
+}
+
+function ReviewPayments({ tournamentId, payments }: { tournamentId: string; payments: ReviewPayment[] }) {
+  const [pending, start] = useTransition();
+  return (
+    <Alert kind="warning">
+      <p className="font-semibold">{O.reviewTitle}</p>
+      <p className="mt-1">{O.reviewHint}</p>
+      <ul className="mt-3 flex flex-col gap-3">
+        {payments.map((p) => (
+          <li key={p.id} className="flex flex-wrap items-center justify-between gap-2">
+            <span>
+              <span className="font-medium">
+                {p.team}: {p.amount}
+              </span>
+              <span className="block text-xs">{[O.review[p.reason], formatDateTime(p.paidAt), p.via].join(" · ")}</span>
+            </span>
+            <Button variant="secondary" disabled={pending} onClick={() => start(() => markRefundedAction(tournamentId, p.id))}>
+              {O.markRefunded}
+            </Button>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-2 text-xs">{O.refundHint}</p>
+    </Alert>
   );
 }
 
@@ -147,7 +188,7 @@ function TeamItem({
             {payment && team.paidAt && (
               <span
                 className="ml-2 rounded bg-emerald-100 px-1.5 whitespace-nowrap py-0.5 text-xs font-normal text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300"
-                title={t.payment.paidSince(formatDateTime(team.paidAt))}
+                title={[t.payment.paidSince(formatDateTime(team.paidAt)), team.onlinePayment?.via].filter(Boolean).join(" · ")}
               >
                 {t.payment.paid}
               </span>
@@ -157,11 +198,24 @@ function TeamItem({
                 {t.payment.unpaid}
               </span>
             )}
+            {team.reservedUntil && (
+              <span className="ml-2 rounded bg-amber-100 px-1.5 whitespace-nowrap py-0.5 text-xs font-normal text-amber-800 dark:bg-amber-950 dark:text-amber-300">
+                {O.awaiting(formatDateTime(team.reservedUntil))}
+              </span>
+            )}
           </div>
           <div className="text-xs text-zinc-500">
             {[team.contactName, team.contactEmail].filter(Boolean).join(" · ")}
             {(team.contactName || team.contactEmail) && " · "}
             {tt.registeredAt} {formatDateTime(team.registeredAt)}
+            {team.payUrl && (
+              <>
+                {" · "}
+                <a href={team.payUrl} target="_blank" rel="noreferrer" className="underline">
+                  {O.payLink}
+                </a>
+              </>
+            )}
           </div>
           {fields.length > 0 && Object.keys(team.extra).length > 0 && (
             <div className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">
@@ -178,13 +232,23 @@ function TeamItem({
               tournamentId={tournamentId}
               teamId={team.id}
               status="CONFIRMED"
-              label={team.status === "WAITLIST" ? tt.promote : tt.confirm}
+              label={team.reservedUntil ? O.confirmUnpaid : team.status === "WAITLIST" ? tt.promote : tt.confirm}
             />
           )}
           {team.status !== "WAITLIST" && (
             <StatusButton tournamentId={tournamentId} teamId={team.id} status="WAITLIST" label={tt.toWaitlist} variant="ghost" />
           )}
-          {payment && (
+          {team.onlinePayment && (
+            <Button
+              variant="ghost"
+              title={O.refundHint}
+              disabled={pending}
+              onClick={() => start(() => markRefundedAction(tournamentId, team.onlinePayment!.id))}
+            >
+              {O.markRefunded}
+            </Button>
+          )}
+          {payment && !team.onlinePayment && (
             <Button
               variant={team.paidAt ? "ghost" : "secondary"}
               disabled={pending}

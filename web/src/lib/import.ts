@@ -105,7 +105,7 @@ export async function importTournament(backup: z.infer<typeof backupSchema>, use
         await (tx[model] as any).createMany({ data });
       };
       await many("court", tr.courts.map((c) => pick(c, S.CourtScalarFieldEnum, ["accessCode"])));
-      await many("team", tr.teams.map((x) => pick(x, S.TeamScalarFieldEnum, ["accessCode"])));
+      await many("team", tr.teams.map((x) => pick(x, S.TeamScalarFieldEnum, ["accessCode", "payToken", "reservedUntil", "reservedByOrganizer"])));
       await many("stage", stages.map((s) => jsonNulls(pick(s, S.StageScalarFieldEnum), ["matchFormat"])));
       await many("group", stages.flatMap((s) => s.groups.map((g) => pick(g, S.GroupScalarFieldEnum))));
       await many("slot", stages.flatMap((s) => s.slots.map((x) => pick(x, S.SlotScalarFieldEnum))));

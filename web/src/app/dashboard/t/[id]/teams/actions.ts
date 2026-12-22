@@ -9,6 +9,10 @@ import { t } from "@/i18n/de";
 import { after } from "next/server";
 import { appOrigin } from "@/lib/print";
 import { sendTeamMail } from "@/lib/teamMail";
+import { onlineActive } from "@/lib/payment";
+import { ensurePayToken } from "@/lib/payments/link";
+import { availableProviders } from "@/lib/payments/providers";
+import { tryCloseOpenPayments } from "@/lib/payments/service";
 
 type Result = { error?: string };
 
@@ -72,8 +76,27 @@ export async function updateTeamAction(
 
 export async function setTeamStatusAction(tournamentId: string, teamId: string, status: "PENDING" | "CONFIRMED" | "WAITLIST") {
   const team = await requireTeam(tournamentId, teamId);
+  const tr = await db.tournament.findUniqueOrThrow({
+    where: { id: tournamentId },
+    select: { entryFeeCents: true, paymentMode: true, paymentDeadlineDays: true },
+  });
+  // Online-Zahlung: Bestätigen reserviert den Platz und fordert zur Zahlung auf.
+  // Bei einem schon reservierten Team heißt Bestätigen: Platz auch ohne Zahlung fest vergeben.
+  if (status === "CONFIRMED" && team.status !== "CONFIRMED" && !team.paidAt && !team.reservedUntil && onlineActive(tr) && availableProviders().length > 0) {
+    await db.team.update({
+      where: { id: teamId },
+      data: { status: "PENDING", reservedUntil: new Date(Date.now() + tr.paymentDeadlineDays * 86_400_000), reservedByOrganizer: true },
+    });
+    await ensurePayToken(teamId);
+    refresh(tournamentId);
+    const origin = await appOrigin();
+    after(() => sendTeamMail(teamId, "paymentDue", origin));
+    return;
+  }
+  // Kein Platz mehr: offene Bezahlseite schließen. Ist das Geld gerade angekommen oder die Zahlung in Arbeit, bleibt alles, wie es ist.
+  if (status === "WAITLIST" && (await tryCloseOpenPayments(teamId)) !== "CLOSED") return refresh(tournamentId);
   // Wer von der Warteliste nachrückt, kommt ans Ende der Setzliste (kein Setzplatz)
-  await db.team.update({ where: { id: teamId }, data: { status, ...(status !== "CONFIRMED" ? { seed: null } : {}) } });
+  await db.team.update({ where: { id: teamId }, data: { status, reservedUntil: null, reservedByOrganizer: false, ...(status !== "CONFIRMED" ? { seed: null } : {}) } });
   refresh(tournamentId);
   // Team per Mail informieren, wenn sich der Status wirklich ändert
   if (team.status !== status && (status === "CONFIRMED" || status === "WAITLIST")) {
@@ -84,6 +107,8 @@ export async function setTeamStatusAction(tournamentId: string, teamId: string, 
 
 export async function deleteTeamAction(tournamentId: string, teamId: string) {
   await requireTeam(tournamentId, teamId);
+  // nicht löschen, solange eine Zahlung läuft oder gerade angekommen ist
+  if ((await tryCloseOpenPayments(teamId)) !== "CLOSED") return refresh(tournamentId);
   await db.team.delete({ where: { id: teamId } });
   refresh(tournamentId);
 }
@@ -104,7 +129,28 @@ export async function setSeedAction(tournamentId: string, teamId: string, seed: 
 
 /** Startgeld als bezahlt markieren oder zurücknehmen (nur intern sichtbar) */
 export async function setPaidAction(tournamentId: string, teamId: string, paid: boolean) {
-  await requireTeam(tournamentId, teamId);
-  await db.team.update({ where: { id: teamId }, data: { paidAt: paid ? new Date() : null } });
+  const team = await requireTeam(tournamentId, teamId);
+  if (paid && (await tryCloseOpenPayments(teamId)) !== "CLOSED") return refresh(tournamentId);
+  await db.team.update({
+    where: { id: teamId },
+    data: { paidAt: paid ? new Date() : null, ...(paid && team.reservedUntil ? { status: "CONFIRMED", reservedUntil: null, reservedByOrganizer: false } : {}) },
+  });
+  refresh(tournamentId);
+  if (paid && team.reservedUntil) {
+    const origin = await appOrigin();
+    after(() => sendTeamMail(teamId, "paymentReceived", origin));
+  }
+}
+
+/** Online-Zahlung als erstattet vermerken (die Erstattung selbst läuft beim Anbieter) */
+export async function markRefundedAction(tournamentId: string, paymentId: string) {
+  await requireTournamentAccess(tournamentId);
+  const payment = await db.payment.findFirst({ where: { id: paymentId, tournamentId, status: "PAID", refundedAt: null } });
+  if (!payment) return refresh(tournamentId);
+  await db.$transaction([
+    db.payment.update({ where: { id: payment.id }, data: { refundedAt: new Date() } }),
+    // nur zurücknehmen, wenn genau diese Zahlung das Team bezahlt gemacht hat
+    ...(payment.teamId && payment.paidAt ? [db.team.updateMany({ where: { id: payment.teamId, paidAt: payment.paidAt }, data: { paidAt: null } })] : []),
+  ]);
   refresh(tournamentId);
 }

@@ -6,6 +6,7 @@ import { RegistrationSettings } from "./RegistrationSettings";
 import { TeamMailSettings } from "./TeamMailSettings";
 import { PaymentSettings } from "./PaymentSettings";
 import { formatIban } from "@/lib/payment";
+import { availableProviders } from "@/lib/payments/providers";
 import { mailConfigured } from "@/lib/mail";
 import { parseMailTexts } from "@/lib/teamMailTexts";
 
@@ -35,7 +36,10 @@ export default async function RegistrationPage({
       />
       <PaymentSettings
         tournamentId={id}
+        onlineAvailable={availableProviders().length > 0}
         initial={{
+          mode: tr.paymentMode,
+          deadlineDays: String(tr.paymentDeadlineDays),
           fee: tr.entryFeeCents ? (tr.entryFeeCents / 100).toFixed(2).replace(".", ",") : "",
           holder: tr.paymentHolder ?? "",
           iban: tr.paymentIban ? formatIban(tr.paymentIban) : "",

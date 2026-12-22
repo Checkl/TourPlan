@@ -74,6 +74,7 @@ export function epcPayload(p: { holder: string; iban: string; bic?: string | nul
 }
 
 export type PaymentConfig = {
+  paymentMode: "TRANSFER" | "ONLINE";
   entryFeeCents: number | null;
   paymentHolder: string | null;
   paymentIban: string | null;
@@ -81,7 +82,19 @@ export type PaymentConfig = {
   paymentNote: string | null;
 };
 
-/** Startgeld ist eingerichtet, wenn Betrag, Kontoinhaber und IBAN da sind */
-export function paymentActive(c: PaymentConfig): c is PaymentConfig & { entryFeeCents: number; paymentHolder: string; paymentIban: string } {
-  return !!c.entryFeeCents && c.entryFeeCents > 0 && !!c.paymentHolder && !!c.paymentIban;
+/** Startgeld per Überweisung: Betrag, Kontoinhaber und IBAN sind da */
+export function transferActive(
+  c: PaymentConfig,
+): c is PaymentConfig & { paymentMode: "TRANSFER"; entryFeeCents: number; paymentHolder: string; paymentIban: string } {
+  return c.paymentMode === "TRANSFER" && !!c.entryFeeCents && c.entryFeeCents > 0 && !!c.paymentHolder && !!c.paymentIban;
+}
+
+/** Startgeld per Online-Zahlung (ob ein Anbieter eingerichtet ist, weiß nur der Server) */
+export function onlineActive<T extends Pick<PaymentConfig, "paymentMode" | "entryFeeCents">>(c: T): c is T & { entryFeeCents: number } {
+  return c.paymentMode === "ONLINE" && !!c.entryFeeCents && c.entryFeeCents > 0;
+}
+
+/** Startgeld ist eingerichtet, egal auf welchem Weg */
+export function paymentActive(c: PaymentConfig): c is PaymentConfig & { entryFeeCents: number } {
+  return transferActive(c) || onlineActive(c);
 }

@@ -2,13 +2,17 @@
 
 import { z } from "zod";
 import { db } from "@/lib/db";
-import { parseFields, statusForNewRegistration, validateFieldValues } from "@/lib/domain/registration";
+import { redirect } from "next/navigation";
+import { RESERVATION_MINUTES, occupiedSlots, parseFields, statusForNewRegistration, validateFieldValues } from "@/lib/domain/registration";
 import { t } from "@/i18n/de";
 import { after } from "next/server";
 import { appOrigin } from "@/lib/print";
 import { sendOrganizerNotice, sendTeamMail } from "@/lib/teamMail";
-import { epcPayload, formatEuro, formatIban, paymentActive, paymentReference } from "@/lib/payment";
+import { epcPayload, formatEuro, formatIban, onlineActive, paymentReference, transferActive } from "@/lib/payment";
 import { qrSvg } from "@/lib/print";
+import { newPayToken, payPath } from "@/lib/payments/link";
+import { availableProviders } from "@/lib/payments/providers";
+import { releaseExpired } from "@/lib/payments/service";
 
 const p = t.publicPage;
 
@@ -39,6 +43,10 @@ export async function registerTeamAction(slug: string, _: RegisterState, formDat
   const extraRaw: Record<string, string> = {};
   for (const [k, v] of formData.entries()) if (k.startsWith("extra.") && typeof v === "string") extraRaw[k.slice(6)] = v;
 
+  // Abgelaufene Reservierungen vorher freigeben (fragt beim Anbieter nach, deshalb außerhalb der Sperre)
+  const target = await db.tournament.findUnique({ where: { slug }, select: { id: true } });
+  if (target) await releaseExpired(target.id);
+
   // Plätze werden in einer Transaktion mit Sperre auf dem Turnier vergeben,
   // damit gleichzeitige Anmeldungen die Obergrenze nicht überschreiten.
   const origin = await appOrigin();
@@ -56,12 +64,17 @@ export async function registerTeamAction(slug: string, _: RegisterState, formDat
     });
     if (duplicate) return { error: p.errors.duplicate };
 
-    const [confirmed, pending] = await Promise.all([
-      tx.team.count({ where: { tournamentId: tr.id, status: "CONFIRMED" } }),
-      tx.team.count({ where: { tournamentId: tr.id, status: "PENDING" } }),
-    ]);
-    const status = statusForNewRegistration(tr, confirmed + pending);
+    const occupied = occupiedSlots(await tx.team.findMany({ where: { tournamentId: tr.id }, select: { status: true, reservedUntil: true } }));
+    const status = statusForNewRegistration(tr, occupied);
     if (!status) return { error: p.errors.notPossible };
+
+    // Online-Zahlung: Platz nur reservieren, fest wird er mit der Zahlung
+    const payOnline = status === "CONFIRMED" && onlineActive(tr);
+    if (payOnline && availableProviders().length === 0) {
+      console.error(`Turnier ${tr.id}: Online-Zahlung ist gewählt, aber kein Anbieter eingerichtet`);
+      return { error: p.errors.notPossible };
+    }
+    const payToken = payOnline ? newPayToken() : null;
 
     const team = await tx.team.create({
       data: {
@@ -69,16 +82,24 @@ export async function registerTeamAction(slug: string, _: RegisterState, formDat
         name: base.data.teamName,
         contactName: base.data.contactName,
         contactEmail: base.data.contactEmail.toLowerCase(),
-        status,
+        status: payOnline ? "PENDING" : status,
+        reservedUntil: payOnline ? new Date(Date.now() + RESERVATION_MINUTES * 60_000) : null,
+        payToken,
         viaForm: true,
         extraFields: extra.values,
       },
     });
     const waitlistPos = status === "WAITLIST" ? await tx.team.count({ where: { tournamentId: tr.id, status: "WAITLIST" } }) : 0;
-    const pay = status === "CONFIRMED" && paymentActive(tr) ? tr : null;
-    return { done: { team: base.data.teamName, status, waitlistPos }, teamId: team.id, pay, slug: tr.slug };
+    const pay = status === "CONFIRMED" && transferActive(tr) ? tr : null;
+    return { done: { team: base.data.teamName, status, waitlistPos }, teamId: team.id, pay, payToken, slug: tr.slug };
   });
   if ("error" in result) return result;
+
+  if (result.payToken) {
+    // Zahlungslink auch per Mail; die Turnierleitung erfährt von der Anmeldung, sobald bezahlt ist
+    after(() => sendTeamMail(result.teamId, "paymentDue", origin));
+    redirect(payPath(result.slug, result.payToken));
+  }
 
   // Bestätigung an das Team und Hinweis an die Turnierleitung – erst nach der Antwort verschicken
   after(async () => {

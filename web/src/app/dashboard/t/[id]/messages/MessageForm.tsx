@@ -19,6 +19,7 @@ export function MessageForm({
   counts,
   mailConfigured,
   payment,
+  online,
 }: {
   tournamentId: string;
   tournamentName: string;
@@ -27,6 +28,7 @@ export function MessageForm({
   counts: Record<Status, { mail: number; none: number; unpaidMail: number }>;
   mailConfigured: boolean;
   payment: boolean;
+  online: boolean;
 }) {
   const router = useRouter();
   const [audience, setAudience] = useState<Status[]>(["CONFIRMED"]);
@@ -113,7 +115,7 @@ export function MessageForm({
         ))}
       </p>
       <Checkbox label={T.withLink} checked={withLink} onChange={(e) => setWithLink(e.target.checked)} />
-      {payment && <Checkbox label={t.payment.withPayment} checked={withPayment} onChange={(e) => setWithPayment(e.target.checked)} />}
+      {payment && <Checkbox label={online ? t.payment.withPaymentOnline : t.payment.withPayment} checked={withPayment} onChange={(e) => setWithPayment(e.target.checked)} />}
 
       {filled && (
         <div className="rounded-md border border-dashed border-zinc-300 p-3 text-sm dark:border-zinc-700">

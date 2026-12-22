@@ -41,7 +41,7 @@ export async function sendMail(mail: Mail): Promise<void> {
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
 /** Schlichte HTML-Mail im TourPlan-Stil: Absätze und ein Button */
-export type MailBox = { title: string; lines: string[]; image?: { cid: string; alt: string; caption: string } };
+export type MailBox = { title: string; lines: string[]; image?: { cid: string; alt: string; caption: string }; link?: { label: string; url: string } };
 
 export function mailLayout({
   title,
@@ -69,6 +69,7 @@ ${
     ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:8px 0 18px;background:#f6efe3;border-radius:14px"><tr><td style="padding:16px 18px">
 <p style="margin:0 0 8px;font-size:15px;font-weight:bold">${esc(box.title)}</p>
 ${box.lines.map((l) => `<p style="margin:0 0 4px;font-size:14px;line-height:1.45">${esc(l).replace(/\n/g, "<br>")}</p>`).join("\n")}
+${box.link ? `<p style="margin:12px 0 4px"><a href="${esc(box.link.url)}" style="display:inline-block;background:#12a89d;color:#fff;font-weight:bold;text-decoration:none;padding:10px 20px;border-radius:999px">${esc(box.link.label)}</a></p>` : ""}
 ${box.image ? `<p style="margin:12px 0 0"><img src="cid:${esc(box.image.cid)}" alt="${esc(box.image.alt)}" width="150" height="150" style="display:block;background:#fff;padding:6px;border-radius:8px"></p><p style="margin:6px 0 0;font-size:12px;color:#5b6b69">${esc(box.image.caption)}</p>` : ""}
 </td></tr></table>`
     : ""

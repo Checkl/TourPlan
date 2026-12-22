@@ -22,7 +22,7 @@ export default async function PublicTournamentPage({ params }: PageProps<"/t/[sl
   const started = hasMatches || tr.status === "RUNNING" || tr.status === "FINISHED";
 
   const confirmed = tr.teams.filter((x) => x.status === "CONFIRMED");
-  const pending = tr.teams.filter((x) => x.status === "PENDING");
+  const pending = tr.teams.filter((x) => x.status === "PENDING" && !x.reservedUntil); // Reservierungen ohne Zahlung nicht öffentlich zeigen
   const waitlist = tr.teams.filter((x) => x.status === "WAITLIST");
 
   return (

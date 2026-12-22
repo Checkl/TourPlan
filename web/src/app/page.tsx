@@ -32,13 +32,12 @@ async function loadListed() {
       maxTeams: true,
       waitlistEnabled: true,
       registrationNeedsApproval: true,
-      teams: { select: { status: true } },
+      teams: { select: { status: true, reservedUntil: true } },
     },
   });
   return rows.map(({ teams, ...tr }) => {
-    const counts = { CONFIRMED: teams.filter((x) => x.status === "CONFIRMED").length, PENDING: teams.filter((x) => x.status === "PENDING").length };
-    const state = registrationState(tr, occupiedSlots(counts));
-    return { ...tr, teamCount: counts.CONFIRMED, registrationOpen: state === "OPEN" || state === "WAITLIST_ONLY" };
+    const state = registrationState(tr, occupiedSlots(teams));
+    return { ...tr, teamCount: teams.filter((x) => x.status === "CONFIRMED").length, registrationOpen: state === "OPEN" || state === "WAITLIST_ONLY" };
   });
 }
 

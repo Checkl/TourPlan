@@ -36,7 +36,7 @@ async function context(tournamentId: string) {
       startsAt: true,
       location: true,
       organizerEmail: true,
-      entryFeeCents: true,
+      entryFeeCents: true, paymentMode: true,
       paymentHolder: true,
       paymentIban: true,
       paymentBic: true,
@@ -73,7 +73,7 @@ export async function sendTestMessageAction(tournamentId: string, input: Message
     ort: tr.location ?? "",
     verwendungszweck: paymentReference(tr.slug, sample?.name ?? t.teamMail.example.team),
   };
-  const pay = p.data.withPayment ? await paymentMailParts(tr, tr.slug, vars.team) : null;
+  const pay = p.data.withPayment ? await paymentMailParts(tr, tr.slug, vars.team, { url: `${await appOrigin()}/t/${tr.slug}`, until: null }) : null;
   const mail = buildBroadcastMail(p.data, vars, tr, await appOrigin(), pay);
   try {
     await sendMail({ to: user.email, replyTo, ...mail, subject: T.testPrefix + mail.subject });

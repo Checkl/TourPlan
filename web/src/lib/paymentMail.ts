@@ -1,18 +1,31 @@
 import "server-only";
 import QRCode from "qrcode";
 import type { Mail, MailBox } from "@/lib/mail";
-import { epcPayload, formatEuro, formatIban, paymentActive, paymentReference, type PaymentConfig } from "@/lib/payment";
+import { epcPayload, formatEuro, formatIban, onlineActive, paymentReference, transferActive, type PaymentConfig } from "@/lib/payment";
+import { formatDateTime } from "@/lib/format";
 import { t } from "@/i18n/de";
 
 const P = t.payment;
+const O = t.onlinePayment.mail;
 
 /** Zahlungsinfos für eine Mail: Kasten mit QR-Code (HTML), Zeilen (Text) und das eingebettete Bild; null ohne Startgeld */
 export async function paymentMailParts(
   cfg: PaymentConfig,
   slug: string,
   teamName: string,
+  /** nur Online-Zahlung: Link des Teams und Frist; ohne Link keine Zahlungsinfos */
+  online?: { url: string; until: Date | null } | null,
 ): Promise<{ box: MailBox; text: string[]; attachments: NonNullable<Mail["attachments"]> } | null> {
-  if (!paymentActive(cfg)) return null;
+  if (onlineActive(cfg)) {
+    if (!online) return null;
+    const title = P.boxTitle(formatEuro(cfg.entryFeeCents));
+    const lines = [
+      ...(online.until ? [O.dueUntil(formatDateTime(online.until))] : [O.due]),
+      ...(cfg.paymentNote?.trim() ? [cfg.paymentNote.trim()] : []),
+    ];
+    return { box: { title, lines, link: { label: O.link, url: online.url } }, text: [title, ...lines, `${O.link}: ${online.url}`], attachments: [] };
+  }
+  if (!transferActive(cfg)) return null;
   const amount = formatEuro(cfg.entryFeeCents);
   const reference = paymentReference(slug, teamName);
   const lines = [

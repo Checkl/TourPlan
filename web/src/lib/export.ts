@@ -119,7 +119,7 @@ export async function buildBackup(tournamentId: string) {
     omit: { printLogo: false, certBackground: false, heroImage: false },
     include: {
       courts: { orderBy: { order: "asc" }, omit: { accessCode: true } },
-      teams: { orderBy: { registeredAt: "asc" }, omit: { accessCode: true } },
+      teams: { orderBy: { registeredAt: "asc" }, omit: { accessCode: true, payToken: true, reservedUntil: true, reservedByOrganizer: true } },
       stages: {
         orderBy: { order: "asc" },
         include: {

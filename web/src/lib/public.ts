@@ -24,18 +24,14 @@ export async function getPublicTournament(slug: string) {
     where: { slug },
     include: {
       teams: {
-        select: { id: true, name: true, status: true, registeredAt: true },
+        select: { id: true, name: true, status: true, registeredAt: true, reservedUntil: true },
         orderBy: { registeredAt: "asc" },
       },
     },
   });
   // Entwürfe nur für die Turnierleitung (die Prüfung muss hier sitzen: Seiten rendern parallel zum Layout)
   if (!tr || !(await publicVisibility(tr))) notFound();
-  const counts = {
-    CONFIRMED: tr.teams.filter((x) => x.status === "CONFIRMED").length,
-    PENDING: tr.teams.filter((x) => x.status === "PENDING").length,
-  };
-  const occupied = occupiedSlots(counts);
+  const occupied = occupiedSlots(tr.teams);
   return {
     tournament: tr,
     fields: parseFields(tr.registrationFields),

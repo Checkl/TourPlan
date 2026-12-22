@@ -4,14 +4,16 @@ import { formatDateTime } from "@/lib/format";
 import { mailConfigured, mailLayout, sendMail } from "@/lib/mail";
 import { t } from "@/i18n/de";
 import { paymentMailParts } from "@/lib/paymentMail";
-import { paymentReference } from "@/lib/payment";
+import { formatEuro, paymentReference } from "@/lib/payment";
+import { ensurePayToken, payPath } from "@/lib/payments/link";
+import { occupiedSlots } from "@/lib/domain/registration";
 import { fillPlaceholders, parseMailTexts, resolveMailText, toParagraphs, type MailKind } from "@/lib/teamMailTexts";
 
 // Mails rund um die Team-Anmeldung. Alle Funktionen werfen nie: Fehler landen nur im Log,
 // damit eine Anmeldung oder Statusänderung nie am Mailversand scheitert.
 
 const M = t.teamMail;
-type Kind = "received" | "confirmed" | "waitlist";
+type Kind = "received" | "confirmed" | "waitlist" | "paymentDue" | "paymentReceived";
 
 async function load(teamId: string) {
   return db.team.findUnique({
@@ -24,6 +26,8 @@ async function load(teamId: string) {
       status: true,
       registeredAt: true,
       paidAt: true,
+      reservedUntil: true,
+      payments: { where: { status: "PAID", refundedAt: null }, orderBy: { paidAt: "desc" }, take: 1 },
       tournament: {
         select: {
           id: true,
@@ -35,6 +39,7 @@ async function load(teamId: string) {
           teamMailsEnabled: true,
           teamMailTexts: true,
           entryFeeCents: true,
+          paymentMode: true,
           paymentHolder: true,
           paymentIban: true,
           paymentBic: true,
@@ -44,6 +49,20 @@ async function load(teamId: string) {
       },
     },
   });
+}
+
+/** Zahlungslink des Teams, wenn das Turnier Online-Zahlung nutzt */
+async function onlineLink(tr: { slug: string; paymentMode: string }, team: { id: string; reservedUntil: Date | null }, origin: string) {
+  return tr.paymentMode === "ONLINE" ? { url: `${origin}${payPath(tr.slug, await ensurePayToken(team.id))}`, until: team.reservedUntil } : null;
+}
+
+/** Kasten „Startgeld bezahlt“ nach einer Online-Zahlung */
+function paidOnlineParts(p?: { amountCents: number; provider: keyof typeof t.onlinePayment.provider; transactionCode: string | null }) {
+  if (!p) return null;
+  const O = t.onlinePayment;
+  const title = O.mail.paidTitle(formatEuro(p.amountCents));
+  const line = O.mail.paidLine(O.provider[p.provider], p.transactionCode);
+  return { box: { title, lines: [line] }, text: [title, line], attachments: [] };
 }
 
 /** Mail an die Ansprechperson des Teams: Anmeldung eingegangen, bestätigt oder auf die Warteliste gesetzt */
@@ -83,7 +102,9 @@ export async function sendTeamMail(teamId: string, kind: Kind, origin: string): 
     const url = `${origin}/t/${tr.slug}`;
     // Zahlungsinfos nur, wenn der Platz sicher ist und noch nicht bezahlt wurde
     const pay =
-      (mailKind === "receivedConfirmed" || mailKind === "confirmed") && !team.paidAt ? await paymentMailParts(tr, tr.slug, team.name) : null;
+      !team.paidAt && (mailKind === "receivedConfirmed" || mailKind === "confirmed" || mailKind === "paymentDue")
+        ? await paymentMailParts(tr, tr.slug, team.name, await onlineLink(tr, team, origin))
+        : paidOnlineParts(team.paidAt ? team.payments[0] : undefined);
     await sendMail({
       to: team.contactEmail,
       subject,
@@ -106,7 +127,7 @@ export async function sendOrganizerNotice(teamId: string, origin: string): Promi
     const tr = team.tournament;
     const to = tr.organizerEmail ?? tr.members[0]?.user.email;
     if (!to) return;
-    const occupied = await db.team.count({ where: { tournamentId: tr.id, status: { in: ["CONFIRMED", "PENDING"] } } });
+    const occupied = occupiedSlots(await db.team.findMany({ where: { tournamentId: tr.id }, select: { status: true, reservedUntil: true } }));
     const paragraphs = [
       M.notice.body(team.name, tr.name),
       M.notice.contact([team.contactName, team.contactEmail].filter(Boolean).join(", ")),
@@ -168,6 +189,7 @@ export async function sendBroadcast(
           startsAt: true,
           location: true,
           entryFeeCents: true,
+          paymentMode: true,
           paymentHolder: true,
           paymentIban: true,
           paymentBic: true,
@@ -178,7 +200,7 @@ export async function sendBroadcast(
   });
   if (!msg) return;
   const tr = msg.tournament;
-  const teams = await db.team.findMany({ where: { id: { in: teamIds } }, select: { name: true, contactName: true, contactEmail: true, paidAt: true } });
+  const teams = await db.team.findMany({ where: { id: { in: teamIds } }, select: { id: true, name: true, status: true, contactName: true, contactEmail: true, paidAt: true, reservedUntil: true } });
   let sent = 0;
   let failed = 0;
   for (const [i, team] of teams.entries()) {
@@ -193,7 +215,10 @@ export async function sendBroadcast(
       verwendungszweck: paymentReference(tr.slug, team.name),
     };
     try {
-      const pay = opts.withPayment && !team.paidAt ? await paymentMailParts(tr, tr.slug, team.name) : null;
+      const pay = opts.withPayment && !team.paidAt
+        // Zahlungslink nur für Teams mit (reserviertem) Platz
+        ? await paymentMailParts(tr, tr.slug, team.name, team.status === "CONFIRMED" || team.reservedUntil ? await onlineLink(tr, team, origin) : null)
+        : null;
       await sendMail({ to: team.contactEmail, replyTo, ...buildBroadcastMail({ ...msg, withLink: opts.withLink }, vars, tr, origin, pay) });
       sent++;
     } catch (e) {

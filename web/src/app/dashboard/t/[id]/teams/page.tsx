@@ -2,19 +2,26 @@ import { db } from "@/lib/db";
 import { requireTournamentAccess } from "@/lib/auth/access";
 import { freeSlots, occupiedSlots, parseFields } from "@/lib/domain/registration";
 import { mailConfigured } from "@/lib/mail";
-import { paymentActive } from "@/lib/payment";
-import { TeamsClient, type TeamRow } from "./TeamsClient";
+import { formatEuro, paymentActive } from "@/lib/payment";
+import { payPath } from "@/lib/payments/link";
+import { availableProviders } from "@/lib/payments/providers";
+import { canPay, releaseExpired } from "@/lib/payments/service";
+import { t } from "@/i18n/de";
+import { TeamsClient, type ReviewPayment, type TeamRow } from "./TeamsClient";
 
 export default async function TeamsPage({ params }: PageProps<"/dashboard/t/[id]/teams">) {
   const { id } = await params;
   await requireTournamentAccess(id);
+  await releaseExpired(id);
   const tr = await db.tournament.findUniqueOrThrow({
     where: { id },
     select: {
+      slug: true,
+      payments: { where: { status: "PAID", refundedAt: null }, orderBy: { paidAt: "desc" } },
       maxTeams: true,
       registrationFields: true,
       teamMailsEnabled: true,
-      entryFeeCents: true,
+      entryFeeCents: true, paymentMode: true,
       paymentHolder: true,
       paymentIban: true,
       paymentBic: true,
@@ -22,6 +29,24 @@ export default async function TeamsPage({ params }: PageProps<"/dashboard/t/[id]
       teams: { orderBy: [{ registeredAt: "asc" }, { name: "asc" }] },
     },
   });
+
+  const online = tr.paymentMode === "ONLINE" && paymentActive(tr);
+  const byTeam = new Map(tr.teams.map((x) => [x.id, x]));
+  // Die Zahlung, die ein Team bezahlt gemacht hat, trägt denselben Zeitpunkt; alles andere muss jemand ansehen
+  const settled = (p: (typeof tr.payments)[number]) => {
+    const team = p.teamId ? byTeam.get(p.teamId) : undefined;
+    return team?.paidAt && p.paidAt && team.paidAt.getTime() === p.paidAt.getTime() ? team : undefined;
+  };
+  const review: ReviewPayment[] = tr.payments
+    .filter((p) => settled(p)?.status !== "CONFIRMED" && settled(p)?.status !== "PENDING")
+    .map((p) => ({
+      id: p.id,
+      team: p.teamName,
+      amount: formatEuro(p.amountCents),
+      paidAt: p.paidAt?.toISOString() ?? "",
+      via: t.onlinePayment.mail.paidLine(t.onlinePayment.provider[p.provider], p.transactionCode),
+      reason: settled(p) ? "waitlist" : p.teamId ? "duplicate" : "noTeam",
+    }));
 
   const teams: TeamRow[] = tr.teams.map((tm) => ({
     id: tm.id,
@@ -34,13 +59,15 @@ export default async function TeamsPage({ params }: PageProps<"/dashboard/t/[id]
     viaForm: tm.viaForm,
     extra: (tm.extraFields ?? {}) as Record<string, string | boolean>,
     paidAt: tm.paidAt?.toISOString() ?? null,
+    reservedUntil: tm.reservedUntil?.toISOString() ?? null,
+    payUrl: online && tm.payToken && canPay(tm) ? payPath(tr.slug, tm.payToken) : null,
+    onlinePayment: (() => {
+      const p = tr.payments.find((x) => settled(x)?.id === tm.id);
+      return p ? { id: p.id, via: t.onlinePayment.mail.paidLine(t.onlinePayment.provider[p.provider], p.transactionCode) } : null;
+    })(),
   }));
 
-  const counts = {
-    CONFIRMED: teams.filter((x) => x.status === "CONFIRMED").length,
-    PENDING: teams.filter((x) => x.status === "PENDING").length,
-  };
-  const occupied = occupiedSlots(counts);
+  const occupied = occupiedSlots(tr.teams);
 
   return (
     <TeamsClient
@@ -52,6 +79,8 @@ export default async function TeamsPage({ params }: PageProps<"/dashboard/t/[id]
       occupied={occupied}
       mailEnabled={mailConfigured() && tr.teamMailsEnabled}
       payment={paymentActive(tr)}
+      online={online && availableProviders().length > 0}
+      review={review}
     />
   );
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { epcPayload, formatEuro, formatIban, isValidBic, isValidIban, parseEuro, paymentActive, paymentReference } from "./payment";
+import { epcPayload, formatEuro, formatIban, isValidBic, isValidIban, parseEuro, onlineActive, paymentActive, paymentReference, transferActive } from "./payment";
 
 describe("payment", () => {
   it("prüft IBANs mit Prüfsumme", () => {
@@ -41,9 +41,14 @@ describe("payment", () => {
   });
 
   it("erkennt, ob Startgeld eingerichtet ist", () => {
-    const base = { entryFeeCents: 2000, paymentHolder: "Verein", paymentIban: "DE89370400440532013000", paymentBic: null, paymentNote: null };
+    const base = { paymentMode: "TRANSFER" as const, entryFeeCents: 2000, paymentHolder: "Verein", paymentIban: "DE89370400440532013000", paymentBic: null, paymentNote: null };
     expect(paymentActive(base)).toBe(true);
     expect(paymentActive({ ...base, entryFeeCents: 0 })).toBe(false);
     expect(paymentActive({ ...base, paymentIban: null })).toBe(false);
+    const online = { ...base, paymentMode: "ONLINE" as const, paymentHolder: null, paymentIban: null };
+    expect(paymentActive(online)).toBe(true);
+    expect(onlineActive(online)).toBe(true);
+    expect(transferActive({ ...base, paymentMode: "ONLINE" })).toBe(false);
+    expect(onlineActive({ ...online, entryFeeCents: null })).toBe(false);
   });
 });

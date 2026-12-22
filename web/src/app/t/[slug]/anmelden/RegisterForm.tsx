@@ -16,11 +16,14 @@ export function RegisterForm({
   fields,
   waitlistOnly,
   notes,
+  onlineFee,
 }: {
   slug: string;
   fields: RegistrationField[];
   waitlistOnly: boolean;
   notes: string | null;
+  /** Startgeld per Online-Zahlung; now = direkt nach dem Absenden */
+  onlineFee: { amount: string; now: boolean } | null;
 }) {
   const [state, action, pending] = useActionState(registerTeamAction.bind(null, slug), undefined);
 
@@ -84,10 +87,13 @@ export function RegisterForm({
             className="rounded-md bg-zinc-100 px-4 py-3 text-sm text-zinc-700 dark:bg-zinc-800/60 dark:text-zinc-300"
           />
         )}
+        {onlineFee && (
+          <Alert kind="info">{onlineFee.now ? t.onlinePayment.formHint(onlineFee.amount) : t.onlinePayment.formHintLater(onlineFee.amount)}</Alert>
+        )}
         <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-xs text-zinc-500">{p.required}</p>
           <Button disabled={pending} className="w-full px-6 py-2.5 sm:w-auto">
-            {waitlistOnly ? p.submitWaitlist : p.submit}
+            {waitlistOnly ? p.submitWaitlist : onlineFee?.now ? t.onlinePayment.submit : p.submit}
           </Button>
         </div>
       </div>

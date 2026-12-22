@@ -437,7 +437,23 @@ export const de = {
   },
   payment: {
     settingsTitle: "Startgeld & Bezahlung",
-    settingsIntro: "Bestätigte Teams bekommen in der Mail Betrag, Bankverbindung, Verwendungszweck und einen QR-Code für die Banking-App. Wer bezahlt hat, hakst du in der Teamliste ab – das sieht nur die Turnierleitung.",
+    settingsIntro: "Freiwillig: Ohne Betrag wird kein Startgeld verlangt. Wer bezahlt hat, steht in der Teamliste – das sieht nur die Turnierleitung.",
+    mode: "So wird bezahlt",
+    modes: {
+      TRANSFER: {
+        label: "Überweisung",
+        hint: "Bestätigte Teams bekommen in der Mail Betrag, Bankverbindung, Verwendungszweck und einen QR-Code für die Banking-App. Bezahlte Teams hakst du von Hand ab.",
+      },
+      ONLINE: {
+        label: "Online-Zahlung",
+        hint: "Teams bezahlen direkt bei der Anmeldung. Der Platz ist 30 Minuten reserviert und erst mit der Zahlung fest. Die Gebühren des Anbieters gehen vom Startgeld ab.",
+      },
+    },
+    onlineOff: "Online-Zahlung ist auf diesem Server nicht eingerichtet (SumUp in der .env).",
+    deadlineDays: "Zahlungsfrist nach Bestätigung (Tage)",
+    deadlineHint: "Gilt, wenn du ein Team bestätigst oder nachrücken lässt. Danach kommt es auf die Warteliste.",
+    onlineNote: "Hinweis zur Zahlung (optional)",
+    onlineNotePlaceholder: "Bei einer Absage bis 14 Tage vorher erstatten wir das Startgeld.",
     fee: "Startgeld pro Team (€)",
     feeHint: "Leer = kein Startgeld",
     holder: "Kontoinhaber",
@@ -450,6 +466,10 @@ export const de = {
       holder: "Bitte den Kontoinhaber angeben.",
       iban: "Die IBAN ist ungültig – bitte prüfen.",
       bic: "Die BIC ist ungültig.",
+      deadline: "Die Zahlungsfrist muss zwischen 1 und 60 Tagen liegen.",
+      onlineOff: "Online-Zahlung ist auf diesem Server nicht eingerichtet.",
+      reservations: (n: number) =>
+        `${n === 1 ? "Ein Team hat" : `${n} Teams haben`} gerade einen Platz für die Online-Zahlung reserviert. Bitte warten, bis bezahlt ist oder die Frist abläuft, oder die Teams von Hand bestätigen.`,
     },
     boxTitle: (amount: string) => `Startgeld: ${amount}`,
     intro: "Bitte überweist das Startgeld an:",
@@ -469,7 +489,57 @@ export const de = {
     paidCount: (paid: number, total: number) => `Startgeld: ${paid} von ${total} bestätigten Teams haben bezahlt`,
     onlyUnpaid: "Nur Teams, die das Startgeld noch nicht bezahlt haben",
     withPayment: "Zahlungsinfos anhängen (Betrag, Bankverbindung, QR-Code)",
+    withPaymentOnline: "Zahlungslink anhängen (nur für Teams, die noch bezahlen müssen)",
     csvPaid: "Bezahlt am",
+  },
+  onlinePayment: {
+    title: "Startgeld bezahlen",
+    tournament: "Turnier",
+    team: "Team",
+    amount: "Betrag",
+    reserved: (until: string) => `Euer Platz ist bis ${until} Uhr reserviert. Fest dabei seid ihr, sobald das Startgeld bezahlt ist.`,
+    payWith: { SUMUP: "Mit SumUp bezahlen", SIMULATION: "Testzahlung starten" },
+    providerNote: "Du wirst zur Bezahlseite des Anbieters weitergeleitet. TourPlan sieht keine Kartendaten.",
+    checking: "Wir warten auf die Bestätigung der Zahlung …",
+    failed: "Der letzte Zahlungsversuch hat nicht geklappt. Bitte versucht es noch einmal.",
+    paid: (team: string) => `Das Startgeld ist bezahlt. „${team}“ ist fest dabei – wir freuen uns auf euch!`,
+    paidWaitlist: (team: string) =>
+      `Die Zahlung ist angekommen, aber erst nach Ablauf der Reservierung. Der Platz ist inzwischen vergeben und „${team}“ steht auf der Warteliste. Die Turnierleitung meldet sich bei euch.`,
+    expired: (team: string) => `Für „${team}“ ist gerade kein Platz zur Bezahlung reserviert. Bei Fragen hilft die Turnierleitung.`,
+    gone: "Die Reservierung ist abgelaufen oder die Anmeldung gibt es nicht mehr. Ihr könnt euch neu anmelden, solange Plätze frei sind.",
+    registerAgain: "Zur Anmeldung",
+    formHint: (amount: string) => `Nach dem Absenden bezahlt ihr das Startgeld (${amount}) online. Der Platz ist so lange 30 Minuten reserviert.`,
+    formHintLater: (amount: string) => `Das Startgeld (${amount}) bezahlt ihr erst, wenn ihr einen Platz habt. Dann bekommt ihr einen Zahlungslink.`,
+    submit: "Weiter zur Bezahlung",
+    errors: {
+      expired: "Die Reservierung ist abgelaufen.",
+      paid: "Das Startgeld ist schon bezahlt.",
+      busy: "Eine Zahlung wird gerade verarbeitet. Bitte in einer Minute noch einmal versuchen.",
+      unavailable: "Die Online-Zahlung ist gerade nicht möglich. Bitte später noch einmal versuchen oder die Turnierleitung fragen.",
+    },
+    mail: {
+      dueUntil: (until: string) => `Bitte bezahlt bis ${until} Uhr, sonst wird der Platz wieder frei.`,
+      due: "Bitte bezahlt das Startgeld online über diesen Link:",
+      link: "Jetzt bezahlen",
+      paidTitle: (amount: string) => `Startgeld bezahlt: ${amount}`,
+      paidLine: (via: string, code: string | null) => `Bezahlt über ${via}${code ? `, Transaktion ${code}` : ""}`,
+    },
+    provider: { SUMUP: "SumUp", SIMULATION: "Testzahlung" },
+    awaiting: (until: string) => `Wartet auf Zahlung bis ${until}`,
+    payLink: "Zahlungslink",
+    confirmUnpaid: "Ohne Zahlung bestätigen",
+    requestHint: "Beim Bestätigen oder Nachrücken bekommt das Team einen Zahlungslink. Der Platz ist fest, sobald bezahlt ist. Ohne E-Mail-Adresse gibst du den Zahlungslink selbst weiter.",
+    markRefunded: "Als erstattet markieren",
+    refundHint: "Die Erstattung machst du selbst beim Anbieter. TourPlan merkt sich nur, dass erstattet wurde.",
+    reviewTitle: "Zahlungen prüfen",
+    reviewHint: "Hier ist Geld eingegangen, aber kein fester Platz dazu vorhanden, oder es wurde doppelt bezahlt. Erstatte beim Anbieter oder gib dem Team einen Platz.",
+    review: { noTeam: "Team gelöscht oder Reservierung abgelaufen", waitlist: "Team steht auf der Warteliste", duplicate: "Doppelt bezahlt" },
+    simulation: {
+      title: "Testzahlung",
+      succeed: "Zahlung erfolgreich",
+      fail: "Zahlung fehlgeschlagen",
+      expired: "Dieser Bezahlvorgang ist abgelaufen.",
+    },
   },
   messages: {
     title: "Nachricht an die Teams",
@@ -515,6 +585,14 @@ export const de = {
   teamMail: {
     // Standardtexte; Platzhalter: {name} {team} {turnier} {platz} {datum} {ort}
     defaults: {
+      paymentDue: {
+        subject: "Bitte Startgeld bezahlen: {turnier}",
+        body: "Hallo {name},\n\nfür „{team}“ ist bei {turnier} ein Platz reserviert. Fest dabei seid ihr, sobald das Startgeld bezahlt ist.",
+      },
+      paymentReceived: {
+        subject: "Anmeldung bestätigt: {turnier}",
+        body: "Hallo {name},\n\ndas Startgeld für „{team}“ ist angekommen. Ihr seid bei {turnier} fest dabei – wir freuen uns auf euch!",
+      },
       receivedConfirmed: {
         subject: "Anmeldung bestätigt: {turnier}",
         body: "Hallo {name},\n\neure Anmeldung von „{team}“ für {turnier} ist eingegangen. Ihr seid dabei – wir freuen uns auf euch!",
@@ -537,6 +615,8 @@ export const de = {
       },
     },
     kinds: {
+      paymentDue: { label: "Online-Zahlung: Platz reserviert", hint: "Mit Zahlungslink und Frist, nach der Anmeldung oder wenn du ein Team bestätigst." },
+      paymentReceived: { label: "Online-Zahlung: bezahlt", hint: "Sobald der Anbieter die Zahlung bestätigt." },
       receivedConfirmed: { label: "Nach der Anmeldung: Platz sicher", hint: "Anmeldung ohne Freigabe, solange Plätze frei sind." },
       receivedPending: { label: "Nach der Anmeldung: wartet auf Freigabe", hint: "Wenn Anmeldungen erst bestätigt werden müssen." },
       receivedWaitlist: { label: "Nach der Anmeldung: Warteliste", hint: "Wenn alle Plätze belegt sind." },

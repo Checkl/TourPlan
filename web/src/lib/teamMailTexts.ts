@@ -3,7 +3,7 @@ import { t } from "@/i18n/de";
 
 // Anpassbare Mailtexte an Teams (rein, ohne Server-Abhängigkeiten – wird auch im Browser für die Vorschau genutzt)
 
-export const MAIL_KINDS = ["receivedConfirmed", "receivedPending", "receivedWaitlist", "confirmed", "waitlist"] as const;
+export const MAIL_KINDS = ["receivedConfirmed", "receivedPending", "receivedWaitlist", "confirmed", "waitlist", "paymentDue", "paymentReceived"] as const;
 export type MailKind = (typeof MAIL_KINDS)[number];
 export type MailText = { subject: string; body: string };
 export type MailTexts = Partial<Record<MailKind, Partial<MailText>>>;

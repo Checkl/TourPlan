@@ -75,9 +75,29 @@ export type RegistrationConfig = {
   registrationNeedsApproval: boolean;
 };
 
-/** Teams, die einen Platz belegen: bestätigt oder auf Bestätigung wartend */
-export function occupiedSlots(counts: { CONFIRMED: number; PENDING: number }) {
-  return counts.CONFIRMED + counts.PENDING;
+/** Zahl der Teams, die einen Platz belegen: bestätigt, auf Bestätigung wartend oder für die Zahlung reserviert */
+export function occupiedSlots(teams: { status: string; reservedUntil: Date | null }[], now = new Date()): number {
+  return teams.filter((x) => holdsSlot(x, now)).length;
+}
+
+/** So lange ist ein Platz nach der Anmeldung für die Online-Zahlung reserviert */
+export const RESERVATION_MINUTES = 30;
+
+/** Belegt das Team einen Platz? Abgelaufene Reservierungen zählen nicht mehr. */
+export function holdsSlot(team: { status: string; reservedUntil: Date | null }, now = new Date()): boolean {
+  if (team.reservedUntil) return team.reservedUntil > now;
+  return team.status === "CONFIRMED" || team.status === "PENDING";
+}
+
+/** Status nach der Zahlung: fest dabei, außer die Reservierung war abgelaufen und der Platz ist inzwischen weg */
+export function statusAfterPayment(
+  team: { status: "PENDING" | "CONFIRMED" | "WAITLIST"; reservedUntil: Date | null },
+  maxTeams: number | null,
+  occupiedByOthers: number,
+  now = new Date(),
+): "PENDING" | "CONFIRMED" | "WAITLIST" {
+  if (!team.reservedUntil) return team.status;
+  return team.reservedUntil <= now && maxTeams !== null && occupiedByOthers >= maxTeams ? "WAITLIST" : "CONFIRMED";
 }
 
 export function registrationState(cfg: RegistrationConfig, occupied: number, now = new Date()): RegistrationState {

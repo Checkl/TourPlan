@@ -28,7 +28,7 @@ export default async function ParticipantsPrintPage({ params, searchParams }: Pa
       startsAt: true,
       location: true,
       registrationFields: true,
-      entryFeeCents: true,
+      entryFeeCents: true, paymentMode: true,
       paymentHolder: true,
       paymentIban: true,
       paymentBic: true,

@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
+  holdsSlot,
+  occupiedSlots,
   registrationState,
+  statusAfterPayment,
   statusForNewRegistration,
   validateFieldValues,
   type RegistrationConfig,
@@ -47,6 +50,29 @@ describe("statusForNewRegistration", () => {
   });
   it("lehnt ab, wenn geschlossen", () => {
     expect(statusForNewRegistration(base, 0, new Date("2027-03-01T00:00:00Z"))).toBeNull();
+  });
+});
+
+describe("Reservierung für die Online-Zahlung", () => {
+  const later = new Date(during.getTime() + 60_000);
+  const before = new Date(during.getTime() - 60_000);
+  it("belegt einen Platz nur bis zum Ablauf", () => {
+    expect(holdsSlot({ status: "PENDING", reservedUntil: later }, during)).toBe(true);
+    expect(holdsSlot({ status: "PENDING", reservedUntil: before }, during)).toBe(false);
+    expect(
+      occupiedSlots([{ status: "CONFIRMED", reservedUntil: null }, { status: "PENDING", reservedUntil: null }, { status: "WAITLIST", reservedUntil: null }, { status: "PENDING", reservedUntil: before }], during),
+    ).toBe(2);
+  });
+  it("bestätigt nach der Zahlung, auch verspätet, solange Platz ist", () => {
+    expect(statusAfterPayment({ status: "PENDING", reservedUntil: later }, 4, 4, during)).toBe("CONFIRMED");
+    expect(statusAfterPayment({ status: "PENDING", reservedUntil: before }, 4, 3, during)).toBe("CONFIRMED");
+    expect(statusAfterPayment({ status: "PENDING", reservedUntil: before }, null, 99, during)).toBe("CONFIRMED");
+  });
+  it("setzt bei verspäteter Zahlung ohne freien Platz auf die Warteliste", () => {
+    expect(statusAfterPayment({ status: "PENDING", reservedUntil: before }, 4, 4, during)).toBe("WAITLIST");
+  });
+  it("ändert den Status ohne Reservierung nicht", () => {
+    expect(statusAfterPayment({ status: "CONFIRMED", reservedUntil: null }, 4, 9, during)).toBe("CONFIRMED");
   });
 });
 

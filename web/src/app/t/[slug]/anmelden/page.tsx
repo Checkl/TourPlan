@@ -6,7 +6,7 @@ import { Alert, Card } from "@/components/ui";
 import { t } from "@/i18n/de";
 import { ContactNote } from "@/components/public/ContactNote";
 import { RegisterForm } from "./RegisterForm";
-import { formatEuro, paymentActive } from "@/lib/payment";
+import { formatEuro, onlineActive, paymentActive } from "@/lib/payment";
 
 const p = t.publicPage;
 
@@ -55,7 +55,11 @@ export default async function RegisterPage({ params }: PageProps<"/t/[slug]/anme
         </div>
         <Card>
           {canRegister ? (
-            <RegisterForm slug={tr.slug} fields={fields} waitlistOnly={waitlistOnly} notes={tr.registrationNotes} />
+            <RegisterForm
+              slug={tr.slug} fields={fields} waitlistOnly={waitlistOnly}
+              notes={tr.registrationNotes}
+              onlineFee={onlineActive(tr) ? { amount: formatEuro(tr.entryFeeCents), now: !waitlistOnly && !tr.registrationNeedsApproval } : null}
+            />
           ) : (
             <Alert kind="info">
               {state === "NOT_YET_OPEN" ? p.state.NOT_YET_OPEN(formatDateTime(tr.registrationOpensAt)) : p.state[state]}
