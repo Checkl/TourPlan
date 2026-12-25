@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { getPublicTournament } from "@/lib/public";
+import { defaultRegistrationNotes } from "@/lib/appSettings";
+import { effectiveNotes } from "@/lib/domain/registrationNotes";
 import { freeSlots } from "@/lib/domain/registration";
 import { formatDateTime } from "@/lib/format";
 import { Alert, Card } from "@/components/ui";
@@ -14,6 +16,7 @@ export default async function RegisterPage({ params }: PageProps<"/t/[slug]/anme
   const { slug } = await params;
   const { tournament: tr, fields, state, occupied } = await getPublicTournament(slug);
   const canRegister = state === "OPEN" || state === "WAITLIST_ONLY";
+  const notes = effectiveNotes(tr.registrationNotesMode, await defaultRegistrationNotes(), tr.registrationNotes);
   const waitlistOnly = state === "WAITLIST_ONLY";
 
   const meta = [t.tournament.discipline[tr.discipline], tr.startsAt ? formatDateTime(tr.startsAt) : null, tr.location].filter(Boolean);
@@ -57,7 +60,7 @@ export default async function RegisterPage({ params }: PageProps<"/t/[slug]/anme
           {canRegister ? (
             <RegisterForm
               slug={tr.slug} fields={fields} waitlistOnly={waitlistOnly}
-              notes={tr.registrationNotes}
+              notes={notes}
               onlineFee={onlineActive(tr) ? { amount: formatEuro(tr.entryFeeCents), now: !waitlistOnly && !tr.registrationNeedsApproval } : null}
             />
           ) : (

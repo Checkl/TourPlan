@@ -1,5 +1,6 @@
 import { db } from "@/lib/db";
 import { requireTournamentAccess } from "@/lib/auth/access";
+import { defaultRegistrationNotes } from "@/lib/appSettings";
 import { parseFields } from "@/lib/domain/registration";
 import { dateToLocalInput } from "@/lib/timezone";
 import { RegistrationSettings } from "./RegistrationSettings";
@@ -15,12 +16,16 @@ export default async function RegistrationPage({
 }: PageProps<"/dashboard/t/[id]/registration">) {
   const { id } = await params;
   await requireTournamentAccess(id);
-  const tr = await db.tournament.findUniqueOrThrow({ where: { id } });
+  const [tr, defaultNotes] = await Promise.all([
+    db.tournament.findUniqueOrThrow({ where: { id } }),
+    defaultRegistrationNotes(),
+  ]);
   return (
     <div className="flex flex-col gap-6">
       <RegistrationSettings
         tournamentId={id}
         slug={tr.slug}
+        defaultNotes={defaultNotes}
         initial={{
           registrationEnabled: tr.registrationEnabled,
           registrationOpensAt: dateToLocalInput(tr.registrationOpensAt) || null,
@@ -31,6 +36,7 @@ export default async function RegistrationPage({
           registrationNeedsApproval: tr.registrationNeedsApproval,
           showTeamList: tr.showTeamList,
           registrationFields: parseFields(tr.registrationFields),
+          registrationNotesMode: tr.registrationNotesMode,
           registrationNotes: tr.registrationNotes,
         }}
       />

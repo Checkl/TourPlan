@@ -91,6 +91,8 @@ export async function importTournament(backup: z.infer<typeof backupSchema>, use
   const S = Prisma;
   const tournament = jsonNulls(pick(tr, S.TournamentScalarFieldEnum, ["createdAt", "updatedAt"]), ["finalOverride"]);
   tournament.slug = slug;
+  // ältere Sicherungen kennen den Standardtext noch nicht: eigener Text gilt weiter allein
+  if (!tr.registrationNotesMode && tr.registrationNotes) tournament.registrationNotesMode = "REPLACE";
   tournament.printLogo = bytes(tr.printLogo);
   tournament.certBackground = bytes(tr.certBackground);
   tournament.heroImage = bytes(tr.heroImage);

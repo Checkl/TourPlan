@@ -5,6 +5,7 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { requireTournamentAccess } from "@/lib/auth/access";
 import { registrationFieldsSchema } from "@/lib/domain/registration";
+import { NOTES_MAX, NOTES_MODES } from "@/lib/domain/registrationNotes";
 import { localDateTime } from "@/lib/domain/settings";
 import { localInputToDate } from "@/lib/timezone";
 import { t } from "@/i18n/de";
@@ -23,7 +24,8 @@ const settingsSchema = z
     registrationNeedsApproval: z.boolean(),
     showTeamList: z.boolean(),
     registrationFields: registrationFieldsSchema,
-    registrationNotes: z.string().max(4000).nullable(),
+    registrationNotesMode: z.enum(NOTES_MODES),
+    registrationNotes: z.string().max(NOTES_MAX).nullable(),
   })
   .refine((d) => !d.registrationOpensAt || !d.registrationClosesAt || d.registrationOpensAt < d.registrationClosesAt, {
     message: t.registration.errors.closeBeforeOpen,

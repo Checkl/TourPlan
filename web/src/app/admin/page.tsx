@@ -4,16 +4,19 @@ import { formatDate, formatDateTime } from "@/lib/format";
 import { Card, PageTitle } from "@/components/ui";
 import { t } from "@/i18n/de";
 import { mailConfigured } from "@/lib/mail";
+import { defaultRegistrationNotes } from "@/lib/appSettings";
+import { DefaultNotesForm } from "./DefaultNotesForm";
 import { InviteCreator, RevokeButton, UserActions } from "./AdminClient";
 
 export default async function AdminPage() {
   const me = await requireAdmin();
-  const [users, openInvites] = await Promise.all([
+  const [users, openInvites, defaultNotes] = await Promise.all([
     db.user.findMany({ orderBy: { createdAt: "asc" }, select: { id: true, name: true, email: true, isAdmin: true, createdAt: true } }),
     db.accessLink.findMany({
       where: { purpose: "INVITE", usedAt: null, expiresAt: { gt: new Date() } },
       orderBy: { createdAt: "desc" },
     }),
+    defaultRegistrationNotes(),
   ]);
 
   return (
@@ -41,6 +44,12 @@ export default async function AdminPage() {
             ))}
           </ul>
         )}
+      </Card>
+
+      <Card className="mb-6">
+        <h2 className="text-lg font-semibold">{t.admin.notesTitle}</h2>
+        <p className="mb-4 text-xs text-zinc-500">{t.admin.notesHint}</p>
+        <DefaultNotesForm initial={defaultNotes ?? ""} />
       </Card>
 
       <Card>

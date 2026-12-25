@@ -2,8 +2,9 @@
 
 import { useState, useTransition } from "react";
 import { Alert, Button, Card, Checkbox, Field, Input, Select, inputClass } from "@/components/ui";
-import { LinkedText } from "@/components/LinkedText";
+import { NotesPreview } from "@/components/NotesPreview";
 import { FIELD_TYPES, type RegistrationField } from "@/lib/domain/registration";
+import { NOTES_MAX, NOTES_MODES, effectiveNotes } from "@/lib/domain/registrationNotes";
 import { t } from "@/i18n/de";
 import { saveRegistrationSettingsAction, type RegistrationSettingsInput } from "./actions";
 
@@ -14,12 +15,24 @@ type Settings = Omit<RegistrationSettingsInput, "registrationFields"> & { regist
 
 const newId = () => Math.random().toString(36).slice(2, 10);
 
-export function RegistrationSettings({ tournamentId, slug, initial }: { tournamentId: string; slug: string; initial: Settings }) {
+export function RegistrationSettings({
+  tournamentId,
+  slug,
+  defaultNotes,
+  initial,
+}: {
+  tournamentId: string;
+  slug: string;
+  /** appweiter Standardtext aus der Verwaltung */
+  defaultNotes: string | null;
+  initial: Settings;
+}) {
   const [s, setS] = useState<Settings>(initial);
   const [msg, setMsg] = useState<{ kind: "error" | "success"; text: string } | null>(null);
   const [pending, start] = useTransition();
   const set = <K extends keyof Settings>(k: K, v: Settings[K]) => setS((prev) => ({ ...prev, [k]: v }));
 
+  const mode = s.registrationNotesMode;
   const fields = s.registrationFields;
   const setFields = (f: RegistrationField[]) => set("registrationFields", f);
   const updateField = (i: number, patch: Partial<RegistrationField>) =>
@@ -160,20 +173,36 @@ export function RegistrationSettings({ tournamentId, slug, initial }: { tourname
           <h2 className="font-semibold">{r.notesTitle}</h2>
           <p className="text-xs text-zinc-500">{r.notesHint}</p>
         </div>
-        <textarea
-          rows={6}
-          className={inputClass}
-          placeholder={r.notesPlaceholder}
-          maxLength={4000}
-          value={s.registrationNotes ?? ""}
-          onChange={(e) => set("registrationNotes", e.target.value || null)}
-        />
-        {s.registrationNotes?.trim() && (
-          <div className="rounded-md border border-dashed border-zinc-300 p-3 dark:border-zinc-700">
-            <p className="mb-1 text-xs text-zinc-500">{r.notesPreview}</p>
-            <LinkedText text={s.registrationNotes} className="text-sm text-zinc-700 dark:text-zinc-300" />
-          </div>
+        <div className="flex flex-col gap-2" role="radiogroup" aria-label={r.notesTitle}>
+          {NOTES_MODES.map((m) => (
+            <label key={m} className="flex items-start gap-2 text-sm">
+              <input
+                type="radio"
+                name="notesMode"
+                className="mt-0.5 size-4 accent-brand-600"
+                checked={mode === m}
+                onChange={() => set("registrationNotesMode", m)}
+              />
+              <span>
+                {r.notesModes[m].label}
+                <span className="block text-xs text-zinc-500">{r.notesModes[m].hint}</span>
+              </span>
+            </label>
+          ))}
+        </div>
+        {mode !== "REPLACE" && !defaultNotes && <Alert kind="info">{r.notesNoDefault}</Alert>}
+        {mode !== "DEFAULT" && (
+          <textarea
+            rows={6}
+            className={inputClass}
+            aria-label={r.notesOwn}
+            placeholder={mode === "EXTEND" ? r.notesOwn : r.notesPlaceholder}
+            maxLength={NOTES_MAX}
+            value={s.registrationNotes ?? ""}
+            onChange={(e) => set("registrationNotes", e.target.value || null)}
+          />
         )}
+        <NotesPreview text={effectiveNotes(mode, defaultNotes, s.registrationNotes)} />
       </Card>
 
       {msg && <Alert kind={msg.kind}>{msg.text}</Alert>}

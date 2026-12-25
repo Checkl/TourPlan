@@ -79,6 +79,8 @@ export const de = {
   admin: {
     title: "Verwaltung",
     users: "Konten",
+    notesTitle: "Standardtext im Anmeldeformular",
+    notesHint: "Erscheint bei allen Turnieren direkt über dem Anmelde-Button, z. B. Teilnahmebedingungen oder Datenschutz. Jedes Turnier kann ihn unter „Anmeldung“ ergänzen oder ersetzen. Änderungen gelten sofort, auch für bereits angelegte Turniere. Links: [Datenschutz](https://example.de/datenschutz) oder einfach die Adresse einfügen. Eine Leerzeile beginnt einen neuen Absatz.",
     admin: "Admin",
     createdAt: "Angelegt",
     invites: "Einladungen",
@@ -346,6 +348,13 @@ export const de = {
     notesHint: "Erscheint im Formular direkt über dem Anmelde-Button, z. B. Teilnahmebedingungen oder Datenschutz. Links: [Datenschutz](https://example.de/datenschutz) oder einfach die Adresse einfügen. Eine Leerzeile beginnt einen neuen Absatz.",
     notesPlaceholder: "Mit der Anmeldung akzeptiert ihr die [Teilnahmebedingungen](https://…).\n\nInfos zum Datenschutz: https://…",
     notesPreview: "Vorschau",
+    notesModes: {
+      DEFAULT: { label: "Standardtext", hint: "Der Text aus der Verwaltung, wie bei allen Turnieren." },
+      EXTEND: { label: "Standardtext ergänzen", hint: "Der eigene Text steht unter dem Standardtext." },
+      REPLACE: { label: "Eigener Text", hint: "Ersetzt den Standardtext. Leer = kein Hinweis im Formular." },
+    },
+    notesOwn: "Eigener Text für dieses Turnier",
+    notesNoDefault: "Es ist noch kein Standardtext hinterlegt. Admins legen ihn unter „Verwaltung“ fest.",
     fieldLabel: "Bezeichnung",
     fieldType: "Art",
     fieldTypes: { TEXT: "Text (einzeilig)", TEXTAREA: "Text (mehrzeilig)", SELECT: "Auswahl", CHECKBOX: "Ja/Nein-Kästchen" },

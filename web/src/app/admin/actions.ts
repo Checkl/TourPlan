@@ -8,6 +8,7 @@ import { z } from "zod";
 import { mailConfigured, mailLayout, sendMail } from "@/lib/mail";
 import { appOrigin } from "@/lib/print";
 import { formatDateTime } from "@/lib/format";
+import { NOTES_MAX } from "@/lib/domain/registrationNotes";
 import { t } from "@/i18n/de";
 
 const A = t.admin;
@@ -85,6 +86,17 @@ export async function revokeLinkAction(linkId: string) {
   await requireAdmin();
   await db.accessLink.deleteMany({ where: { id: linkId, usedAt: null } });
   revalidatePath("/admin");
+}
+
+/** Appweiten Standardtext für die Hinweise im Anmeldeformular speichern (leer = kein Standard) */
+export async function saveDefaultNotesAction(text: string): Promise<{ error?: string; ok?: boolean }> {
+  await requireAdmin();
+  const parsed = z.string().max(NOTES_MAX).safeParse(text);
+  if (!parsed.success) return { error: t.wizard.errors.generic };
+  const registrationNotes = parsed.data.trim() || null;
+  await db.appSettings.upsert({ where: { id: 1 }, create: { id: 1, registrationNotes }, update: { registrationNotes } });
+  revalidatePath("/", "layout");
+  return { ok: true };
 }
 
 export async function setAdminAction(userId: string, isAdmin: boolean) {

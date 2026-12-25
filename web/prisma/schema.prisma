@@ -58,6 +58,13 @@ model Session {
   @@index([userId])
 }
 
+// Appweite Einstellungen (genau eine Zeile mit id 1, gepflegt in der Verwaltung)
+model AppSettings {
+  id                Int      @id @default(1)
+  registrationNotes String? // Standardtext für die Hinweise im Anmeldeformular
+  updatedAt         DateTime @updatedAt
+}
+
 // ---------- Turnier ----------
 
 enum Discipline {
@@ -82,6 +89,13 @@ enum ResultEntryMode {
   ADMIN_ONLY // nur Turnierleitung
   CODES // Leitung + Schiris/Teams per Zugangscode
   LIVE // Punkt-für-Punkt-Erfassung am Feld
+}
+
+// Hinweise im Anmeldeformular, siehe src/lib/domain/registrationNotes.ts
+enum RegistrationNotesMode {
+  DEFAULT // nur der appweite Standardtext
+  EXTEND // Standardtext, darunter der eigene Text
+  REPLACE // nur der eigene Text (leer = kein Hinweis)
 }
 
 model Tournament {
@@ -129,22 +143,23 @@ model Tournament {
   certBackgroundType String?
 
   // Öffentliche Anmeldung
-  registrationEnabled       Boolean     @default(false)
+  registrationEnabled       Boolean               @default(false)
   registrationOpensAt       DateTime?
   registrationClosesAt      DateTime?
   maxTeams                  Int?
-  waitlistEnabled           Boolean     @default(true)
-  registrationNeedsApproval Boolean     @default(false) // Anmeldungen erst nach Bestätigung durch die Leitung fest
-  showTeamList              Boolean     @default(true) // Meldeliste öffentlich anzeigen
+  waitlistEnabled           Boolean               @default(true)
+  registrationNeedsApproval Boolean               @default(false) // Anmeldungen erst nach Bestätigung durch die Leitung fest
+  showTeamList              Boolean               @default(true) // Meldeliste öffentlich anzeigen
   // Zusätzliche Formularfelder, siehe src/lib/domain/registration.ts
-  registrationFields        Json        @default("[]")
+  registrationFields        Json                  @default("[]")
   // Hinweise vor dem Absenden (z. B. Datenschutz); Links als [Text](https://…) oder nackte URL
   registrationNotes         String?
-  teamMailsEnabled          Boolean     @default(true) // Mails an Teams bei Anmeldung und Statusänderung
-  teamMailTexts             Json        @default("{}") // eigene Betreffs/Texte je Mailart (leer = Standard)
+  registrationNotesMode     RegistrationNotesMode @default(DEFAULT) // Standardtext aus AppSettings übernehmen, ergänzen oder ersetzen
+  teamMailsEnabled          Boolean               @default(true) // Mails an Teams bei Anmeldung und Statusänderung
+  teamMailTexts             Json                  @default("{}") // eigene Betreffs/Texte je Mailart (leer = Standard)
   entryFeeCents             Int? // Startgeld je Team in Cent (leer = kein Startgeld)
-  paymentMode               PaymentMode @default(TRANSFER) // Überweisung oder Online-Zahlung
-  paymentDeadlineDays       Int         @default(3) // Online: Zahlungsfrist, wenn die Leitung ein Team bestätigt oder nachrücken lässt
+  paymentMode               PaymentMode           @default(TRANSFER) // Überweisung oder Online-Zahlung
+  paymentDeadlineDays       Int                   @default(3) // Online: Zahlungsfrist, wenn die Leitung ein Team bestätigt oder nachrücken lässt
   paymentHolder             String? // Kontoinhaber für die Überweisung
   paymentIban               String?
   paymentBic                String?
@@ -161,7 +176,7 @@ model Tournament {
   heroImage                 Bytes?
   heroImageType             String?
   // Ergebnis der Auslosung: Team-IDs in Setzreihenfolge (Platz 1 = Index 0)
-  drawOrder                 Json        @default("[]")
+  drawOrder                 Json                  @default("[]")
 
   courts Court[]
   teams  Team[]
