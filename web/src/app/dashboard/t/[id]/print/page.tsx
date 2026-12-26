@@ -17,7 +17,8 @@ export default async function PrintPage({ params }: PageProps<"/dashboard/t/[id]
       certBackgroundType: true,
       courts: { orderBy: { order: "asc" }, select: { id: true, name: true } },
       stages: { orderBy: { order: "asc" }, select: { id: true, name: true } },
-      teams: { where: { status: "CONFIRMED" }, select: { id: true } },
+      teamSheetNote: true,
+      teams: { where: { status: "CONFIRMED" }, orderBy: { name: "asc" }, select: { id: true, name: true } },
     },
   });
   return (
@@ -25,7 +26,8 @@ export default async function PrintPage({ params }: PageProps<"/dashboard/t/[id]
       tournamentId={id}
       courts={tr.courts}
       stages={tr.stages}
-      teamCount={tr.teams.length}
+      teams={tr.teams}
+      teamNote={tr.teamSheetNote ?? ""}
       pins={tr.confirmWithPin && tr.resultEntryMode === "CODES"}
       settings={{
         organizer: tr.printOrganizer ?? "",

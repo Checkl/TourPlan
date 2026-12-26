@@ -33,7 +33,7 @@ Turnierverwaltung für Hallen- und Beachvolleyball als WebApp. Mit TourPlan legs
 - Beamer-/TV-Modus mit wechselnden Ansichten
 
 **Druck**
-- Spielplan, Feldpläne mit QR-Codes, Spielberichtsbögen, Endstand, Urkunden
+- Infoblatt je Team (zwei pro A4-Seite) mit Spielen, Schiri-Einsätzen, QR-Codes und PIN; Spielplan, Feldpläne mit QR-Codes, Spielberichtsbögen, Endstand, Urkunden
 
 **Konten**
 - Mehrere Organisatoren mit eigenem Login

@@ -28,3 +28,10 @@ export async function savePrintTextsAction(
   revalidatePath(`/dashboard/t/${tournamentId}/print`);
   return { ok: true };
 }
+
+/** Hinweise fürs Team-Infoblatt merken (wird beim Öffnen der Druckansicht gespeichert) */
+export async function saveTeamSheetNoteAction(tournamentId: string, note: string): Promise<void> {
+  await requireTournamentAccess(tournamentId);
+  const text = String(note).replace(/\r\n/g, "\n").trim().slice(0, 600);
+  await db.tournament.update({ where: { id: tournamentId }, data: { teamSheetNote: text || null } });
+}

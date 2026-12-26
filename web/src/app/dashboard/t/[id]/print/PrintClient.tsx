@@ -10,11 +10,12 @@ import {
   Input,
   Select,
   buttonClass,
+  inputClass,
 } from "@/components/ui";
 import { Segmented } from "@/components/FormatFields";
 import { t } from "@/i18n/de";
 import { ImageUpload } from "@/components/ImageUpload";
-import { savePrintTextsAction } from "./actions";
+import { savePrintTextsAction, saveTeamSheetNoteAction } from "./actions";
 
 const P = t.print;
 
@@ -32,18 +33,21 @@ export function PrintClient({
   tournamentId,
   courts,
   stages,
-  teamCount,
+  teams,
+  teamNote,
   pins,
   settings,
 }: {
   tournamentId: string;
   courts: Option[];
   stages: Option[];
-  teamCount: number;
+  teams: Option[];
+  teamNote: string;
   pins: boolean;
   settings: PrintSettings;
 }) {
   const base = `/print/t/${tournamentId}`;
+  const teamCount = teams.length;
   return (
     <div className="flex flex-col gap-8">
       <p className="text-sm text-zinc-600 dark:text-zinc-400">{P.intro}</p>
@@ -85,6 +89,33 @@ export function PrintClient({
               label={P.participants.withWaitlist}
             />
           </div>
+        </PrintCard>
+        <PrintCard
+          title={P.teamSheets.title}
+          hint={P.teamSheets.hint}
+          action={`${base}/teams`}
+          onSubmit={(data) => void saveTeamSheetNoteAction(tournamentId, String(data.get("hinweis") ?? ""))}
+        >
+          <Field label={P.teamSheets.team}>
+            <Select name="team" defaultValue="">
+              <option value="">{P.all}</option>
+              {teams.map((x) => (
+                <option key={x.id} value={x.id}>
+                  {x.name}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          <Field label={P.teamSheets.noteLabel} hint={P.teamSheets.noteHint}>
+            <textarea
+              name="hinweis"
+              className={inputClass}
+              rows={3}
+              maxLength={600}
+              placeholder={P.teamSheets.notePlaceholder}
+              defaultValue={teamNote}
+            />
+          </Field>
         </PrintCard>
         {pins && (
           <PrintCard
@@ -217,11 +248,13 @@ function PrintCard({
   title,
   hint,
   action,
+  onSubmit,
   children,
 }: {
   title: string;
   hint: string;
   action: string;
+  onSubmit?: (data: FormData) => void;
   children?: ReactNode;
 }) {
   return (
@@ -230,6 +263,7 @@ function PrintCard({
         method="get"
         action={action}
         target="_blank"
+        onSubmit={onSubmit && ((e) => onSubmit(new FormData(e.currentTarget)))}
         className="flex h-full flex-col gap-3"
       >
         <h3 className="font-semibold">{title}</h3>

@@ -52,6 +52,12 @@ export function dayLabel(day: string | null): string {
   return new Intl.DateTimeFormat("de-DE", { weekday: "long", day: "2-digit", month: "2-digit", year: "numeric", timeZone: "UTC" }).format(new Date(`${day}T12:00:00Z`));
 }
 
+/** "2027-06-12" → "Sa 12.06." */
+export function shortDay(day: string | null): string {
+  if (!day) return "";
+  return new Intl.DateTimeFormat("de-DE", { weekday: "short", day: "2-digit", month: "2-digit", timeZone: "UTC" }).format(new Date(`${day}T12:00:00Z`)).replace(",", "");
+}
+
 /** Zeilen nach Tag gruppieren (Reihenfolge bleibt) */
 export function groupByDay<T extends { day: string | null }>(rows: T[]): { day: string | null; rows: T[] }[] {
   const out: { day: string | null; rows: T[] }[] = [];

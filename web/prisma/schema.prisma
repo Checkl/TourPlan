@@ -150,6 +150,7 @@ model Tournament {
   printLogoType      String?
   printOrganizer     String? // z. B. „Veranstalter: TV Musterstadt“
   printSigner        String? // Name unter der Unterschriftslinie
+  teamSheetNote      String? // Hinweise für alle Teams auf dem gedruckten Infoblatt
   // Urkunde: Ausrichtung und optional eigenes Hintergrundbild (Text steht an fester Stelle darüber)
   certOrientation    CertOrientation @default(LANDSCAPE)
   certBackground     Bytes?

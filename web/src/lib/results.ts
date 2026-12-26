@@ -314,6 +314,14 @@ export async function ensurePins(tournamentId: string, { all = false, tx = db }:
   }
 }
 
+/** Codes und PINs ergänzen, z. B. für Teams, die erst später bestätigt wurden */
+export async function ensureEntryAccess(tournamentId: string) {
+  const { resultEntryMode } = await db.tournament.findUniqueOrThrow({ where: { id: tournamentId }, select: { resultEntryMode: true } });
+  if (resultEntryMode !== "CODES") return;
+  await ensureCodes(db, tournamentId, false);
+  await ensurePins(tournamentId);
+}
+
 /** PINs der bestätigten Teams, nur für die Turnierleitung */
 export async function loadPins(tournamentId: string) {
   const teams = await db.team.findMany({ where: { tournamentId, status: "CONFIRMED" }, orderBy: { name: "asc" }, select: { id: true, name: true, resultPin: true } });
