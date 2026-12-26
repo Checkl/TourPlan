@@ -7,7 +7,7 @@ import { ForgotForm } from "../AuthForms";
 
 export default async function ForgotPage() {
   if (await getCurrentUser()) redirect("/dashboard");
-  if (!mailConfigured()) redirect("/login");
+  if (!(await mailConfigured())) redirect("/login");
   return (
     <AuthCard title={t.auth.forgotTitle} intro={t.auth.forgotIntro}>
       <ForgotForm />

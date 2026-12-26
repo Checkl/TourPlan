@@ -1,25 +1,65 @@
 import "server-only";
 import nodemailer, { type Transporter } from "nodemailer";
+import type SMTPTransport from "nodemailer/lib/smtp-transport";
+import { db } from "@/lib/db";
+import { unseal } from "@/lib/secretBox";
 
-// Mailversand über SMTP (z. B. Brevo). Zugangsdaten nur aus der Umgebung (.env), nie im Code.
-// Ohne SMTP_HOST ist der Versand aus – die App zeigt dann Links zum Weitergeben an.
+// Mailversand über SMTP (z. B. Brevo). Zugangsdaten aus der Verwaltung (AppSettings) oder, wenn dort nichts
+// steht, aus der Umgebung (.env). Ohne beides ist der Versand aus – die App zeigt dann Links zum Weitergeben an.
 
-export function mailConfigured(): boolean {
-  return !!(process.env.SMTP_HOST && process.env.MAIL_FROM);
+type MailConfig = { from: string | { name: string; address: string }; smtp: SMTPTransport.Options };
+
+/** Gültige Angaben und ihre Herkunft; „broken“ = gespeichertes Passwort lässt sich nicht mehr entschlüsseln */
+export async function loadMailConfig(): Promise<{ source: "app" | "env"; config: MailConfig } | { source: "off" | "broken"; config: null }> {
+  const s = await db.appSettings.findUnique({ where: { id: 1 } });
+  const timeouts = { connectionTimeout: 10_000, greetingTimeout: 10_000, socketTimeout: 30_000 };
+  if (s?.smtpHost && s.mailFromAddress) {
+    const port = s.smtpPort ?? 587;
+    const pass = s.smtpPassEnc ? unseal(s.smtpPassEnc) : "";
+    if (pass === null) return { source: "broken", config: null };
+    return {
+      source: "app",
+      config: {
+        from: s.mailFromName ? { name: s.mailFromName, address: s.mailFromAddress } : s.mailFromAddress,
+        smtp: {
+          host: s.smtpHost,
+          port,
+          secure: port === 465, // 465 = TLS von Anfang an, 587 = STARTTLS
+          requireTLS: !!s.smtpUser, // Zugangsdaten nie unverschlüsselt senden
+          auth: s.smtpUser ? { user: s.smtpUser, pass } : undefined,
+          ...timeouts,
+        },
+      },
+    };
+  }
+  const env = process.env;
+  if (!env.SMTP_HOST || !env.MAIL_FROM) return { source: "off", config: null };
+  const port = Number(env.SMTP_PORT || 587);
+  return {
+    source: "env",
+    config: {
+      from: env.MAIL_FROM,
+      smtp: {
+        host: env.SMTP_HOST,
+        port,
+        secure: port === 465,
+        auth: env.SMTP_USER ? { user: env.SMTP_USER, pass: env.SMTP_PASS } : undefined,
+        ...timeouts,
+      },
+    },
+  };
 }
 
-let transport: Transporter | null = null;
-function getTransport(): Transporter {
-  if (!transport) {
-    const port = Number(process.env.SMTP_PORT || 587);
-    transport = nodemailer.createTransport({
-      host: process.env.SMTP_HOST,
-      port,
-      secure: port === 465, // 465 = TLS von Anfang an, 587 = STARTTLS
-      auth: process.env.SMTP_USER ? { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS } : undefined,
-    });
-  }
-  return transport;
+export async function mailConfigured(): Promise<boolean> {
+  return (await loadMailConfig()).config !== null;
+}
+
+// Verbindung wiederverwenden, bis sich die Angaben ändern
+let cached: { key: string; transport: Transporter } | null = null;
+function getTransport(smtp: SMTPTransport.Options): Transporter {
+  const key = JSON.stringify(smtp);
+  if (cached?.key !== key) cached = { key, transport: nodemailer.createTransport(smtp) };
+  return cached.transport;
 }
 
 export type Mail = {
@@ -34,8 +74,9 @@ export type Mail = {
 
 /** Mail verschicken; wirft bei Fehlern (Aufrufer zeigt dann eine Meldung) */
 export async function sendMail(mail: Mail): Promise<void> {
-  if (!mailConfigured()) throw new Error("Mailversand ist nicht eingerichtet");
-  await getTransport().sendMail({ from: process.env.MAIL_FROM, ...mail });
+  const { config } = await loadMailConfig();
+  if (!config) throw new Error("Mailversand ist nicht eingerichtet");
+  await getTransport(config.smtp).sendMail({ from: config.from, ...mail });
 }
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);

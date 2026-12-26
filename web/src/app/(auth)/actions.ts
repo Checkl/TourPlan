@@ -153,7 +153,7 @@ const HOUR = 60 * 60 * 1000;
 export async function forgotPasswordAction(_: ForgotState, formData: FormData): Promise<ForgotState> {
   const email = emailSchema.safeParse(String(formData.get("email") ?? ""));
   if (!email.success) return { error: t.auth.invalidEmail };
-  if (!mailConfigured()) return { error: t.auth.forgotNoMail };
+  if (!(await mailConfigured())) return { error: t.auth.forgotNoMail };
 
   const ip = clientIp(await headers());
   // höchstens 5 Anfragen je IP und 10 je Adresse in 15 Minuten

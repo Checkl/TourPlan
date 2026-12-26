@@ -67,7 +67,7 @@ function paidOnlineParts(p?: { amountCents: number; provider: keyof typeof t.onl
 
 /** Mail an die Ansprechperson des Teams: Anmeldung eingegangen, bestätigt oder auf die Warteliste gesetzt */
 export async function sendTeamMail(teamId: string, kind: Kind, origin: string): Promise<void> {
-  if (!mailConfigured()) return;
+  if (!(await mailConfigured())) return;
   try {
     const team = await load(teamId);
     if (!team?.contactEmail || !team.tournament.teamMailsEnabled) return;
@@ -120,7 +120,7 @@ export async function sendTeamMail(teamId: string, kind: Kind, origin: string): 
 
 /** Mail an die Turnierleitung: neue Anmeldung über das Formular */
 export async function sendOrganizerNotice(teamId: string, origin: string): Promise<void> {
-  if (!mailConfigured()) return;
+  if (!(await mailConfigured())) return;
   try {
     const team = await load(teamId);
     if (!team) return;

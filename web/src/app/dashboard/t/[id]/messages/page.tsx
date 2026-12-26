@@ -51,7 +51,7 @@ export default async function MessagesPage({ params }: PageProps<"/dashboard/t/[
         datum={tr.startsAt ? formatDateTime(tr.startsAt) : ""}
         ort={tr.location ?? ""}
         counts={counts}
-        mailConfigured={mailConfigured()}
+        mailConfigured={await mailConfigured()}
         payment={paymentActive(tr)}
         online={tr.paymentMode === "ONLINE"}
       />

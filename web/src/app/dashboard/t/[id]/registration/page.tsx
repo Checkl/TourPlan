@@ -56,7 +56,7 @@ export default async function RegistrationPage({
       <TeamMailSettings
         tournamentId={id}
         tournamentName={tr.name}
-        mailConfigured={mailConfigured()}
+        mailConfigured={await mailConfigured()}
         initial={{
           enabled: tr.teamMailsEnabled,
           texts: parseMailTexts(tr.teamMailTexts),

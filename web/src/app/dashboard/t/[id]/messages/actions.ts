@@ -56,7 +56,7 @@ function parse(input: MessageInput) {
 /** Testmail an das eigene Konto, mit Beispieldaten des ersten passenden Teams */
 export async function sendTestMessageAction(tournamentId: string, input: MessageInput): Promise<Result> {
   const { user, tr, replyTo } = await context(tournamentId);
-  if (!mailConfigured()) return { error: T.mailOff };
+  if (!(await mailConfigured())) return { error: T.mailOff };
   const p = parse(input);
   if (!p.data) return { error: p.error };
   const sample = await db.team.findFirst({
@@ -87,7 +87,7 @@ export async function sendTestMessageAction(tournamentId: string, input: Message
 /** Nachricht an alle ausgewählten Teams mit E-Mail-Adresse schicken */
 export async function sendMessageAction(tournamentId: string, input: MessageInput): Promise<Result> {
   const { user, replyTo } = await context(tournamentId);
-  if (!mailConfigured()) return { error: T.mailOff };
+  if (!(await mailConfigured())) return { error: T.mailOff };
   const p = parse(input);
   if (!p.data) return { error: p.error };
 

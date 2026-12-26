@@ -62,6 +62,13 @@ model Session {
 model AppSettings {
   id                Int      @id @default(1)
   registrationNotes String? // Standardtext für die Hinweise im Anmeldeformular
+  // Mailversand; ohne smtpHost gelten die Angaben aus der .env (siehe src/lib/mail.ts)
+  smtpHost          String?
+  smtpPort          Int?
+  smtpUser          String?
+  smtpPassEnc       String? // verschlüsselt, siehe src/lib/secretBox.ts
+  mailFromName      String?
+  mailFromAddress   String?
   updatedAt         DateTime @updatedAt
 }
 

@@ -44,7 +44,7 @@ export async function createInviteAction(note: string, emailInput: string): Prom
   });
   revalidatePath("/admin");
   if (!email?.success) return { token, email: null, mail: "none" };
-  if (!mailConfigured()) return { token, email: email.data, mail: "off" };
+  if (!(await mailConfigured())) return { token, email: email.data, mail: "off" };
 
   const url = `${await appOrigin()}/link/${token}`;
   const M = A.inviteMail;

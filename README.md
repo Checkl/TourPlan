@@ -119,7 +119,7 @@ Die App lauscht auf `APP_PORT` (Standard 3000). Davor gehört ein Reverse Proxy 
 | `APP_PORT` | Port der App auf dem Server (Standard 3000) |
 | `PUBLIC_URL` | Öffentliche Adresse, z. B. `https://turniere.example.de`, für QR-Codes, Links in Ausdrucken und in E-Mails. Ohne Angabe wird sie aus der Anfrage abgeleitet. |
 | `INSECURE_COOKIES` | `1` erlaubt den Login ohne HTTPS. Nur zum Testen im lokalen Netz verwenden. |
-| `SMTP_HOST`, `SMTP_PORT` | SMTP-Server für den Mailversand, z. B. `smtp-relay.brevo.com` und `587`. Ohne `SMTP_HOST` verschickt TourPlan keine Mails und zeigt Links zum Weitergeben an. |
+| `SMTP_HOST`, `SMTP_PORT` | SMTP-Server für den Mailversand, z. B. `smtp-relay.brevo.com` und `587`. Alternativ richtet ein Admin den Mailversand in der App unter „Verwaltung“ ein; diese Angaben haben Vorrang. Ohne beides verschickt TourPlan keine Mails und zeigt Links zum Weitergeben an. |
 | `SMTP_USER`, `SMTP_PASS` | SMTP-Zugangsdaten (bei Brevo: Login und SMTP-Schlüssel unter „SMTP & API“). |
 | `MAIL_FROM` | Absender, z. B. `TourPlan <turniere@example.de>`. Die Domain muss beim Mailanbieter bestätigt sein (SPF/DKIM). |
 | `SUMUP_API_KEY`, `SUMUP_MERCHANT_CODE` | API-Schlüssel und Händlercode des SumUp-Kontos für die Online-Zahlung. Braucht `PUBLIC_URL` mit HTTPS. |
@@ -204,7 +204,7 @@ web/
   prisma/                 Datenbankschema und Migrationen
   src/app/                Seiten und Server Actions
     (auth)/               Login, Ersteinrichtung, Einladungslinks
-    admin/                Konten und appweiter Standardtext fürs Anmeldeformular
+    admin/                Konten, Mailversand und appweiter Standardtext fürs Anmeldeformular
     dashboard/            Turnierverwaltung für Organisatoren
     t/[slug]/             öffentliche Turnierseiten und Beamer
     e/[code]/             Ergebniseingabe und Live-Zählen per Code

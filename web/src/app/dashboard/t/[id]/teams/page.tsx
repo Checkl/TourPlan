@@ -77,7 +77,7 @@ export default async function TeamsPage({ params }: PageProps<"/dashboard/t/[id]
       maxTeams={tr.maxTeams}
       free={freeSlots(tr.maxTeams, occupied)}
       occupied={occupied}
-      mailEnabled={mailConfigured() && tr.teamMailsEnabled}
+      mailEnabled={(await mailConfigured()) && tr.teamMailsEnabled}
       payment={paymentActive(tr)}
       online={online && availableProviders().length > 0}
       review={review}

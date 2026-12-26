@@ -13,7 +13,7 @@ export default async function LoginPage() {
   return (
     <AuthCard title={t.auth.loginTitle}>
       <LoginForm />
-      {mailConfigured() ? (
+      {(await mailConfigured()) ? (
         <Link href="/passwort-vergessen" className="mt-4 inline-block text-sm text-zinc-500 hover:underline">
           {t.auth.forgotLink}
         </Link>
