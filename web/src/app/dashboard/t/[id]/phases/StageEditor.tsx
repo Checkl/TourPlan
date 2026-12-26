@@ -2,10 +2,11 @@
 
 import { useId, useMemo, useState, useTransition } from "react";
 import { Alert, Button, Card, Checkbox, Field, Input, Select } from "@/components/ui";
-import { availableSources, sourceKey, stageTeamCount } from "@/lib/domain/stages/analyze";
+import { availableSources, sourceKey, stageTeamCount, tableGroups } from "@/lib/domain/stages/analyze";
 import {
   crossEntrants,
   crossPairs,
+  fillByRank,
   fillGroupsFromSeeds,
   fillLayered,
   fillSnakeByStageRank,
@@ -14,7 +15,9 @@ import {
 import { groupName } from "@/lib/domain/stages/templates";
 import type { KoPlacement, RoundRobinDef, Source, StageDef, StagePlan, StageRef } from "@/lib/domain/stages/types";
 import { t } from "@/i18n/de";
+import { suggestedRounds } from "@/lib/domain/swiss/pairing";
 import { saveStageAction } from "./actions";
+import { RoundsField } from "./RoundsField";
 
 const P = t.phases;
 const E = P.editor;
@@ -22,6 +25,7 @@ const E = P.editor;
 function defaultDef(type: StageDef["type"], teamCount: number): StageDef {
   if (type === "ROUND_ROBIN") return { type, legs: 1, groups: fillGroupsFromSeeds(teamCount, [groupName(0)]) };
   if (type === "KNOCKOUT") return { type, pairing: "SEEDED", placement: "ALL", entrants: seedList(teamCount) };
+  if (type === "SWISS") return { type, rounds: suggestedRounds(teamCount), entrants: seedList(teamCount), firstPlace: 1 };
   return { type, pairs: [{ a: { type: "SEED", rank: 1 }, b: { type: "SEED", rank: 2 } }] };
 }
 
@@ -49,6 +53,18 @@ export function StageEditor({
   const order = stage?.order ?? Infinity;
   const earlier = stages.filter((s) => s.order < order);
   const earlierGroups = earlier.filter((s) => s.def.type === "ROUND_ROBIN") as (StageRef & { def: RoundRobinDef })[];
+  // Tabellen mit allen Teams (Schweizer System, eine Gruppe): die besten n lassen sich direkt übernehmen
+  const fillRanks = (apply: (entrants: Source[]) => void) =>
+    earlier.flatMap((s) => {
+      const groups = tableGroups(s.def);
+      if (groups.length !== 1) return [];
+      const all = groups[0].entrants.length;
+      return [...[4, 8, 16].filter((n) => n < all), all].map((n) => (
+        <Button key={`${s.id}-top-${n}`} type="button" variant="secondary" onClick={() => apply(fillByRank(s.id, n))}>
+          {E.fillRank(s.name, n, n === all)}
+        </Button>
+      ));
+    });
   const options = useMemo(() => availableSources(stages, order, teamCount, plans), [stages, order, teamCount, plans]);
   const byKey = useMemo(() => {
     const m = new Map<string, Source>();
@@ -91,7 +107,7 @@ export function StageEditor({
         </Field>
         <Field label={E.type} htmlFor={`${uid}-type`}>
           <Select id={`${uid}-type`} value={def.type} onChange={(e) => setDef(defaultDef(e.target.value as StageDef["type"], teamCount))}>
-            {(["ROUND_ROBIN", "KNOCKOUT", "PAIRINGS"] as const).map((x) => (
+            {(["ROUND_ROBIN", "SWISS", "KNOCKOUT", "PAIRINGS"] as const).map((x) => (
               <option key={x} value={x}>
                 {P.type[x]}
               </option>
@@ -145,6 +161,7 @@ export function StageEditor({
             <Button type="button" variant="secondary" onClick={() => setDef({ ...def, pairing: "SEEDED", entrants: seedList(teamCount) })}>
               {E.fillSeedsKo}
             </Button>
+            {fillRanks((entrants) => setDef({ ...def, pairing: "SEEDED", entrants }))}
             {earlierGroups.flatMap((s) =>
               crossRanks(s.def).map((r) => (
                 <Button
@@ -161,6 +178,39 @@ export function StageEditor({
           <EntrantList
             label={E.entrants}
             hint={def.pairing === "SEEDED" ? E.entrantsHintSeeded : E.entrantsHintListed}
+            entrants={def.entrants}
+            onChange={(entrants) => setDef({ ...def, entrants })}
+            sourceSelect={sourceSelect}
+            nextUnused={nextUnused}
+            numbered
+          />
+        </>
+      )}
+
+      {def.type === "SWISS" && (
+        <>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <RoundsField value={def.rounds} onChange={(rounds) => setDef({ ...def, rounds })} teams={def.entrants.length} />
+            <Field label={E.groupFirstPlace} htmlFor={`${uid}-first`}>
+              <Input
+                id={`${uid}-first`}
+                type="number"
+                min={1}
+                className="w-24"
+                value={def.firstPlace ?? ""}
+                onChange={(e) => setDef({ ...def, firstPlace: e.target.value ? Math.max(1, Number(e.target.value) || 1) : undefined })}
+              />
+            </Field>
+          </div>
+          <QuickFill>
+            <Button type="button" variant="secondary" onClick={() => setDef({ ...def, entrants: seedList(teamCount) })}>
+              {E.fillSeedsKo}
+            </Button>
+            {fillRanks((entrants) => setDef({ ...def, entrants }))}
+          </QuickFill>
+          <EntrantList
+            label={E.entrants}
+            hint={E.entrantsHintSwiss}
             entrants={def.entrants}
             onChange={(entrants) => setDef({ ...def, entrants })}
             sourceSelect={sourceSelect}

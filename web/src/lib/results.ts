@@ -10,10 +10,11 @@ import { matchTitle } from "@/lib/domain/stages/names";
 import { defaultMatchFormat, defaultScoring, matchFormatSchema, scoringSchema, type MatchFormat } from "@/lib/domain/settings";
 import { evaluateResult, formatResult, maxSetCount, type SetInput } from "@/lib/domain/results/score";
 import { applyLiveOp, newLiveState, parseLive, type LiveOp, type LiveSet, type LiveState } from "@/lib/domain/results/live";
+import { computeRound, isSwiss, nextPairings, outdatedRound, parseSwissPairings } from "@/lib/domain/results/swiss";
 import { newPin, pinOutdated, wrongPins } from "@/lib/domain/results/pin";
 import { isLimited, recordHit, clearHits } from "@/lib/rateLimit";
 import { publishLive } from "@/lib/live";
-import { describeSource, entrantsOf } from "@/lib/domain/stages/analyze";
+import { describeSource, entrantsOf, hasTable, tableGroups } from "@/lib/domain/stages/analyze";
 import { finalRanking } from "@/lib/domain/results/final";
 import type { StandingRow, Table } from "@/lib/domain/results/standings";
 import { dateToLocalInput } from "@/lib/timezone";
@@ -55,7 +56,7 @@ export async function loadResultsContext(tournamentId: string, tx: Tx = db) {
     }),
     tx.stage.findMany({
       where: { tournamentId },
-      select: { id: true, matchFormat: true, tieOrder: true, groups: { select: { order: true, tieOrder: true } } },
+      select: { id: true, matchFormat: true, tieOrder: true, swissPairings: true, groups: { select: { order: true, tieOrder: true } } },
     }),
     tx.match.findMany({
       where: { stage: { tournamentId } },
@@ -85,7 +86,8 @@ export async function loadResultsContext(tournamentId: string, tx: Tx = db) {
   const formats = new Map<string, MatchFormat>(
     stageRows.map((s) => [s.id, (s.matchFormat && matchFormatSchema.safeParse(s.matchFormat).data) || baseFormat]),
   );
-  const knockout = new Map(stages.map((s) => [s.id, s.def.type !== "ROUND_ROBIN"]));
+  const knockout = new Map(stages.map((s) => [s.id, !hasTable(s.def.type)]));
+  const swiss = new Map(stageRows.map((s) => [s.id, parseSwissPairings(s.swissPairings)]));
   const ties = {
     groups: new Map(stageRows.flatMap((s) => s.groups.map((g) => [`${s.id}:${g.order}`, asIds(g.tieOrder)] as const))),
     stages: new Map(stageRows.map((s) => [s.id, asIds(s.tieOrder)])),
@@ -99,11 +101,11 @@ export async function loadResultsContext(tournamentId: string, tx: Tx = db) {
     const e = evaluateResult(formats.get(m.stageId)!, sets(m), knockout.get(m.stageId) ?? false);
     outcomes.set(matchId(m.stageId, m.key), { winner: e.winner, setsA: e.setsA, setsB: e.setsB, ballsA: e.ballsA, ballsB: e.ballsB });
   }
-  const resolve = (o: Map<string, MatchOutcome>) => resolveTournament(stages, plans, draw, o, scoring, ties);
+  const resolve = (o: Map<string, MatchOutcome>) => resolveTournament(stages, plans, draw, o, scoring, ties, swiss);
   const resolution = resolve(outcomes);
   const teamName = new Map(tr.teams.map((x) => [x.id, x.name]));
 
-  return { tr, stages, plans, draw, scoring, formats, knockout, matches, byModelId, sets, outcomes, resolve, resolution, teamName };
+  return { tr, stages, plans, draw, scoring, formats, knockout, ties, swiss, matches, byModelId, sets, outcomes, resolve, resolution, teamName };
 }
 
 const asIds = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
@@ -147,7 +149,9 @@ function applyResultTx(
 ): Promise<ApplyResult> {
   return db.$transaction(
     async (tx) => {
-      // Spiel sperren, damit gleichzeitige Eingaben sich nicht überschreiben
+      // Eingaben eines Turniers nacheinander: Sie dürfen sich nicht überschreiben, und wer das letzte Ergebnis einer
+      // Runde speichert, muss die anderen sehen (Schweizer System: nächste Runde paaren)
+      await lockResults(tx, tournamentId);
       await tx.$queryRaw`SELECT id FROM "Match" WHERE id = ${dbMatchId} FOR UPDATE`;
       const ctx = await loadResultsContext(tournamentId, tx);
       const m = ctx.matches.find((x) => x.id === dbMatchId);
@@ -199,11 +203,56 @@ function applyResultTx(
   );
 }
 
+const lockResults = (tx: Tx, tournamentId: string) => tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${tournamentId}))`;
+
+/** Hat das Spiel begonnen (läuft oder hat ein Ergebnis)? */
+const startedIn = (ctx: ResultsContext, stageId: string) => (key: string) => {
+  const m = ctx.byModelId.get(matchId(stageId, key));
+  return Boolean(m && (m.status !== "SCHEDULED" || m.sets.length > 0));
+};
+
+/** Schweizer System: nächste Runde paaren, sobald die vorige fertig ist */
+async function syncSwiss(tx: Tx, tournamentId: string) {
+  const ctx = await loadResultsContext(tournamentId, tx);
+  for (const st of ctx.stages.filter(isSwiss)) {
+    const stored = ctx.swiss.get(st.id) ?? {};
+    const next = nextPairings(ctx, st, stored, startedIn(ctx, st.id));
+    if (JSON.stringify(next) !== JSON.stringify(stored)) await tx.stage.update({ where: { id: st.id }, data: { swissPairings: next } });
+  }
+}
+
+/** Runden, deren Paarungen nach einer Korrektur nicht mehr zum Stand passen (noch kein Spiel begonnen) */
+export function outdatedPairings(ctx: ResultsContext): { stageId: string; stage: string; round: number }[] {
+  return ctx.stages.filter(isSwiss).flatMap((st) => {
+    const round = outdatedRound(ctx, st, ctx.swiss.get(st.id) ?? {}, startedIn(ctx, st.id));
+    return round === null ? [] : [{ stageId: st.id, stage: st.name, round }];
+  });
+}
+
+/** Paarungen einer noch nicht begonnenen Runde aus dem aktuellen Stand neu paaren */
+export async function repairRound(tournamentId: string, stageId: string, round: number): Promise<{ error?: string }> {
+  return db.$transaction(
+    async (tx) => {
+      await lockResults(tx, tournamentId);
+      const ctx = await loadResultsContext(tournamentId, tx);
+      const st = ctx.stages.filter(isSwiss).find((s) => s.id === stageId);
+      if (!st || outdatedPairings(ctx).find((x) => x.stageId === stageId)?.round !== round) return { error: R.swiss.notPossible };
+      const pairs = computeRound(ctx, st, round);
+      if (!pairs) return { error: R.swiss.notPossible };
+      await tx.stage.update({ where: { id: stageId }, data: { swissPairings: { ...ctx.swiss.get(stageId), [round]: pairs } } });
+      await syncResolution(tx, tournamentId);
+      return {};
+    },
+    { timeout: 30_000 },
+  );
+}
+
 /**
  * Nach einer Änderung: feststehende Teams in die Startplätze schreiben und
  * fehlende Schiedsrichter für Spiele einteilen, deren Teams jetzt feststehen.
  */
 export async function syncResolution(tx: Tx, tournamentId: string) {
+  await syncSwiss(tx, tournamentId);
   const ctx = await loadResultsContext(tournamentId, tx);
   const slots = await tx.slot.findMany({ where: { stage: { tournamentId } }, select: { id: true, stageId: true, key: true, teamId: true } });
   for (const s of slots) {
@@ -431,6 +480,8 @@ export type TableView = {
   groupIndex: number | null;
   title: string;
   complete: boolean;
+  /** Schweizer System: spielfreie Teams je Runde */
+  byes: { round: number; name: string }[];
   rows: (StandingRow & { name: string })[];
   unresolved: string[][];
   manual: string[][];
@@ -447,10 +498,14 @@ export function standingsView(ctx: ResultsContext): StageTablesView[] {
     return { rows: table.rows.map((r) => ({ ...r, name: name(r.teamId) })), unresolved: sorted(table.unresolvedTies), manual: sorted(table.manualTies) };
   };
   return ctx.stages.flatMap((s) => {
-    if (s.def.type !== "ROUND_ROBIN") return [];
-    const groups = s.def.groups.map((g, gi): TableView => {
+    if (!hasTable(s.def.type)) return [];
+    const groups = tableGroups(s.def).map((g, gi): TableView => {
       const state = ctx.resolution.groups.get(`${s.id}:${gi}`)!;
-      return { key: `${s.id}:${gi}`, stageId: s.id, groupIndex: gi, title: g.name, complete: state.complete, ...view(state.table) };
+      const rows = view(state.table);
+      // Schweizer System: Gleichstände sind zwischen den Runden normal und erst am Ende zu klären
+      if (s.def.type === "SWISS" && !state.complete) rows.unresolved = [];
+      const byes = state.byes.map((b) => ({ round: b.round, name: name(b.teamId) }));
+      return { key: `${s.id}:${gi}`, stageId: s.id, groupIndex: gi, title: g.name, complete: state.complete, byes, ...rows };
     });
     const used = ctx.stages.some((o) => entrantsOf(o.def).some((src) => src.type === "STAGE_RANK" && src.stageId === s.id));
     const ranking = used ? ctx.resolution.stageRankings.get(s.id) : undefined;
@@ -459,7 +514,7 @@ export function standingsView(ctx: ResultsContext): StageTablesView[] {
         id: s.id,
         name: s.name,
         groups,
-        ranking: ranking ? { key: s.id, stageId: s.id, groupIndex: null, title: s.name, complete: ranking.complete, ...view(ranking.table) } : null,
+        ranking: ranking ? { key: s.id, stageId: s.id, groupIndex: null, title: s.name, complete: ranking.complete, byes: [], ...view(ranking.table) } : null,
       },
     ];
   });
@@ -499,17 +554,22 @@ export type LiveResponse = { error?: string; state?: LiveState };
 
 /** Spiel als laufend markieren und Live-Zählung beginnen */
 export async function startMatch(tournamentId: string, dbMatchId: string): Promise<LiveResponse> {
-  const ctx = await loadResultsContext(tournamentId);
-  const m = ctx.matches.find((x) => x.id === dbMatchId);
-  if (!m) return { error: R.errors.invalid };
-  const teams = ctx.resolution.matchTeams.get(matchId(m.stageId, m.key));
-  if (!teams?.[0] || !teams[1]) return { error: R.teamsUnknown };
   const state = newLiveState();
-  const updated = await db.match.updateMany({
-    where: { id: dbMatchId, status: "SCHEDULED" },
-    data: { status: "LIVE", startedAt: new Date(), live: state },
+  // gesperrt, damit die Teams nicht gleichzeitig durch ein neues Ergebnis oder neue Paarungen wechseln
+  const error = await db.$transaction(async (tx) => {
+    await lockResults(tx, tournamentId);
+    const ctx = await loadResultsContext(tournamentId, tx);
+    const m = ctx.matches.find((x) => x.id === dbMatchId);
+    if (!m) return R.errors.invalid;
+    const teams = ctx.resolution.matchTeams.get(matchId(m.stageId, m.key));
+    if (!teams?.[0] || !teams[1]) return R.teamsUnknown;
+    const updated = await tx.match.updateMany({
+      where: { id: dbMatchId, status: "SCHEDULED" },
+      data: { status: "LIVE", startedAt: new Date(), live: state },
+    });
+    return updated.count === 0 ? t.live.notStartable : null;
   });
-  if (updated.count === 0) return { error: t.live.notStartable };
+  if (error) return { error };
   publishLive(tournamentId, { type: "score", matchId: dbMatchId, status: "LIVE", sets: state.sets, at: Date.now() });
   publishLive(tournamentId, { type: "refresh" });
   return { state };
@@ -538,7 +598,7 @@ export async function applyLive(tournamentId: string, dbMatchId: string, op: Liv
       (m.stage.matchFormat && matchFormatSchema.safeParse(m.stage.matchFormat).data) ||
       (matchFormatSchema.safeParse(tr.matchFormat).data ?? defaultMatchFormat(tr.discipline));
     const current = parseLive(m.live) ?? newLiveState();
-    const next = applyLiveOp(current, op, maxSetCount(format, m.stage.type !== "ROUND_ROBIN"));
+    const next = applyLiveOp(current, op, maxSetCount(format, !hasTable(m.stage.type)));
     if (next !== current) await tx.match.update({ where: { id: dbMatchId }, data: { live: next } });
     return { state: next };
   });

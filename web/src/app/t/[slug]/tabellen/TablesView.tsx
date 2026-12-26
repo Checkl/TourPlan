@@ -17,7 +17,7 @@ export function TablesView({ slug, stages, teams }: { slug: string; stages: Stag
       {stages.map((st) => (
         <section key={st.id} className="flex flex-col gap-4">
           {stages.length > 1 && <h2 className="text-xl font-semibold">{st.name}</h2>}
-          <div className="grid gap-4 lg:grid-cols-2">
+          <div className={cx("grid gap-4", st.groups.length > 1 && "lg:grid-cols-2")}>
             {st.groups.map((g) => (
               <TableCard key={g.key} table={g} me={me} />
             ))}

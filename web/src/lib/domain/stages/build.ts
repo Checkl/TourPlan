@@ -1,5 +1,6 @@
 import { t } from "@/i18n/de";
-import type { KnockoutDef, PairingsDef, PlannedMatch, PlannedSlot, RoundRobinDef, StageDef, StagePlan } from "./types";
+import { firstRound } from "@/lib/domain/swiss/pairing";
+import type { KnockoutDef, PairingsDef, PlannedMatch, PlannedSlot, RoundRobinDef, StageDef, StagePlan, SwissDef } from "./types";
 
 const L = t.stages.labels;
 
@@ -12,6 +13,8 @@ export function buildStage(stageId: string, def: StageDef): StagePlan {
       return buildKnockout(stageId, def);
     case "PAIRINGS":
       return buildPairings(def);
+    case "SWISS":
+      return buildSwiss(stageId, def);
   }
 }
 
@@ -69,6 +72,40 @@ function buildRoundRobin(def: RoundRobinDef): StagePlan {
     );
   });
   return { groups, slots, matches };
+}
+
+// ---------- Schweizer System ----------
+
+/** Eine Tabelle mit allen Teams; Runde 1 nach Setzliste, die Teams der weiteren Runden stehen erst später fest */
+function buildSwiss(stageId: string, def: SwissDef): StagePlan {
+  const slots: PlannedSlot[] = def.entrants.map((source, i) => ({ key: `E${i + 1}`, groupIndex: 0, position: i + 1, source }));
+  const matches: PlannedMatch[] = [];
+  const add = (round: number, i: number, slotA: string, slotB: string) =>
+    matches.push({
+      key: `R${round}-${i + 1}`,
+      round,
+      groupIndex: 0,
+      slotA,
+      slotB,
+      label: null,
+      placementWinner: null,
+      placementLoser: null,
+      winnerPlaces: null,
+      loserPlaces: null,
+    });
+  firstRound(def.entrants.length).forEach(([a, b], i) => add(1, i, `E${a + 1}`, `E${b + 1}`));
+  for (let round = 2; round <= def.rounds; round++) {
+    for (let i = 0; i < Math.floor(def.entrants.length / 2); i++) {
+      const keys = (["A", "B"] as const).map((s, side) => {
+        const key = `R${round}-${i + 1}-${s}`;
+        // ohne Gruppe: zur Tabelle gehören nur die Startplätze
+        slots.push({ key, groupIndex: null, position: slots.length + 1, source: { type: "SWISS_PAIRING", stageId, round, match: i, side: side as 0 | 1 } });
+        return key;
+      });
+      add(round, i, keys[0], keys[1]);
+    }
+  }
+  return { groups: [{ index: 0, name: L.swissTable }], slots, matches };
 }
 
 // ---------- Einzelspiele (z. B. Kreuzspiele) ----------

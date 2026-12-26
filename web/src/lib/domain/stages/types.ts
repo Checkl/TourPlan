@@ -53,19 +53,33 @@ export const pairingsDefSchema = z.object({
   pairs: z.array(z.object({ a: sourceSchema, b: sourceSchema })).min(1).max(64),
 });
 
-export const stageDefSchema = z.discriminatedUnion("type", [roundRobinDefSchema, knockoutDefSchema, pairingsDefSchema]);
+export const SWISS_MAX_ROUNDS = 20;
+
+export const swissDefSchema = z.object({
+  type: z.literal("SWISS"), // eine Tabelle, jede Runde werden Tabellennachbarn gepaart
+  rounds: z.number().int().min(1).max(SWISS_MAX_ROUNDS),
+  // Um welche Endplätze wird gespielt? (fehlt = Platz wird nicht ausgespielt)
+  firstPlace: z.number().int().min(1).max(500).optional(),
+  entrants: z.array(sourceSchema).min(2).max(64),
+});
+
+export const stageDefSchema = z.discriminatedUnion("type", [roundRobinDefSchema, knockoutDefSchema, pairingsDefSchema, swissDefSchema]);
 export type StageDef = z.infer<typeof stageDefSchema>;
 export type RoundRobinDef = z.infer<typeof roundRobinDefSchema>;
 export type KnockoutDef = z.infer<typeof knockoutDefSchema>;
 export type PairingsDef = z.infer<typeof pairingsDefSchema>;
+export type SwissDef = z.infer<typeof swissDefSchema>;
 
 // ---------- Erzeugte Struktur einer Phase ----------
+
+/** Seite eines Spiels im Schweizer System: das Team steht erst nach der vorigen Runde fest (side 0 = A, 1 = B) */
+export type SwissSource = { type: "SWISS_PAIRING"; stageId: string; round: number; match: number; side: 0 | 1 };
 
 export type PlannedSlot = {
   key: string; // eindeutig innerhalb der Phase
   groupIndex: number | null;
   position: number;
-  source: Source;
+  source: Source | SwissSource;
 };
 
 export type PlannedMatch = {

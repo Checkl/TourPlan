@@ -6,8 +6,9 @@ import { db } from "@/lib/db";
 import { publishLive } from "@/lib/live";
 import { Prisma } from "@/generated/prisma/client";
 import { requireTournamentAccess } from "@/lib/auth/access";
-import { applyResult, ensureCodes, ensurePins, loadResultsContext, syncResolution, titleOf, type ApplyResult } from "@/lib/results";
+import { applyResult, ensureCodes, ensurePins, loadResultsContext, repairRound, syncResolution, titleOf, type ApplyResult } from "@/lib/results";
 import { PIN_MAX, PIN_MIN } from "@/lib/domain/results/pin";
+import { hasTable } from "@/lib/domain/stages/analyze";
 import { resolveTournament } from "@/lib/domain/results/resolve";
 import { t } from "@/i18n/de";
 
@@ -68,6 +69,15 @@ export async function regeneratePinsAction(tournamentId: string): Promise<{ erro
   return {};
 }
 
+/** Schweizer System: noch nicht begonnene Runde nach einer Korrektur neu paaren */
+export async function repairRoundAction(tournamentId: string, stageId: string, round: number): Promise<{ error?: string }> {
+  await requireTournamentAccess(tournamentId);
+  if (typeof stageId !== "string" || !Number.isInteger(round)) return { error: R.errors.invalid };
+  const res = await repairRound(tournamentId, stageId, round);
+  if (!res.error) refresh(tournamentId);
+  return res;
+}
+
 /**
  * Reihenfolge bei komplettem Gleichstand festlegen (order = Teams des Gleichstands in gewünschter Reihenfolge,
  * leer = Festlegung aufheben). Abgelehnt, wenn sich dadurch Teams in Spielen mit Ergebnis ändern würden.
@@ -82,7 +92,7 @@ export async function setTieOrderAction(
   await requireTournamentAccess(tournamentId);
   const ctx = await loadResultsContext(tournamentId);
   const stage = ctx.stages.find((s) => s.id === stageId);
-  if (!stage || stage.def.type !== "ROUND_ROBIN") return { error: R.errors.invalid };
+  if (!stage || !hasTable(stage.def.type)) return { error: R.errors.invalid };
   const valid = new Set(ctx.tr.teams.map((x) => x.id));
   if (![...teams, ...order].every((x) => valid.has(x))) return { error: R.errors.invalid };
 
@@ -105,7 +115,7 @@ export async function setTieOrderAction(
   }
   if (groupIndex === null) stagesTies.set(stageId, next);
   else groupsTies.set(`${stageId}:${groupIndex}`, next);
-  const after = resolveTournament(ctx.stages, ctx.plans, ctx.draw, ctx.outcomes, ctx.scoring, { groups: groupsTies, stages: stagesTies });
+  const after = resolveTournament(ctx.stages, ctx.plans, ctx.draw, ctx.outcomes, ctx.scoring, { groups: groupsTies, stages: stagesTies }, ctx.swiss);
   const affected = [...ctx.outcomes.keys()].filter((id) => {
     const a = ctx.resolution.matchTeams.get(id);
     const b = after.matchTeams.get(id);

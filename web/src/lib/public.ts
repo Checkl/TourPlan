@@ -2,6 +2,7 @@ import "server-only";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth/session";
+import { hasTable } from "@/lib/domain/stages/analyze";
 import { shortName } from "@/lib/domain/playerDraw";
 import { finalView, loadResultsContext, matchRows, standingsView, type MatchRow } from "@/lib/results";
 import { occupiedSlots, parseFields, registrationState, withCapacity } from "@/lib/domain/registration";
@@ -73,8 +74,8 @@ export async function getPublicHeader(slug: string) {
     },
   });
   if (!tr || !(await publicVisibility(tr))) notFound();
-  const hasBracket = tr.stages.some((s) => s.type !== "ROUND_ROBIN");
-  const hasTables = tr.stages.some((s) => s.type === "ROUND_ROBIN");
+  const hasBracket = tr.stages.some((s) => !hasTable(s.type));
+  const hasTables = tr.stages.some((s) => hasTable(s.type));
   const { heroImageType, updatedAt, ...rest } = tr;
   // Herobild-URL mit Version, damit ein neues Bild sofort erscheint
   const heroUrl = heroImageType ? `/t/${tr.slug}/hero?v=${updatedAt.getTime()}` : null;
@@ -88,7 +89,7 @@ export async function getPublicResults(tournamentId: string) {
     .filter((r) => r.slot !== null)
     .map(({ enteredBy: _a, enteredAt: _b, sets: _c, dbId, ...r }) => (void [_a, _b, _c], { ...r, id: dbId }));
   const brackets: PublicBracket[] = ctx.stages
-    .filter((s) => s.def.type !== "ROUND_ROBIN")
+    .filter((s) => !hasTable(s.def.type))
     .map((s) => {
       const own = matchRows(ctx)
         .filter((r) => r.stageId === s.id)

@@ -1,9 +1,19 @@
 import { t } from "@/i18n/de";
 import { buildStage } from "./build";
-import type { Source, StageDef, StagePlan, StageRef } from "./types";
+import type { Source, StageDef, StagePlan, StageRef, SwissSource } from "./types";
 
 const S = t.stages.sources;
 const E = t.stages.issues;
+
+/** Gruppen einer Phase mit Tabelle (Schweizer System = eine Gruppe mit allen Teams), sonst leer */
+export function tableGroups(def: StageDef): { name: string; entrants: Source[]; firstPlace?: number }[] {
+  if (def.type === "ROUND_ROBIN") return def.groups;
+  if (def.type === "SWISS") return [{ name: t.stages.labels.swissTable, entrants: def.entrants, firstPlace: def.firstPlace }];
+  return [];
+}
+
+/** Phasen mit Tabelle statt K.-o.: Unentschieden sind möglich, Plätze ergeben sich aus der Tabelle */
+export const hasTable = (type: string) => type === "ROUND_ROBIN" || type === "SWISS";
 
 /** Alle Quellen einer Phasendefinition */
 export function entrantsOf(def: StageDef): Source[] {
@@ -11,13 +21,14 @@ export function entrantsOf(def: StageDef): Source[] {
     case "ROUND_ROBIN":
       return def.groups.flatMap((g) => g.entrants);
     case "KNOCKOUT":
+    case "SWISS":
       return def.entrants;
     case "PAIRINGS":
       return def.pairs.flatMap((p) => [p.a, p.b]);
   }
 }
 
-export const sourceKey = (s: Source): string => {
+export const sourceKey = (s: Source | SwissSource): string => {
   switch (s.type) {
     case "SEED":
       return `SEED:${s.rank}`;
@@ -29,6 +40,8 @@ export const sourceKey = (s: Source): string => {
       return `MW:${s.stageId}:${s.matchKey}`;
     case "MATCH_LOSER":
       return `ML:${s.stageId}:${s.matchKey}`;
+    case "SWISS_PAIRING":
+      return `SW:${s.stageId}:${s.round}:${s.match}:${s.side}`;
   }
 };
 
@@ -71,8 +84,9 @@ export function analyzeStages(stages: StageRef[], teamCount: number): Analysis {
         continue;
       }
       if (src.type === "GROUP_RANK") {
-        if (ref.def.type !== "ROUND_ROBIN" || !ref.def.groups[src.group]) issues.push({ stageId: st.id, message: E.unknownGroup });
-        else if (src.rank > ref.def.groups[src.group].entrants.length)
+        const group = tableGroups(ref.def)[src.group];
+        if (!group) issues.push({ stageId: st.id, message: E.unknownGroup });
+        else if (src.rank > group.entrants.length)
           issues.push({ stageId: st.id, message: E.rankTooHigh(describeSource(src, sorted)) });
       } else if (src.type === "STAGE_RANK") {
         if (src.rank > stageTeamCount(ref.def)) issues.push({ stageId: st.id, message: E.rankTooHigh(describeSource(src, sorted)) });
@@ -97,20 +111,20 @@ export function analyzeStages(stages: StageRef[], teamCount: number): Analysis {
 
 /** Lesbare Bezeichnung einer Quelle, z. B. "2. Gruppe A" oder "Sieger Halbfinale 1" */
 export function describeSource(
-  src: Source,
+  src: Source | SwissSource,
   stages: StageRef[],
   plans?: Map<string, StagePlan>,
   currentStageId?: string,
 ): string {
   if (src.type === "SEED") return S.seed(src.rank);
+  if (src.type === "SWISS_PAIRING") return S.swiss(src.round - 1);
   const st = stages.find((s) => s.id === src.stageId);
   const stageName = st?.name ?? "?";
   const multi = stages.length > 1;
   switch (src.type) {
     case "GROUP_RANK": {
-      const g = st?.def.type === "ROUND_ROBIN" ? st.def.groups[src.group]?.name : undefined;
-      const onlyGroup = st?.def.type === "ROUND_ROBIN" && st.def.groups.length === 1;
-      return S.groupRank(src.rank, onlyGroup ? stageName : (g ?? "?"));
+      const groups = st ? tableGroups(st.def) : [];
+      return S.groupRank(src.rank, groups.length === 1 ? stageName : (groups[src.group]?.name ?? "?"));
     }
     case "STAGE_RANK":
       return S.stageRank(src.rank, stageName);
@@ -152,9 +166,10 @@ export function availableSources(
   for (const st of [...stages].sort((a, b) => a.order - b.order).filter((s) => s.order < beforeOrder)) {
     const options: { source: Source; label: string }[] = [];
     const add = (source: Source) => options.push({ source, label: describeSource(source, stages, plans) });
-    if (st.def.type === "ROUND_ROBIN") {
-      st.def.groups.forEach((g, gi) => g.entrants.forEach((_, r) => add({ type: "GROUP_RANK", stageId: st.id, group: gi, rank: r + 1 })));
-      if (st.def.groups.length > 1) {
+    const groups = tableGroups(st.def);
+    if (groups.length > 0) {
+      groups.forEach((g, gi) => g.entrants.forEach((_, r) => add({ type: "GROUP_RANK", stageId: st.id, group: gi, rank: r + 1 })));
+      if (groups.length > 1) {
         for (let r = 1; r <= stageTeamCount(st.def); r++) add({ type: "STAGE_RANK", stageId: st.id, rank: r });
       }
     } else {

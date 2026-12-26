@@ -1,4 +1,4 @@
-import { sourceKey } from "@/lib/domain/stages/analyze";
+import { sourceKey, tableGroups } from "@/lib/domain/stages/analyze";
 import type { StagePlan, StageRef } from "@/lib/domain/stages/types";
 import type { MatchOutcome, Resolution } from "./resolve";
 
@@ -45,9 +45,9 @@ export function finalRanking(stages: StageRef[], plans: Map<string, StagePlan>, 
   for (const st of sorted) {
     const plan = plans.get(st.id);
     if (!plan) continue;
-    const def = st.def;
+    const groups = tableGroups(st.def);
 
-    if (def.type === "ROUND_ROBIN") {
+    if (groups.length > 0) {
       const ranking = resolution.stageRankings.get(st.id);
       if (stageRankUsed.has(st.id) && ranking) {
         const n = plan.slots.length;
@@ -59,7 +59,7 @@ export function finalRanking(stages: StageRef[], plans: Map<string, StagePlan>, 
         }
         continue;
       }
-      def.groups.forEach((g, gi) => {
+      groups.forEach((g, gi) => {
         const state = resolution.groups.get(`${st.id}:${gi}`);
         const size = plan.slots.filter((s) => s.groupIndex === gi).length;
         const tied = new Set(state?.table.unresolvedTies.flat() ?? []);

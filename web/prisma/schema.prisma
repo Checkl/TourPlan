@@ -358,18 +358,20 @@ enum StageType {
 }
 
 model Stage {
-  id           String     @id @default(cuid())
-  tournamentId String
-  tournament   Tournament @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
-  order        Int
-  name         String
-  type         StageType
+  id            String     @id @default(cuid())
+  tournamentId  String
+  tournament    Tournament @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  order         Int
+  name          String
+  type          StageType
   // Typ-spezifisch: z. B. { playAllPlacements: true } oder { rounds: 5 }
-  config       Json       @default("{}")
+  config        Json       @default("{}")
   // optionale Überschreibung des Turnier-Spielmodus
-  matchFormat  Json?
+  matchFormat   Json?
   // Reihenfolge bei Gleichstand im Gesamtranking über alle Gruppen (Team-IDs)
-  tieOrder     Json       @default("[]")
+  tieOrder      Json       @default("[]")
+  // Schweizer System: Paarungen ab Runde 2, { "2": [[teamA, teamB], …] }
+  swissPairings Json       @default("{}")
 
   groups  Group[]
   slots   Slot[]
@@ -399,6 +401,7 @@ enum SlotSourceType {
   STAGE_RANK // Platz X im Gesamtranking einer Phase (über alle Gruppen, Quotient pro Spiel)
   MATCH_WINNER
   MATCH_LOSER
+  SWISS_PAIRING // Schweizer System ab Runde 2, siehe Stage.swissPairings
 }
 
 // Ein Startplatz: Platz in einer Gruppe oder eine Seite eines K.-o.-Spiels.

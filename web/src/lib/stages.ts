@@ -1,7 +1,7 @@
 import "server-only";
 import { db, type Tx } from "@/lib/db";
 import { buildStage } from "@/lib/domain/stages/build";
-import { stageDefSchema, type Source, type StageDef, type StageRef } from "@/lib/domain/stages/types";
+import { stageDefSchema, type StageDef, type StagePlan, type StageRef } from "@/lib/domain/stages/types";
 
 
 
@@ -20,7 +20,7 @@ export async function stageHasResults(stageId: string, tx: Tx = db): Promise<boo
   return n > 0;
 }
 
-function sourceColumns(s: Source) {
+function sourceColumns(s: StagePlan["slots"][number]["source"]) {
   return {
     sourceType: s.type,
     sourceRank: s.type === "SEED" || s.type === "GROUP_RANK" || s.type === "STAGE_RANK" ? s.rank : null,
@@ -30,15 +30,13 @@ function sourceColumns(s: Source) {
   };
 }
 
-const stageType = (def: StageDef) => (def.type === "ROUND_ROBIN" ? "ROUND_ROBIN" : def.type === "KNOCKOUT" ? "KNOCKOUT" : "PAIRINGS");
-
 /** Gruppen, Startplätze und Spiele einer Phase aus der Definition neu erzeugen */
 export async function regenerateStage(tx: Tx, stageId: string, def: StageDef) {
   const plan = buildStage(stageId, def);
   await tx.match.deleteMany({ where: { stageId } });
   await tx.slot.deleteMany({ where: { stageId } });
   await tx.group.deleteMany({ where: { stageId } });
-  await tx.stage.update({ where: { id: stageId }, data: { config: def, type: stageType(def) } });
+  await tx.stage.update({ where: { id: stageId }, data: { config: def, type: def.type, swissPairings: {} } });
 
   const groupIds = new Map<number, string>();
   for (const g of plan.groups) {
@@ -74,7 +72,7 @@ export async function regenerateStage(tx: Tx, stageId: string, def: StageDef) {
 }
 
 export async function createStage(tx: Tx, tournamentId: string, order: number, name: string, def: StageDef) {
-  const row = await tx.stage.create({ data: { tournamentId, order, name, type: stageType(def), config: def } });
+  const row = await tx.stage.create({ data: { tournamentId, order, name, type: def.type, config: def } });
   await regenerateStage(tx, row.id, def);
   return row.id;
 }

@@ -1,4 +1,5 @@
 import { t } from "@/i18n/de";
+import { suggestedRounds } from "@/lib/domain/swiss/pairing";
 import type { KoPlacement, Source, StageDef } from "./types";
 
 // Vorlagen erzeugen komplette Phasenketten. Verweise auf andere Phasen nutzen Platzhalter "$0", "$1" …,
@@ -8,8 +9,11 @@ const T = t.stages.templates;
 export const groupName = (i: number) => `${t.stages.group} ${String.fromCharCode(65 + i)}`;
 const ref = (stageIndex: number) => `$${stageIndex}`;
 
+/** Setzliste 1 … n */
+export const seedList = (n: number): Source[] => Array.from({ length: n }, (_, i) => ({ type: "SEED", rank: i + 1 }));
+
 export type TemplateStage = { name: string; def: StageDef };
-export type TemplateId = "ROUND_ROBIN" | "GROUPS_KO_CROSS" | "GROUPS_LAYERED" | "TRIPLES_CROSS" | "KNOCKOUT";
+export type TemplateId = "ROUND_ROBIN" | "GROUPS_KO_CROSS" | "GROUPS_LAYERED" | "TRIPLES_CROSS" | "KNOCKOUT" | "SWISS";
 
 /** Gruppengrößen möglichst gleich verteilen, z. B. 14 Teams in 4 Gruppen → 4,4,3,3 */
 export function groupSizes(teams: number, groups: number): number[] {
@@ -128,7 +132,7 @@ function triplesCross(teams: number, placement: KoPlacement): TemplateStage[] {
   ];
 }
 
-export type TemplateOptions = { groups: number; placement: KoPlacement };
+export type TemplateOptions = { groups: number; placement: KoPlacement; /** nur Schweizer System */ rounds?: number };
 
 export type TemplateInfo = {
   id: TemplateId;
@@ -136,6 +140,7 @@ export type TemplateInfo = {
   description: string;
   groupOptions: number[]; // leer = keine Gruppenwahl
   usesPlacement: boolean;
+  usesRounds?: boolean;
 };
 
 /** Welche Vorlagen passen zur Teamzahl? */
@@ -146,6 +151,9 @@ export function availableTemplates(teams: number): TemplateInfo[] {
   }
   if (teams >= 3 && teams <= 12) {
     list.push({ id: "ROUND_ROBIN", name: T.roundRobin, description: T.roundRobinDesc, groupOptions: [], usesPlacement: false });
+  }
+  if (teams >= 4 && teams <= 64) {
+    list.push({ id: "SWISS", name: T.swiss, description: T.swissDesc, groupOptions: [], usesPlacement: false, usesRounds: true });
   }
   const even = groupCountOptions(teams, { even: true }).filter((g) => g >= 2);
   if (even.length) {
@@ -177,10 +185,13 @@ export function buildTemplate(id: TemplateId, teams: number, opts: TemplateOptio
             type: "KNOCKOUT",
             pairing: "SEEDED",
             placement: opts.placement,
-            entrants: Array.from({ length: teams }, (_, i) => ({ type: "SEED", rank: i + 1 }) as Source),
+            entrants: seedList(teams),
           },
         },
       ];
+    case "SWISS":
+      // einzige Phase: die Tabelle ist die Endplatzierung
+      return [{ name: T.swiss, def: { type: "SWISS", rounds: opts.rounds ?? suggestedRounds(teams), firstPlace: 1, entrants: seedList(teams) } }];
     case "GROUPS_KO_CROSS":
       return groupsKoCross(teams, opts.groups, opts.placement);
     case "GROUPS_LAYERED":
@@ -197,6 +208,7 @@ export function resolveTemplateRefs(def: StageDef, ids: string[]): StageDef {
     case "ROUND_ROBIN":
       return { ...def, groups: def.groups.map((g) => ({ ...g, entrants: g.entrants.map(fix) })) };
     case "KNOCKOUT":
+    case "SWISS":
       return { ...def, entrants: def.entrants.map(fix) };
     case "PAIRINGS":
       return { ...def, pairs: def.pairs.map((p) => ({ a: fix(p.a), b: fix(p.b) })) };

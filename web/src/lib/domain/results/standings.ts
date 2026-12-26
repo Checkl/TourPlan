@@ -111,8 +111,11 @@ export function groupTable(
   scoring: Scoring,
   fallbackOrder: string[],
   manualOrder: string[] = [],
+  /** Schweizer System: Teams, die spielfrei waren (je Runde einmal) – zählt wie ein Sieg, aber ohne Sätze und Bälle */
+  byes: string[] = [],
 ): Table {
   const rows = stats(teamIds, matches, scoring);
+  for (const id of byes) if (rows.has(id)) rows.get(id)!.points += scoring.pointsWin;
   const unresolvedTies: string[][] = [];
   const manualTies: string[][] = [];
   const idx = (list: string[], id: string) => {

@@ -11,9 +11,10 @@ Turnierverwaltung für Hallen- und Beachvolleyball als WebApp. Mit TourPlan legs
 - Setzliste und Auslosung, Teams lassen sich von Hand verschieben
 
 **Turniermodus**
-- Phasen sind frei kombinierbar: Jeder gegen jeden (Hin- und Rückrunde), Gruppen, K.-o.-Baum, einzelne Spiele wie Kreuzspiele
+- Phasen sind frei kombinierbar: Jeder gegen jeden (Hin- und Rückrunde), Gruppen, Schweizer System, K.-o.-Baum, einzelne Spiele wie Kreuzspiele
 - Übergänge zwischen Phasen frei konfigurierbar, z. B. „2. Gruppe A → Viertelfinale 3“
-- Vorlagen: Jeder gegen jeden, K.-o., Gruppen + Kreuzspiele + K.-o., Platzierungsgruppen, Dreiergruppen mit Kreuzspielen
+- Schweizer System: Rundenzahl frei wählbar, in jeder Runde spielen Tabellennachbarn gegeneinander. Begegnungen wiederholen sich nur, wenn es rechnerisch nicht anders geht. Bei ungerader Teamzahl ist reihum ein Team spielfrei, das zählt als Sieg. Wird ein früheres Ergebnis korrigiert, bleiben feststehende Paarungen stehen; die Leitung kann eine noch nicht begonnene Runde neu paaren.
+- Vorlagen: Jeder gegen jeden, Schweizer System, K.-o., Gruppen + Kreuzspiele + K.-o., Platzierungsgruppen, Dreiergruppen mit Kreuzspielen
 - Unterschiedlich große Gruppen werden über den Quotienten pro Spiel verglichen
 - Alle Plätze werden ausgespielt; das lässt sich pro K.-o.-Baum abschalten
 
@@ -46,7 +47,7 @@ Turnierverwaltung für Hallen- und Beachvolleyball als WebApp. Mit TourPlan legs
 - Admins sehen und bearbeiten alle Turniere; löschen und Co-Leitungen verwalten kann nur der Ersteller
 - Admins laden neue Konten per Einladungslink ein und erstellen Links zum Zurücksetzen des Passworts
 
-Noch nicht umgesetzt: Schweizer System und Doppel-K.-o.
+Noch nicht umgesetzt: Doppel-K.-o.
 
 ## Technik
 

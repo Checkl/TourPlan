@@ -50,6 +50,7 @@ export function StandingsTable({ table, highlight }: { table: TableView; highlig
           ))}
         </tbody>
       </table>
+      {table.byes.length > 0 && <p className="mt-2 text-xs text-zinc-500">{S.byes(table.byes.map((b) => S.bye(b.round, b.name)).join(", "))}</p>}
     </div>
   );
 }

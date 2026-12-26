@@ -1,6 +1,6 @@
 import { buildStage } from "@/lib/domain/stages/build";
-import { sourceKey } from "@/lib/domain/stages/analyze";
-import type { Source, StagePlan, StageRef } from "@/lib/domain/stages/types";
+import { sourceKey, tableGroups } from "@/lib/domain/stages/analyze";
+import type { Source, StagePlan, StageRef, SwissSource } from "@/lib/domain/stages/types";
 
 /** Ein Spiel aus Sicht der Zeitplanung */
 export type SchedMatch = {
@@ -58,7 +58,7 @@ export function buildScheduleModel(
     const slot = planOf.get(stageId)?.slots.find((s) => s.key === slotKey);
     return slot ? possibleOf(slot.source) : [];
   }
-  function possibleOf(src: Source): string[] {
+  function possibleOf(src: Source | SwissSource): string[] {
     const k = sourceKey(src);
     const cached = possibleMemo.get(k);
     if (cached) return cached;
@@ -69,6 +69,10 @@ export function buildScheduleModel(
       const plan = planOf.get(src.stageId);
       const slots = plan?.slots.filter((s) => src.type === "STAGE_RANK" || s.groupIndex === src.group) ?? [];
       res = [...new Set(slots.flatMap((s) => slotPossible(src.stageId, s.key)))];
+    } else if (src.type === "SWISS_PAIRING") {
+      // bis die Runde gepaart ist, kann es jedes Team der Phase sein
+      const slots = planOf.get(src.stageId)?.slots.filter((s) => s.groupIndex === 0) ?? [];
+      res = [...new Set(slots.flatMap((s) => slotPossible(src.stageId, s.key)))];
     } else {
       const m = planOf.get(src.stageId)?.matches.find((x) => x.key === src.matchKey);
       if (m) res = [...new Set([...slotPossible(src.stageId, m.slotA), ...slotPossible(src.stageId, m.slotB)])];
@@ -76,7 +80,7 @@ export function buildScheduleModel(
     possibleMemo.set(k, res);
     return res;
   }
-  function depsOf(src: Source): string[] {
+  function depsOf(src: Source | SwissSource): string[] {
     switch (src.type) {
       case "SEED":
         return [];
@@ -84,6 +88,8 @@ export function buildScheduleModel(
         return matchesOfGroup(src.stageId, src.group);
       case "STAGE_RANK":
         return matchesOfStage(src.stageId);
+      case "SWISS_PAIRING":
+        return planOf.get(src.stageId)!.matches.filter((m) => m.round === src.round - 1).map((m) => matchId(src.stageId, m.key));
       default:
         return [matchId(src.stageId, src.matchKey)];
     }
@@ -91,7 +97,7 @@ export function buildScheduleModel(
 
   for (const st of sorted) {
     const plan = planOf.get(st.id)!;
-    const groupCount = st.def.type === "ROUND_ROBIN" ? st.def.groups.length : 0;
+    const groupCount = tableGroups(st.def).length;
     const counter = new Map<string, number>();
     const ordered = [...plan.matches].sort((a, b) => a.round - b.round);
     // Reihenfolge innerhalb einer Gruppe (Position 0, 1, 2 …)
@@ -131,7 +137,7 @@ export function buildScheduleModel(
         deps,
         known,
         possible: [...new Set([...slotPossible(st.id, m.slotA), ...slotPossible(st.id, m.slotB)])],
-        // Gruppenspiele: in der Reihenfolge der Gruppe; K.-o.: über die Abhängigkeiten
+        // Gruppenspiele: in der Reihenfolge der Gruppe; K.-o. und Schweizer System: über die Abhängigkeiten
         depth: st.def.type === "ROUND_ROBIN" ? base + seqPos.get(m.key)! / perRound.get(m.groupIndex!)! : base,
       };
       byId.set(sm.id, sm);

@@ -1,9 +1,8 @@
 import { snakeGroups } from "./templates";
+export { seedList } from "./templates";
 import type { RoundRobinDef, Source } from "./types";
 
 // Schnellbefüllung im Phasen-Editor
-
-export const seedList = (n: number): Source[] => Array.from({ length: n }, (_, i) => ({ type: "SEED", rank: i + 1 }));
 
 /** Setzliste im Zickzack auf Gruppen verteilen */
 export function fillGroupsFromSeeds(teams: number, groupNames: string[]): RoundRobinDef["groups"] {
@@ -29,6 +28,10 @@ export function fillSnakeByStageRank(stageId: string, teams: number, groupNames:
     entrants: entrants.map((s) => ({ type: "STAGE_RANK", stageId, rank: s.type === "SEED" ? s.rank : 1 }) as Source),
   }));
 }
+
+/** Die ersten n einer früheren Tabelle in Tabellenreihenfolge */
+export const fillByRank = (stageId: string, n: number): Source[] =>
+  Array.from({ length: n }, (_, i) => ({ type: "GROUP_RANK", stageId, group: 0, rank: i + 1 }));
 
 /** Über Kreuz: Platz r gegen Platz r+1 der Nachbargruppe (A–B, C–D …), Reihenfolge für einen K.-o.-Baum */
 export function crossEntrants(stageId: string, groups: number, r: number): Source[] {

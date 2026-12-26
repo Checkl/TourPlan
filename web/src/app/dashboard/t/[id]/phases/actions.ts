@@ -7,7 +7,7 @@ import { requireTournamentAccess } from "@/lib/auth/access";
 import { loadStages, regenerateStage, stageHasResults } from "@/lib/stages";
 import { analyzeStages, entrantsOf } from "@/lib/domain/stages/analyze";
 import { buildTemplate, resolveTemplateRefs, type TemplateId } from "@/lib/domain/stages/templates";
-import { KO_PLACEMENTS, stageDefSchema, type StageDef } from "@/lib/domain/stages/types";
+import { KO_PLACEMENTS, SWISS_MAX_ROUNDS, stageDefSchema, type StageDef } from "@/lib/domain/stages/types";
 import { drawOrder, reconcileDraw } from "@/lib/domain/draw";
 import { t } from "@/i18n/de";
 
@@ -28,15 +28,16 @@ async function confirmedTeams(tournamentId: string) {
 }
 
 const templateSchema = z.object({
-  id: z.enum(["ROUND_ROBIN", "GROUPS_KO_CROSS", "GROUPS_LAYERED", "TRIPLES_CROSS", "KNOCKOUT"]),
+  id: z.enum(["ROUND_ROBIN", "GROUPS_KO_CROSS", "GROUPS_LAYERED", "TRIPLES_CROSS", "KNOCKOUT", "SWISS"]),
   groups: z.number().int().min(1).max(32),
   placement: z.enum(KO_PLACEMENTS),
+  rounds: z.number().int().min(1).max(SWISS_MAX_ROUNDS).optional(),
 });
 
 /** Ersetzt alle Phasen durch eine Vorlage */
 export async function applyTemplateAction(
   tournamentId: string,
-  input: { id: TemplateId; groups: number; placement: (typeof KO_PLACEMENTS)[number] },
+  input: { id: TemplateId; groups: number; placement: (typeof KO_PLACEMENTS)[number]; rounds?: number },
 ): Promise<Result> {
   await requireTournamentAccess(tournamentId);
   const opts = templateSchema.safeParse(input);

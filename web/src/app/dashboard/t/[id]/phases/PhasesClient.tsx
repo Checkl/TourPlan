@@ -5,10 +5,12 @@ import { Alert, Button, Card, Field, Select, cx } from "@/components/ui";
 import { buildStage } from "@/lib/domain/stages/build";
 import { describeSource, matchName } from "@/lib/domain/stages/analyze";
 import { groupSizes, type TemplateInfo } from "@/lib/domain/stages/templates";
-import type { KoPlacement, Source, StagePlan, StageRef } from "@/lib/domain/stages/types";
+import { maxFreshRounds, suggestedRounds } from "@/lib/domain/swiss/pairing";
+import type { KoPlacement, PlannedSlot, StagePlan, StageRef } from "@/lib/domain/stages/types";
 import { t } from "@/i18n/de";
 import { applyTemplateAction, deleteAllStagesAction, deleteStageAction, drawAction, swapDrawAction } from "./actions";
 import { StageEditor } from "./StageEditor";
+import { RoundsField } from "./RoundsField";
 
 const P = t.phases;
 
@@ -30,8 +32,8 @@ export function PhasesClient(props: Props) {
   const [showTemplates, setShowTemplates] = useState(stages.length === 0);
   const plans = useMemo(() => new Map(stages.map((s) => [s.id, buildStage(s.id, s.def)])), [stages]);
   // Setzplatz → Teamname für die Anzeige
-  const seedName = (src: Source) => (src.type === "SEED" ? draw[src.rank - 1]?.name : undefined);
-  const label = (src: Source, currentStageId?: string) => {
+  const seedName = (src: PlannedSlot["source"]) => (src.type === "SEED" ? draw[src.rank - 1]?.name : undefined);
+  const label = (src: PlannedSlot["source"], currentStageId?: string) => {
     const base = describeSource(src, stages, plans, currentStageId);
     const team = seedName(src);
     return team ? `${team} (${base})` : base;
@@ -136,6 +138,7 @@ function TemplatePicker({
   const tpl = templates.find((x) => x.id === selected);
   const [groups, setGroups] = useState<number>(tpl?.groupOptions[0] ?? 1);
   const [placement, setPlacement] = useState<KoPlacement>("ALL");
+  const [rounds, setRounds] = useState(suggestedRounds(teamCount));
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
@@ -181,6 +184,7 @@ function TemplatePicker({
               </Select>
             </Field>
           )}
+          {tpl.usesRounds && <RoundsField value={rounds} onChange={setRounds} teams={teamCount} />}
           {tpl.usesPlacement && (
             <Field label={P.placement}>
               <Select value={placement} onChange={(e) => setPlacement(e.target.value as KoPlacement)}>
@@ -200,7 +204,7 @@ function TemplatePicker({
           disabled={!tpl || pending}
           onClick={() =>
             start(async () => {
-              const res = await applyTemplateAction(tournamentId, { id: tpl!.id, groups, placement });
+              const res = await applyTemplateAction(tournamentId, { id: tpl!.id, groups, placement, rounds });
               if (res.error) setError(res.error);
               else onDone();
             })
@@ -310,7 +314,7 @@ function StageCard({
   tournamentId: string;
   stage: StageRef;
   plan: StagePlan;
-  label: (s: Source, currentStageId?: string) => string;
+  label: (s: PlannedSlot["source"], currentStageId?: string) => string;
   locked: boolean;
   onEdit: () => void;
 }) {
@@ -326,7 +330,8 @@ function StageCard({
           <h2 className="text-lg font-semibold">{stage.name}</h2>
           <p className="text-xs text-zinc-500">
             {P.type[def.type]}
-            {def.type === "KNOCKOUT" && ` · ${P.placementOption[def.placement]}`} · {P.matches(plan.matches.length)}
+            {def.type === "KNOCKOUT" && ` · ${P.placementOption[def.placement]}`}
+            {def.type === "SWISS" && ` · ${P.roundsCount(def.rounds)}`} · {P.matches(plan.matches.length)}
           </p>
         </div>
         {!locked && (
@@ -368,7 +373,27 @@ function StageCard({
         </div>
       )}
 
-      {def.type !== "ROUND_ROBIN" && (
+      {def.type === "SWISS" && (
+        <div className="flex flex-col gap-3 text-sm">
+          <div className="rounded-md border border-zinc-200 p-3 dark:border-zinc-800">
+            <h3 className="mb-2 font-semibold">{P.swissFirstRound}</h3>
+            <ul className="grid gap-1 sm:grid-cols-2 lg:grid-cols-3">
+              {plan.matches
+                .filter((m) => m.round === 1)
+                .map((m) => (
+                  <li key={m.key}>
+                    {label(slotSource(m.slotA))} – {label(slotSource(m.slotB))}
+                  </li>
+                ))}
+            </ul>
+            {def.entrants.length % 2 === 1 && <p className="mt-2 text-zinc-500">{P.swissBye(label(def.entrants[def.entrants.length - 1]))}</p>}
+          </div>
+          {def.rounds > 1 && <p className="text-zinc-600 dark:text-zinc-400">{P.swissNext}</p>}
+          {def.rounds > maxFreshRounds(def.entrants.length) && <Alert kind="info">{P.roundsRepeat(maxFreshRounds(def.entrants.length))}</Alert>}
+        </div>
+      )}
+
+      {(def.type === "KNOCKOUT" || def.type === "PAIRINGS") && (
         <div className="flex gap-4 overflow-x-auto pb-2">
           {[...new Set(plan.matches.map((m) => m.round))].map((round) => (
             <div key={round} className="flex w-72 shrink-0 flex-col gap-2">

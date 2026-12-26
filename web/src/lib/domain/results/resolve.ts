@@ -1,11 +1,19 @@
 import type { Scoring } from "@/lib/domain/settings";
 import type { Source, StagePlan, StageRef } from "@/lib/domain/stages/types";
+import { tableGroups } from "@/lib/domain/stages/analyze";
+import { storedRound, type SwissPairings } from "./swiss";
 import { groupTable, stageTable, type PlayedMatch, type Table } from "./standings";
 
 /** Gewertetes Ergebnis eines Spiels (Seite A/B wie im Spiel) */
 export type MatchOutcome = { winner: "A" | "B" | null; setsA: number; setsB: number; ballsA: number; ballsB: number };
 
-export type GroupState = { table: Table; complete: boolean; teams: string[] };
+export type GroupState = {
+  table: Table;
+  complete: boolean;
+  teams: string[];
+  /** Schweizer System mit ungerader Teamzahl: wer in welcher Runde spielfrei ist; counted = Runde beendet, zählt als Sieg */
+  byes: { round: number; teamId: string; counted: boolean }[];
+};
 
 export type Resolution = {
   /** `${stageId}:${slotKey}` → Team (null = steht noch nicht fest) */
@@ -32,6 +40,7 @@ export function resolveTournament(
   outcomes: Map<string, MatchOutcome>,
   scoring: Scoring,
   ties: TieOrders = { groups: new Map(), stages: new Map() },
+  swiss: Map<string, SwissPairings> = new Map(),
 ): Resolution {
   const res: Resolution = { slotTeam: new Map(), matchTeams: new Map(), groups: new Map(), stageRankings: new Map() };
 
@@ -59,23 +68,40 @@ export function resolveTournament(
     }
   }
 
+  /** Je feststehender Runde das Team ohne Spiel */
+  function freeTeams(stageId: string, matches: StagePlan["matches"], teams: string[]): GroupState["byes"] {
+    return [...new Set(matches.map((m) => m.round))].flatMap((round) => {
+      const own = matches.filter((m) => m.round === round).map((m) => `${stageId}:${m.key}`);
+      const playing = own.flatMap((id) => res.matchTeams.get(id)!);
+      if (playing.includes(null)) return [];
+      const teamId = teams.find((x) => !playing.includes(x))!;
+      return [{ round, teamId, counted: own.every((id) => outcomes.has(id)) }];
+    });
+  }
+
   for (const st of [...stages].sort((a, b) => a.order - b.order)) {
     const plan = plans.get(st.id);
     if (!plan) continue;
+    const entrants = () => plan.slots.filter((s) => s.groupIndex === 0).map((s) => slotTeam(s.key));
     // K.-o.: Startplätze späterer Runden hängen von früheren Spielen derselben Phase ab → nach Runden auflösen
     const matches = [...plan.matches].sort((a, b) => a.round - b.round);
-    const slotTeam = (key: string) => {
+    const slotTeam = (key: string): string | null => {
       const id = `${st.id}:${key}`;
-      if (!res.slotTeam.has(id)) res.slotTeam.set(id, resolveSource(plan.slots.find((s) => s.key === key)!.source));
+      if (!res.slotTeam.has(id)) {
+        const src = plan.slots.find((s) => s.key === key)!.source;
+        const team = src.type === "SWISS_PAIRING" ? storedRound(swiss.get(st.id), src.round, entrants())?.[src.match][src.side] : resolveSource(src);
+        res.slotTeam.set(id, team ?? null);
+      }
       return res.slotTeam.get(id)!;
     };
     for (const m of matches) res.matchTeams.set(`${st.id}:${m.key}`, [slotTeam(m.slotA), slotTeam(m.slotB)]);
     plan.slots.forEach((s) => slotTeam(s.key));
 
-    if (st.def.type !== "ROUND_ROBIN") continue;
+    const defGroups = tableGroups(st.def);
+    if (defGroups.length === 0) continue;
     const tables: Table[] = [];
     let allComplete = true;
-    st.def.groups.forEach((_, gi) => {
+    defGroups.forEach((_, gi) => {
       const teams = plan.slots.filter((s) => s.groupIndex === gi).map((s) => res.slotTeam.get(`${st.id}:${s.key}`) ?? null);
       const gMatches = plan.matches.filter((m) => m.groupIndex === gi);
       const played: PlayedMatch[] = [];
@@ -86,12 +112,20 @@ export function resolveTournament(
       }
       const known = teams.filter((x): x is string => x !== null);
       const complete = known.length === teams.length && played.length === gMatches.length;
-      const table = groupTable(known, played, scoring, draw, ties.groups.get(`${st.id}:${gi}`) ?? []);
-      res.groups.set(`${st.id}:${gi}`, { table, complete, teams: known });
+      const byes = st.def.type === "SWISS" && known.length === teams.length && known.length % 2 === 1 ? freeTeams(st.id, gMatches, known) : [];
+      const table = groupTable(
+        known,
+        played,
+        scoring,
+        draw,
+        ties.groups.get(`${st.id}:${gi}`) ?? [],
+        byes.filter((b) => b.counted).map((b) => b.teamId),
+      );
+      res.groups.set(`${st.id}:${gi}`, { table, complete, teams: known, byes });
       tables.push(table);
       if (!complete) allComplete = false;
     });
-    if (st.def.groups.length > 1) {
+    if (defGroups.length > 1) {
       res.stageRankings.set(st.id, { table: stageTable(tables, draw, ties.stages.get(st.id) ?? []), complete: allComplete });
     }
   }

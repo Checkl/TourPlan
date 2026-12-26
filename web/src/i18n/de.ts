@@ -982,7 +982,14 @@ export const de = {
     delete: "Löschen",
     matches: (n: number) => `${n} ${n === 1 ? "Spiel" : "Spiele"}`,
     round: (n: number) => `Runde ${n}`,
-    type: { ROUND_ROBIN: "Gruppen / Jeder gegen jeden", KNOCKOUT: "K.-o.-Baum", PAIRINGS: "Einzelspiele (z. B. Kreuzspiele)" },
+    type: { ROUND_ROBIN: "Gruppen / Jeder gegen jeden", KNOCKOUT: "K.-o.-Baum", PAIRINGS: "Einzelspiele (z. B. Kreuzspiele)", SWISS: "Schweizer System" },
+    rounds: "Anzahl Runden",
+    roundsCount: (n: number) => `${n} ${n === 1 ? "Runde" : "Runden"}`,
+    roundsHint: (max: number) => `Bis ${max} Runden geht es ohne doppelte Begegnungen.`,
+    roundsRepeat: (max: number) => `Ab Runde ${max + 1} wiederholen sich Begegnungen, weil dann alle gegeneinander gespielt haben.`,
+    swissFirstRound: "Runde 1",
+    swissBye: (team: string) => `Spielfrei: ${team}`,
+    swissNext: "Ab Runde 2 spielen Tabellennachbarn gegeneinander. Die Paarungen stehen fest, sobald alle Ergebnisse der vorigen Runde da sind.",
     issuesTitle: "Hinweise zur Turnierstruktur",
     noIssues: "Struktur vollständig: alle Teams sind eingeplant.",
     draw: "Auslosung & Setzliste",
@@ -1012,6 +1019,8 @@ export const de = {
       vs: "gegen",
       choose: "– auswählen –",
       fill: "Automatisch füllen",
+      fillRank: (stage: string, n: number, all: boolean) => (all ? `Alle aus „${stage}“ nach Tabelle` : `Plätze 1–${n} aus „${stage}“`),
+      entrantsHintSwiss: "Reihenfolge = Setzliste. In Runde 1 spielt die obere gegen die untere Hälfte.",
       fillSeeds: "Setzliste (Zickzack)",
       fillSeedsKo: "Setzliste 1 … n",
       fillLayered: (stage: string) => `Schichtung aus „${stage}“ (alle Ersten, alle Zweiten …)`,
@@ -1042,6 +1051,12 @@ export const de = {
       noWinnerYet: (n: number) => `Noch kein Sieger – ein Team braucht ${n} Satzgewinne.`,
       unusualSet: (n: number, score: string, target: number, winByTwo: boolean) =>
         `Satz ${n} (${score}) passt nicht zu den Regeln (bis ${target}${winByTwo ? ", 2 Punkte Abstand" : ""}).`,
+    },
+    swiss: {
+      outdated: (stage: string, round: number) => `${stage}: Die Paarungen von Runde ${round} passen nach einer Änderung nicht mehr zur Tabelle.`,
+      hint: "Spielen die Teams schon, lass die Paarungen so. Sonst kannst du die Runde neu paaren.",
+      repair: (round: number) => `Runde ${round} neu paaren`,
+      notPossible: "Diese Runde kann nicht mehr neu gepaart werden.",
     },
     title: "Ergebnisse",
     filterOpen: "Offene Spiele",
@@ -1327,6 +1342,8 @@ export const de = {
     saveOrder: "Reihenfolge speichern",
     resetOrder: "Festlegung aufheben",
     tieBlocked: "Die Reihenfolge würde Teams in Spielen ändern, die schon Ergebnisse haben. Bitte zuerst diese Ergebnisse löschen:",
+    byes: (list: string) => `Spielfrei (zählt nach der Runde als Sieg): ${list}`,
+    bye: (round: number, team: string) => `${team} (Runde ${round})`,
     stageRanking: (stage: string) => `Gesamtranking ${stage}`,
     stageRankingHint: "Nach Gruppenplatz, dann Quotient pro Spiel (Punkte, Sätze, Bälle).",
   },
@@ -1339,6 +1356,7 @@ export const de = {
       stageRank: (rank: number, stage: string) => `${rank}. Gesamt ${stage}`,
       winner: (match: string) => `Sieger ${match}`,
       loser: (match: string) => `Verlierer ${match}`,
+      swiss: (round: number) => `offen bis nach Runde ${round}`,
     },
     issues: {
       duplicate: (src: string) => `„${src}“ wird mehrfach verwendet.`,
@@ -1361,6 +1379,9 @@ export const de = {
       knockoutDesc: "Alle Teams in einem K.-o.-Baum nach Setzliste; bei ungerader Teamzahl Freilose für die Besten.",
       roundRobin: "Jeder gegen jeden",
       roundRobinDesc: "Eine Gruppe, alle spielen gegen alle. Die Tabelle ist der Endstand.",
+      swiss: "Schweizer System",
+      swissDesc:
+        "Feste Rundenzahl, niemand scheidet aus. In jeder Runde spielen Teams mit ähnlichem Tabellenstand gegeneinander, möglichst nie zweimal. Die Tabelle ist der Endstand.",
       groupsKoCross: "Gruppen + K.-o. über Kreuz",
       groupsKoCrossDesc:
         "Gruppenphase, danach spielen je zwei Plätze über Kreuz (A1–B2, B1–A2, A3–B4 …) in eigenen K.-o.-Bäumen um die Endplätze.",
@@ -1371,6 +1392,7 @@ export const de = {
         "Gruppensieger direkt ins K.-o., Zweite gegen Dritte über Kreuz. Sieger ins K.-o., Verlierer spielen einen eigenen Baum.",
     },
     labels: {
+      swissTable: "Tabelle",
       pairing: (n: number) => `Spiel ${n}`,
       ko: (size: number) =>
         size === 2

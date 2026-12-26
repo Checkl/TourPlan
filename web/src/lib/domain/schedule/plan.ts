@@ -86,7 +86,8 @@ export function assignReferees(
   opts: { keepExisting?: boolean; skip?: Set<string> } = {},
 ) {
   const byId = new Map(matches.map((m) => [m.id, m]));
-  const teams = [...new Set(matches.flatMap((m) => m.known))];
+  // auch Teams, die nur möglich sind: im Schweizer System hat das spielfreie Team in Runde 1 noch kein festes Spiel
+  const teams = [...new Set(matches.flatMap((m) => [...m.known, ...m.possible]))];
   const possibleAt = new Map<number, Set<string>>();
   const knownAt = new Map<number, Set<string>>();
   for (const p of placements) {
