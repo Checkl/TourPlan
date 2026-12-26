@@ -6,7 +6,7 @@ import { finalView, loadResultsContext, matchRows, standingsView, type MatchRow 
 import { occupiedSlots, parseFields, registrationState } from "@/lib/domain/registration";
 
 /**
- * Darf die aktuelle Person die öffentlichen Seiten sehen? Entwürfe nur die Turnierleitung (als Vorschau).
+ * Darf die aktuelle Person die öffentlichen Seiten sehen? Entwürfe nur die Turnierleitung und Admins (als Vorschau).
  * Ergebnis: "public", "preview" (Entwurf, eingeloggte Leitung) oder null (nicht sichtbar).
  */
 export async function publicVisibility(tr: { id: string; status: string } | null): Promise<"public" | "preview" | null> {
@@ -14,6 +14,7 @@ export async function publicVisibility(tr: { id: string; status: string } | null
   if (tr.status !== "DRAFT") return "public";
   const user = await getCurrentUser();
   if (!user) return null;
+  if (user.isAdmin) return "preview";
   const member = await db.tournamentMember.findUnique({ where: { tournamentId_userId: { tournamentId: tr.id, userId: user.id } } });
   return member ? "preview" : null;
 }

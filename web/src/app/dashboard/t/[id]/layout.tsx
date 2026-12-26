@@ -7,13 +7,18 @@ import { TournamentNav } from "./TournamentNav";
 
 async function TournamentHeader({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  await requireTournamentAccess(id);
+  const { role } = await requireTournamentAccess(id);
   const tr = await db.tournament.findUniqueOrThrow({ where: { id }, select: { name: true, status: true, slug: true } });
   return (
     <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
       <h1 className="text-2xl font-bold tracking-tight">
         {tr.name}
         <span className="ml-3 align-middle text-sm font-normal text-zinc-500">{t.tournament.status[tr.status]}</span>
+        {role === "ADMIN" && (
+          <span className="ml-3 rounded bg-brand-100 px-2 py-0.5 align-middle text-xs font-semibold text-brand-800 dark:bg-brand-900 dark:text-brand-200" title={t.dashboard.asAdminHint}>
+            {t.dashboard.asAdmin}
+          </span>
+        )}
       </h1>
       <Link href={`/t/${tr.slug}`} target="_blank" className="text-sm text-brand-700 hover:underline dark:text-brand-400">
         {t.tournament.publicPage} ↗

@@ -195,6 +195,11 @@ export const de = {
     newTournament: "Neues Turnier",
     empty: "Du hast noch keine Turniere. Lege dein erstes Turnier an.",
     role: { OWNER: "Ersteller", CO_ORGANIZER: "Co-Leitung" },
+    others: "Weitere Turniere",
+    othersHint: "Als Admin kannst du auch Turniere öffnen und bearbeiten, an denen du nicht beteiligt bist.",
+    createdBy: (name: string) => `von ${name}`,
+    asAdmin: "Als Admin",
+    asAdminHint: "Du gehörst nicht zur Turnierleitung und hast als Admin Zugriff.",
     teamCount: (n: number) => `${n} ${n === 1 ? "Team" : "Teams"}`,
     import: {
       button: "Turnier importieren",

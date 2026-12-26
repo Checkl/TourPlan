@@ -37,6 +37,7 @@ Turnierverwaltung für Hallen- und Beachvolleyball als WebApp. Mit TourPlan legs
 **Konten**
 - Mehrere Organisatoren mit eigenem Login
 - Pro Turnier gibt es eine Leitung (Ersteller) und beliebig viele Co-Leitungen
+- Admins sehen und bearbeiten alle Turniere; löschen und Co-Leitungen verwalten kann nur der Ersteller
 - Admins laden neue Konten per Einladungslink ein und erstellen Links zum Zurücksetzen des Passworts
 
 Noch nicht umgesetzt: Schweizer System und Doppel-K.-o.
