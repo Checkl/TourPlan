@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { db } from "@/lib/db";
 import { requireTournamentAccess } from "@/lib/auth/access";
+import { hasTable } from "@/lib/domain/stages/analyze";
 import { t } from "@/i18n/de";
 import { TournamentNav } from "./TournamentNav";
 
@@ -27,12 +28,12 @@ async function TournamentHeader({ params }: { params: Promise<{ id: string }> })
   );
 }
 
-/** Reiter „Spieler:innen“ nur bei Einzelanmeldung */
+/** Reiter „Spieler:innen“ nur bei Einzelanmeldung, „Turnierbaum“ nur mit K.-o.- oder Einzelspielen */
 async function NavWithMode({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   await requireTournamentAccess(id);
-  const { registrationMode } = await db.tournament.findUniqueOrThrow({ where: { id }, select: { registrationMode: true } });
-  return <TournamentNav players={registrationMode === "PLAYERS"} />;
+  const tr = await db.tournament.findUniqueOrThrow({ where: { id }, select: { registrationMode: true, slug: true, stages: { select: { type: true } } } });
+  return <TournamentNav players={tr.registrationMode === "PLAYERS"} slug={tr.slug} bracket={tr.stages.some((s) => !hasTable(s.type))} />;
 }
 
 export default function TournamentLayout({ children, params }: LayoutProps<"/dashboard/t/[id]">) {

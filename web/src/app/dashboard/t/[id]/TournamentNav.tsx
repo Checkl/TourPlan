@@ -11,11 +11,12 @@ const G = t.tournament.tabGroups;
 
 // Reiter des Turnier-Dashboards: auf großen Bildschirmen als Seitenleiste mit Gruppen,
 // auf kleinen als waagerecht scrollbare Leiste
-export function TournamentNav({ players = false }: { players?: boolean }) {
+// slug: Links zu den öffentlichen Ansichten (öffnen in neuem Tab)
+export function TournamentNav({ players = false, slug, bracket = false }: { players?: boolean; slug?: string; bracket?: boolean }) {
   const pathname = usePathname();
   const { id } = useParams<{ id: string }>();
   const base = `/dashboard/t/${id}`;
-  const groups = [
+  const groups: { label: string; tabs: { href: string; label: string; external?: boolean }[] }[] = [
     {
       label: G.prepare,
       tabs: [
@@ -42,6 +43,8 @@ export function TournamentNav({ players = false }: { players?: boolean }) {
         { href: `${base}/messages`, label: T.messages },
         { href: `${base}/print`, label: T.print },
         { href: `${base}/export`, label: T.export },
+        ...(slug ? [{ href: `/t/${slug}/beamer`, label: T.beamer, external: true }] : []),
+        ...(slug && bracket ? [{ href: `/t/${slug}/turnierbaum`, label: T.bracket, external: true }] : []),
       ],
     },
   ];
@@ -70,6 +73,7 @@ export function TournamentNav({ players = false }: { players?: boolean }) {
               <Link
                 key={tab.href}
                 href={tab.href}
+                target={tab.external ? "_blank" : undefined}
                 aria-current={active ? "page" : undefined}
                 className={cx(
                   "rounded-full px-4 py-2 text-sm font-semibold whitespace-nowrap transition-colors lg:rounded-xl lg:px-3",
@@ -79,6 +83,7 @@ export function TournamentNav({ players = false }: { players?: boolean }) {
                 )}
               >
                 {tab.label}
+                {tab.external && " ↗"}
               </Link>
             );
           })}

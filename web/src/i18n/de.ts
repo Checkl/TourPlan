@@ -223,7 +223,7 @@ export const de = {
     },
     discipline: { INDOOR: "Halle", BEACH: "Beach" },
     publicPage: "Öffentliche Seite",
-    tabs: { overview: "Übersicht", settings: "Einstellungen", players: "Spieler:innen", teams: "Teams", registration: "Anmeldung", phases: "Phasen", schedule: "Spielplan", results: "Ergebnisse", standings: "Tabellen", final: "Endstand", messages: "Nachrichten", print: "Drucken", export: "Export" },
+    tabs: { overview: "Übersicht", settings: "Einstellungen", players: "Spieler:innen", teams: "Teams", registration: "Anmeldung", phases: "Phasen", schedule: "Spielplan", results: "Ergebnisse", standings: "Tabellen", final: "Endstand", messages: "Nachrichten", print: "Drucken", export: "Export", beamer: "Beamer", bracket: "Turnierbaum" },
     tabGroups: { prepare: "Vorbereitung", play: "Turniertag", share: "Teams & Ausgabe" },
     overview: "Übersicht",
     members: "Turnierleitung",
