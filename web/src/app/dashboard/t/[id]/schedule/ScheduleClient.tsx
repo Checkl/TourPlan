@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useId, useState, useTransition } from "react";
+import { NumberInput } from "@/components/NumberInput";
 import { Alert, Button, Card, Checkbox, Field, Input, Select, cx } from "@/components/ui";
 import type { ScheduleConfig } from "@/lib/domain/schedule/times";
 import { t } from "@/i18n/de";
@@ -209,7 +210,6 @@ function SettingsCard({
   const [pending, start] = useTransition();
   const uid = useId();
   const setConfig = (config: ScheduleConfig) => setS({ ...s, config });
-  const num = (v: string, min: number) => Math.max(min, Number(v) || 0);
 
   return (
     <Card className="flex flex-col gap-5">
@@ -241,13 +241,13 @@ function SettingsCard({
 
       <div className="grid gap-4 sm:grid-cols-3">
         <Field label={timed ? S.timedSlotMinutes : S.slotMinutes} hint={timed ? S.timedSlotHint : S.slotMinutesHint} htmlFor={`${uid}-slot`}>
-          <Input id={`${uid}-slot`} type="number" min={1} max={timed ? 180 : 240} value={s.slotMinutes} onChange={(e) => setS({ ...s, slotMinutes: num(e.target.value, 1) })} />
+          <NumberInput id={`${uid}-slot`} min={1} max={timed ? 180 : 240} value={s.slotMinutes} onChange={(slotMinutes) => setS({ ...s, slotMinutes })} />
         </Field>
         <Field label={timed ? S.timedBreakMinutes : S.breakMinutes} hint={timed ? S.timedBreakHint : undefined} htmlFor={`${uid}-break`}>
-          <Input id={`${uid}-break`} type="number" min={0} value={s.breakMinutes} onChange={(e) => setS({ ...s, breakMinutes: num(e.target.value, 0) })} />
+          <NumberInput id={`${uid}-break`} min={0} max={120} value={s.breakMinutes} onChange={(breakMinutes) => setS({ ...s, breakMinutes })} />
         </Field>
         <Field label={S.minRestSlots} hint={S.minRestHint} htmlFor={`${uid}-rest`}>
-          <Input id={`${uid}-rest`} type="number" min={0} max={10} value={s.minRestSlots} onChange={(e) => setS({ ...s, minRestSlots: num(e.target.value, 0) })} />
+          <NumberInput id={`${uid}-rest`} min={0} max={10} value={s.minRestSlots} onChange={(minRestSlots) => setS({ ...s, minRestSlots })} />
         </Field>
       </div>
       <Checkbox label={S.assignReferees} checked={s.assignReferees} onChange={(e) => setS({ ...s, assignReferees: e.target.checked })} />

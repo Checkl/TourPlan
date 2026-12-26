@@ -1,10 +1,10 @@
 "use client";
 
+import { NumberInput } from "@/components/NumberInput";
 import { useState, useTransition, type ReactNode } from "react";
 import { Alert, Button, Card, Checkbox, Field, Input, cx } from "@/components/ui";
 import {
   FormatFields,
-  NumberInput,
   Segmented,
   formatSummary,
   initialFormatState,
@@ -45,7 +45,10 @@ export function Wizard() {
   // Spielmodus & Wertung
   const [format, setFormat] = useState<FormatState>(() => initialFormatState("INDOOR"));
   // Felder & Zeitplan
-  const [courts, setCourts] = useState<string[]>(["Feld 1", "Feld 2"]);
+  // Namen bleiben erhalten, auch wenn beim Tippen der Anzahl kurz weniger Felder gelten
+  const [courtNames, setCourtNames] = useState<string[]>([]);
+  const [courtCount, setCourtCount] = useState(2);
+  const courts = Array.from({ length: courtCount }, (_, i) => courtNames[i] ?? `Feld ${i + 1}`);
   const [matchSlotMinutes, setMatchSlotMinutes] = useState(20);
   const [breakMinutes, setBreakMinutes] = useState(0);
   const [minRestSlots, setMinRestSlots] = useState(0);
@@ -75,9 +78,8 @@ export function Wizard() {
     setDiscipline(d);
   }
 
-  function setCourtCount(n: number) {
-    const count = Math.max(1, Math.min(50, n));
-    setCourts((prev) => Array.from({ length: count }, (_, i) => prev[i] ?? `Feld ${i + 1}`));
+  function renameCourt(index: number, name: string) {
+    setCourtNames((prev) => Array.from({ length: Math.max(prev.length, courtCount) }, (_, i) => (i === index ? name : (prev[i] ?? `Feld ${i + 1}`))));
   }
 
   // Bei einer Ausschreibung gelten für alles Übrige die Standardwerte
@@ -223,12 +225,12 @@ export function Wizard() {
         {section === "courts" && (
           <>
             <Field label={w.courtCount}>
-              <NumberInput className="w-32" value={courts.length} min={1} max={50} onChange={setCourtCount} />
+              <NumberInput className="w-32" value={courtCount} min={1} max={50} onChange={setCourtCount} />
             </Field>
             <Field label={w.courtNames}>
               <div className="grid gap-2 sm:grid-cols-3">
                 {courts.map((c, i) => (
-                  <Input key={i} value={c} onChange={(e) => setCourts(courts.map((x, j) => (j === i ? e.target.value : x)))} />
+                  <Input key={i} value={c} onChange={(e) => renameCourt(i, e.target.value)} />
                 ))}
               </div>
             </Field>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useMemo, useState, useTransition } from "react";
+import { NumberInput } from "@/components/NumberInput";
 import { Alert, Button, Card, Checkbox, Field, Input, Select } from "@/components/ui";
 import { availableSources, sourceKey, stageTeamCount, tableGroups } from "@/lib/domain/stages/analyze";
 import {
@@ -149,12 +150,7 @@ export function StageEditor({
               </Select>
             </Field>
             <Field label={E.firstPlace}>
-              <Input
-                type="number"
-                min={1}
-                value={def.firstPlace ?? 1}
-                onChange={(e) => setDef({ ...def, firstPlace: Math.max(1, Number(e.target.value) || 1) })}
-              />
+              <NumberInput min={1} max={500} value={def.firstPlace ?? 1} onChange={(firstPlace) => setDef({ ...def, firstPlace })} />
             </Field>
           </div>
           <QuickFill>
@@ -362,7 +358,7 @@ function RoundRobinEditor({
         <div className="flex flex-wrap items-center gap-2">
           <label className="flex items-center gap-2 text-sm">
             {E.fillCount}
-            <Input type="number" min={1} max={32} className="w-20" value={count} onChange={(e) => setCount(Math.max(1, Math.min(32, Number(e.target.value) || 1)))} />
+            <NumberInput min={1} max={32} className="w-20" value={count} onChange={setCount} />
             {P.editor.groups}
           </label>
           <Button type="button" variant="secondary" onClick={() => setDef({ ...def, groups: fillGroupsFromSeeds(teamCount, names) })}>

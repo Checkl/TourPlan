@@ -1,5 +1,6 @@
 "use client";
 
+import { NumberInput } from "@/components/NumberInput";
 import { Checkbox, Field, Input, Select, cx } from "@/components/ui";
 import {
   TIE_BREAKERS,
@@ -184,31 +185,6 @@ export function Segmented<T extends string>({
         </button>
       ))}
     </div>
-  );
-}
-
-export function NumberInput({
-  value,
-  onChange,
-  min,
-  max,
-  className,
-}: {
-  value: number;
-  onChange: (v: number) => void;
-  min: number;
-  max: number;
-  className?: string;
-}) {
-  return (
-    <Input
-      type="number"
-      className={className}
-      min={min}
-      max={max}
-      value={value}
-      onChange={(e) => onChange(Math.max(min, Math.min(max, toInt(e.target.value, min))))}
-    />
   );
 }
 
