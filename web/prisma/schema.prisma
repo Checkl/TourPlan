@@ -69,6 +69,10 @@ model AppSettings {
   smtpPassEnc       String? // verschlüsselt, siehe src/lib/secretBox.ts
   mailFromName      String?
   mailFromAddress   String?
+  // Zentrale Bankverbindung für das Startgeld
+  paymentHolder     String?
+  paymentIban       String?
+  paymentBic        String?
   updatedAt         DateTime @updatedAt
 }
 
@@ -167,6 +171,7 @@ model Tournament {
   entryFeeCents             Int? // Startgeld je Team in Cent (leer = kein Startgeld)
   paymentMode               PaymentMode           @default(TRANSFER) // Überweisung oder Online-Zahlung
   paymentDeadlineDays       Int                   @default(3) // Online: Zahlungsfrist, wenn die Leitung ein Team bestätigt oder nachrücken lässt
+  paymentOwnAccount         Boolean               @default(false) // eigene Bankverbindung statt der zentralen aus AppSettings
   paymentHolder             String? // Kontoinhaber für die Überweisung
   paymentIban               String?
   paymentBic                String?

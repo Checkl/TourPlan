@@ -1,8 +1,8 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { AccountFields } from "@/components/AccountFields";
 import { Alert, Button, Card, Field, Input, cx, inputClass } from "@/components/ui";
-import { formatIban, isValidIban } from "@/lib/payment";
 import { t } from "@/i18n/de";
 import { savePaymentSettingsAction, type PaymentSettingsInput } from "./actions";
 
@@ -10,10 +10,13 @@ const P = t.payment;
 
 export function PaymentSettings({
   tournamentId,
+  central,
   onlineAvailable,
   initial,
 }: {
   tournamentId: string;
+  /** zentrale Bankverbindung aus der Verwaltung */
+  central: { holder: string; iban: string } | null;
   onlineAvailable: boolean;
   initial: PaymentSettingsInput;
 }) {
@@ -21,7 +24,6 @@ export function PaymentSettings({
   const [msg, setMsg] = useState<{ kind: "error" | "success"; text: string } | null>(null);
   const [pending, start] = useTransition();
   const set = (k: keyof PaymentSettingsInput, v: string) => setS((prev) => ({ ...prev, [k]: v }));
-  const ibanBad = s.iban.trim() !== "" && !isValidIban(s.iban);
 
   function save() {
     setMsg(null);
@@ -66,24 +68,30 @@ export function PaymentSettings({
             <Input inputMode="numeric" value={s.deadlineDays} onChange={(e) => set("deadlineDays", e.target.value)} />
           </Field>
         ) : (
-          <>
-            <Field label={P.holder}>
-              <Input value={s.holder} maxLength={70} onChange={(e) => set("holder", e.target.value)} />
-            </Field>
-            <Field label={P.iban} hint={ibanBad ? P.errors.iban : undefined}>
-              <Input
-                value={s.iban}
-                className={cx(ibanBad && "border-red-500")}
-                autoComplete="off"
-                spellCheck={false}
-                onChange={(e) => set("iban", e.target.value)}
-                onBlur={() => isValidIban(s.iban) && set("iban", formatIban(s.iban))}
-              />
-            </Field>
-            <Field label={P.bic}>
-              <Input value={s.bic} maxLength={11} autoComplete="off" spellCheck={false} onChange={(e) => set("bic", e.target.value)} />
-            </Field>
-          </>
+          <fieldset className="flex flex-col gap-2 sm:col-span-2">
+            <legend className="mb-2 text-sm font-semibold">{P.account}</legend>
+            {[false, true].map((own) => (
+              <label key={String(own)} className="flex items-start gap-3 text-sm">
+                <input
+                  type="radio"
+                  name="paymentAccount"
+                  className="mt-0.5"
+                  checked={s.ownAccount === own}
+                  disabled={!own && !central}
+                  onChange={() => setS((prev) => ({ ...prev, ownAccount: own }))}
+                />
+                <span>
+                  <span className="font-medium">{own ? P.accountOwn : P.accountCentral}</span>
+                  {!own && <span className="block text-xs text-zinc-500">{central ? `${central.holder} · ${central.iban}` : P.accountMissing}</span>}
+                </span>
+              </label>
+            ))}
+            {s.ownAccount && (
+              <div className="mt-2 grid gap-4 sm:grid-cols-2">
+                <AccountFields value={s} onChange={(patch) => setS((prev) => ({ ...prev, ...patch }))} />
+              </div>
+            )}
+          </fieldset>
         )}
       </div>
       <Field label={s.mode === "ONLINE" ? P.onlineNote : P.note}>

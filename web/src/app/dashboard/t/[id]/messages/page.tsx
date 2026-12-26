@@ -1,3 +1,4 @@
+import { withPaymentAccount } from "@/lib/appSettings";
 import { db } from "@/lib/db";
 import { requireTournamentAccess } from "@/lib/auth/access";
 import { mailConfigured } from "@/lib/mail";
@@ -18,10 +19,10 @@ function stillSending(history: { sent: number; failed: number; recipients: numbe
 export default async function MessagesPage({ params }: PageProps<"/dashboard/t/[id]/messages">) {
   const { id } = await params;
   await requireTournamentAccess(id);
-  const [tr, teams, history] = await Promise.all([
+  const [raw, teams, history] = await Promise.all([
     db.tournament.findUniqueOrThrow({
       where: { id },
-      select: { name: true, startsAt: true, location: true, entryFeeCents: true, paymentMode: true, paymentHolder: true, paymentIban: true, paymentBic: true, paymentNote: true },
+      select: { name: true, startsAt: true, location: true, entryFeeCents: true, paymentMode: true, paymentOwnAccount: true, paymentHolder: true, paymentIban: true, paymentBic: true, paymentNote: true },
     }),
     db.team.findMany({ where: { tournamentId: id }, select: { status: true, contactEmail: true, paidAt: true } }),
     db.tournamentMessage.findMany({
@@ -32,6 +33,7 @@ export default async function MessagesPage({ params }: PageProps<"/dashboard/t/[
     }),
   ]);
 
+  const tr = await withPaymentAccount(raw);
   const counts = {
     CONFIRMED: { mail: 0, none: 0, unpaidMail: 0 },
     PENDING: { mail: 0, none: 0, unpaidMail: 0 },

@@ -73,7 +73,38 @@ export function epcPayload(p: { holder: string; iban: string; bic?: string | nul
   ].join("\n");
 }
 
+export type PaymentAccount = { paymentHolder: string | null; paymentIban: string | null; paymentBic: string | null };
+export type AccountSource = PaymentAccount & { paymentOwnAccount: boolean };
+
+/**
+ * Gültige Bankverbindung einsetzen: die eigene des Turniers oder die zentrale aus der Verwaltung.
+ * accountResolved erzwingt über den Typ, dass niemand versehentlich die rohen Turnierdaten verwendet.
+ */
+export function resolveAccount<T extends AccountSource>(tr: T, central: PaymentAccount | null): T & { accountResolved: true } {
+  const a = tr.paymentOwnAccount ? tr : central;
+  return {
+    ...tr,
+    paymentHolder: a?.paymentHolder ?? null,
+    paymentIban: a?.paymentIban ?? null,
+    paymentBic: a?.paymentBic ?? null,
+    accountResolved: true,
+  };
+}
+
+/** Eingaben prüfen und vereinheitlichen; leer ist erlaubt, wenn nichts verlangt wird */
+export function parseAccount(input: { holder: string; iban: string; bic: string }, required: boolean): { account: PaymentAccount } | { error: "holder" | "iban" | "bic" } {
+  const holder = input.holder.trim().slice(0, 70);
+  const iban = normalizeIban(input.iban);
+  const bic = input.bic.replace(/\s+/g, "").toUpperCase();
+  if (required && !holder) return { error: "holder" };
+  if ((required || iban) && !isValidIban(iban)) return { error: "iban" };
+  if (bic && !isValidBic(bic)) return { error: "bic" };
+  return { account: { paymentHolder: holder || null, paymentIban: iban || null, paymentBic: bic || null } };
+}
+
+/** Zahlungsdaten eines Turniers mit gültiger Bankverbindung (siehe resolveAccount) */
 export type PaymentConfig = {
+  accountResolved: true;
   paymentMode: "TRANSFER" | "ONLINE";
   entryFeeCents: number | null;
   paymentHolder: string | null;

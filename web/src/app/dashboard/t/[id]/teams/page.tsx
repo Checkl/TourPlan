@@ -1,3 +1,4 @@
+import { withPaymentAccount } from "@/lib/appSettings";
 import { db } from "@/lib/db";
 import { requireTournamentAccess } from "@/lib/auth/access";
 import { freeSlots, occupiedSlots, parseFields } from "@/lib/domain/registration";
@@ -13,7 +14,7 @@ export default async function TeamsPage({ params }: PageProps<"/dashboard/t/[id]
   const { id } = await params;
   await requireTournamentAccess(id);
   await releaseExpired(id);
-  const tr = await db.tournament.findUniqueOrThrow({
+  const tr = await withPaymentAccount(await db.tournament.findUniqueOrThrow({
     where: { id },
     select: {
       slug: true,
@@ -22,13 +23,13 @@ export default async function TeamsPage({ params }: PageProps<"/dashboard/t/[id]
       registrationFields: true,
       teamMailsEnabled: true,
       entryFeeCents: true, paymentMode: true,
-      paymentHolder: true,
+      paymentOwnAccount: true, paymentHolder: true,
       paymentIban: true,
       paymentBic: true,
       paymentNote: true,
       teams: { orderBy: [{ registeredAt: "asc" }, { name: "asc" }] },
     },
-  });
+  }));
 
   const online = tr.paymentMode === "ONLINE" && paymentActive(tr);
   const byTeam = new Map(tr.teams.map((x) => [x.id, x]));

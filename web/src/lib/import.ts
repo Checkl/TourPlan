@@ -93,6 +93,8 @@ export async function importTournament(backup: z.infer<typeof backupSchema>, use
   tournament.slug = slug;
   // ältere Sicherungen kennen den Standardtext noch nicht: eigener Text gilt weiter allein
   if (!tr.registrationNotesMode && tr.registrationNotes) tournament.registrationNotesMode = "REPLACE";
+  // ebenso bei der Bankverbindung: eine eingetragene bleibt die des Turniers
+  if (tr.paymentOwnAccount === undefined && tr.paymentIban) tournament.paymentOwnAccount = true;
   tournament.printLogo = bytes(tr.printLogo);
   tournament.certBackground = bytes(tr.certBackground);
   tournament.heroImage = bytes(tr.heroImage);

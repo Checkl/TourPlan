@@ -4,14 +4,16 @@ import { formatDate, formatDateTime } from "@/lib/format";
 import { Card, PageTitle } from "@/components/ui";
 import { t } from "@/i18n/de";
 import { loadMailConfig } from "@/lib/mail";
-import { defaultRegistrationNotes } from "@/lib/appSettings";
+import { formatIban } from "@/lib/payment";
+import { defaultPaymentAccount, defaultRegistrationNotes } from "@/lib/appSettings";
 import { DefaultNotesForm } from "./DefaultNotesForm";
 import { MailSettingsForm } from "./MailSettingsForm";
+import { PaymentAccountForm } from "./PaymentAccountForm";
 import { InviteCreator, RevokeButton, UserActions } from "./AdminClient";
 
 export default async function AdminPage() {
   const me = await requireAdmin();
-  const [users, openInvites, defaultNotes, mail, settings] = await Promise.all([
+  const [users, openInvites, defaultNotes, mail, account, settings] = await Promise.all([
     db.user.findMany({ orderBy: { createdAt: "asc" }, select: { id: true, name: true, email: true, isAdmin: true, createdAt: true } }),
     db.accessLink.findMany({
       where: { purpose: "INVITE", usedAt: null, expiresAt: { gt: new Date() } },
@@ -19,6 +21,7 @@ export default async function AdminPage() {
     }),
     defaultRegistrationNotes(),
     loadMailConfig(),
+    defaultPaymentAccount(),
     db.appSettings.findUnique({
       where: { id: 1 },
       select: { smtpHost: true, smtpPort: true, smtpUser: true, smtpPassEnc: true, mailFromName: true, mailFromAddress: true },
@@ -56,6 +59,14 @@ export default async function AdminPage() {
         <h2 className="text-lg font-semibold">{t.admin.notesTitle}</h2>
         <p className="mb-4 text-xs text-zinc-500">{t.admin.notesHint}</p>
         <DefaultNotesForm initial={defaultNotes ?? ""} />
+      </Card>
+
+      <Card className="mb-6">
+        <h2 className="text-lg font-semibold">{t.admin.accountTitle}</h2>
+        <p className="mb-4 text-xs text-zinc-500">{t.admin.accountHint}</p>
+        <PaymentAccountForm
+          initial={{ holder: account?.paymentHolder ?? "", iban: account?.paymentIban ? formatIban(account.paymentIban) : "", bic: account?.paymentBic ?? "" }}
+        />
       </Card>
 
       <Card className="mb-6">

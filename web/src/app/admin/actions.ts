@@ -7,6 +7,7 @@ import { requireAdmin } from "@/lib/auth/session";
 import { z } from "zod";
 import { mailConfigured, mailLayout, sendMail } from "@/lib/mail";
 import { appOrigin } from "@/lib/print";
+import { parseAccount } from "@/lib/payment";
 import { formatDateTime } from "@/lib/format";
 import { NOTES_MAX } from "@/lib/domain/registrationNotes";
 import { t } from "@/i18n/de";
@@ -95,6 +96,24 @@ export async function saveDefaultNotesAction(text: string): Promise<{ error?: st
   if (!parsed.success) return { error: t.wizard.errors.generic };
   const registrationNotes = parsed.data.trim() || null;
   await db.appSettings.upsert({ where: { id: 1 }, create: { id: 1, registrationNotes }, update: { registrationNotes } });
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
+
+/** Zentrale Bankverbindung für das Startgeld speichern (alles leer = keine) */
+export async function savePaymentAccountAction(input: { holder: string; iban: string; bic: string }): Promise<{ error?: string; ok?: boolean }> {
+  await requireAdmin();
+  const empty = !input.holder.trim() && !input.iban.trim() && !input.bic.trim();
+  const parsed = parseAccount(input, !empty);
+  if ("error" in parsed) return { error: t.payment.errors[parsed.error] };
+  if (empty) {
+    // sonst verschwänden dort unbemerkt die Zahlungsinfos aus den Mails
+    const using = await db.tournament.count({
+      where: { paymentOwnAccount: false, paymentMode: "TRANSFER", entryFeeCents: { gt: 0 }, status: { not: "FINISHED" } },
+    });
+    if (using > 0) return { error: A.accountInUse(using) };
+  }
+  await db.appSettings.upsert({ where: { id: 1 }, create: { id: 1, ...parsed.account }, update: parsed.account });
   revalidatePath("/", "layout");
   return { ok: true };
 }

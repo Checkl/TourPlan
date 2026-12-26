@@ -88,6 +88,10 @@ export const de = {
   admin: {
     title: "Verwaltung",
     users: "Konten",
+    accountTitle: "Bankverbindung für das Startgeld",
+    accountHint: "Steht mit QR-Code in den Bestätigungsmails und nach der Anmeldung, wenn ein Turnier Startgeld per Überweisung verlangt. Jedes Turnier kann unter „Anmeldung“ stattdessen ein eigenes Konto angeben. Änderungen gelten sofort für alle neuen Mails, auch bei bereits angelegten Turnieren.",
+    accountInUse: (n: number) =>
+      `${n === 1 ? "Ein Turnier nutzt" : `${n} Turniere nutzen`} diese Bankverbindung noch für das Startgeld. Du kannst sie ändern, aber nicht löschen.`,
     mail: {
       title: "Mailversand",
       hint: "Zugang zum SMTP-Server für Einladungen, Bestätigungen und Nachrichten an Teams, z. B. von Brevo oder eurem Mailanbieter. Das Passwort wird verschlüsselt gespeichert und nicht wieder angezeigt.",
@@ -519,6 +523,10 @@ export const de = {
     onlineNotePlaceholder: "Bei einer Absage bis 14 Tage vorher erstatten wir das Startgeld.",
     fee: "Startgeld pro Team (€)",
     feeHint: "Leer = kein Startgeld",
+    account: "Bankverbindung",
+    accountCentral: "Zentrales Konto",
+    accountOwn: "Eigenes Konto für dieses Turnier",
+    accountMissing: "Noch nicht hinterlegt. Admins tragen es unter „Verwaltung“ ein.",
     holder: "Kontoinhaber",
     iban: "IBAN",
     bic: "BIC (optional)",
@@ -529,6 +537,7 @@ export const de = {
       holder: "Bitte den Kontoinhaber angeben.",
       iban: "Die IBAN ist ungültig – bitte prüfen.",
       bic: "Die BIC ist ungültig.",
+      noCentral: "Es ist kein zentrales Konto hinterlegt. Bitte ein eigenes Konto angeben.",
       deadline: "Die Zahlungsfrist muss zwischen 1 und 60 Tagen liegen.",
       onlineOff: "Online-Zahlung ist auf diesem Server nicht eingerichtet.",
       reservations: (n: number) =>

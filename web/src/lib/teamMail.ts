@@ -1,4 +1,5 @@
 import "server-only";
+import { withPaymentAccount } from "@/lib/appSettings";
 import { db } from "@/lib/db";
 import { formatDateTime } from "@/lib/format";
 import { mailConfigured, mailLayout, sendMail } from "@/lib/mail";
@@ -40,7 +41,7 @@ async function load(teamId: string) {
           teamMailTexts: true,
           entryFeeCents: true,
           paymentMode: true,
-          paymentHolder: true,
+          paymentOwnAccount: true, paymentHolder: true,
           paymentIban: true,
           paymentBic: true,
           paymentNote: true,
@@ -71,7 +72,7 @@ export async function sendTeamMail(teamId: string, kind: Kind, origin: string): 
   try {
     const team = await load(teamId);
     if (!team?.contactEmail || !team.tournament.teamMailsEnabled) return;
-    const tr = team.tournament;
+    const tr = await withPaymentAccount(team.tournament);
 
     const mailKind: MailKind =
       kind === "received"
@@ -190,7 +191,7 @@ export async function sendBroadcast(
           location: true,
           entryFeeCents: true,
           paymentMode: true,
-          paymentHolder: true,
+          paymentOwnAccount: true, paymentHolder: true,
           paymentIban: true,
           paymentBic: true,
           paymentNote: true,
@@ -199,7 +200,7 @@ export async function sendBroadcast(
     },
   });
   if (!msg) return;
-  const tr = msg.tournament;
+  const tr = await withPaymentAccount(msg.tournament);
   const teams = await db.team.findMany({ where: { id: { in: teamIds } }, select: { id: true, name: true, status: true, contactName: true, contactEmail: true, paidAt: true, reservedUntil: true } });
   let sent = 0;
   let failed = 0;

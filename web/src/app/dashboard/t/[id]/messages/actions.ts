@@ -3,6 +3,7 @@
 import { after } from "next/server";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { withPaymentAccount } from "@/lib/appSettings";
 import { db } from "@/lib/db";
 import { requireTournamentAccess } from "@/lib/auth/access";
 import { mailConfigured, sendMail } from "@/lib/mail";
@@ -28,7 +29,7 @@ type Result = { error?: string; ok?: string };
 
 async function context(tournamentId: string) {
   const { user } = await requireTournamentAccess(tournamentId);
-  const tr = await db.tournament.findUniqueOrThrow({
+  const tr = await withPaymentAccount(await db.tournament.findUniqueOrThrow({
     where: { id: tournamentId },
     select: {
       name: true,
@@ -37,12 +38,12 @@ async function context(tournamentId: string) {
       location: true,
       organizerEmail: true,
       entryFeeCents: true, paymentMode: true,
-      paymentHolder: true,
+      paymentOwnAccount: true, paymentHolder: true,
       paymentIban: true,
       paymentBic: true,
       paymentNote: true,
     },
-  });
+  }));
   return { user, tr, replyTo: tr.organizerEmail ?? user.email };
 }
 

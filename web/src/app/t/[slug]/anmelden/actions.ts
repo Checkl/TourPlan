@@ -1,6 +1,7 @@
 "use server";
 
 import { z } from "zod";
+import { withPaymentAccount } from "@/lib/appSettings";
 import { db } from "@/lib/db";
 import { redirect } from "next/navigation";
 import { RESERVATION_MINUTES, occupiedSlots, parseFields, statusForNewRegistration, validateFieldValues } from "@/lib/domain/registration";
@@ -53,7 +54,7 @@ export async function registerTeamAction(slug: string, _: RegisterState, formDat
   const result = await db.$transaction(async (tx) => {
     const rows = await tx.$queryRaw<{ id: string }[]>`SELECT id FROM "Tournament" WHERE slug = ${slug} FOR UPDATE`;
     if (rows.length === 0) return { error: p.errors.notPossible };
-    const tr = await tx.tournament.findUniqueOrThrow({ where: { id: rows[0].id } });
+    const tr = await withPaymentAccount(await tx.tournament.findUniqueOrThrow({ where: { id: rows[0].id } }), tx);
     if (tr.status === "DRAFT") return { error: p.errors.notPossible };
 
     const extra = validateFieldValues(parseFields(tr.registrationFields), extraRaw);

@@ -208,7 +208,7 @@ web/
   prisma/                 Datenbankschema und Migrationen
   src/app/                Seiten und Server Actions
     (auth)/               Login, Ersteinrichtung, Einladungslinks
-    admin/                Konten, Mailversand und appweiter Standardtext fürs Anmeldeformular
+    admin/                Konten, Mailversand, Bankverbindung und appweiter Standardtext fürs Anmeldeformular
     dashboard/            Turnierverwaltung für Organisatoren
     t/[slug]/             öffentliche Turnierseiten und Beamer
     e/[code]/             Ergebniseingabe und Live-Zählen per Code

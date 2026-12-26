@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { getPublicTournament } from "@/lib/public";
-import { defaultRegistrationNotes } from "@/lib/appSettings";
+import { defaultRegistrationNotes, withPaymentAccount } from "@/lib/appSettings";
 import { effectiveNotes } from "@/lib/domain/registrationNotes";
 import { freeSlots } from "@/lib/domain/registration";
 import { formatDateTime } from "@/lib/format";
@@ -14,7 +14,8 @@ const p = t.publicPage;
 
 export default async function RegisterPage({ params }: PageProps<"/t/[slug]/anmelden">) {
   const { slug } = await params;
-  const { tournament: tr, fields, state, occupied } = await getPublicTournament(slug);
+  const { tournament, fields, state, occupied } = await getPublicTournament(slug);
+  const tr = await withPaymentAccount(tournament);
   const canRegister = state === "OPEN" || state === "WAITLIST_ONLY";
   const notes = effectiveNotes(tr.registrationNotesMode, await defaultRegistrationNotes(), tr.registrationNotes);
   const waitlistOnly = state === "WAITLIST_ONLY";

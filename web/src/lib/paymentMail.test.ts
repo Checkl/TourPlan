@@ -4,7 +4,7 @@ vi.mock("server-only", () => ({}));
 const { paymentMailParts } = await import("./paymentMail");
 const { mailLayout } = await import("./mail");
 
-const cfg = { paymentMode: "ONLINE" as const, entryFeeCents: 2000, paymentHolder: "Verein", paymentIban: "DE89370400440532013000", paymentBic: null, paymentNote: "Hinweis" };
+const cfg = { accountResolved: true as const, paymentMode: "ONLINE" as const, entryFeeCents: 2000, paymentHolder: "Verein", paymentIban: "DE89370400440532013000", paymentBic: null, paymentNote: "Hinweis" };
 const url = "https://example.test/t/cup/zahlung/geheim";
 
 describe("paymentMailParts bei Online-Zahlung", () => {

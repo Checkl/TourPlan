@@ -1,4 +1,5 @@
 import { PrintHeader, PrintShell } from "@/components/print/PrintShell";
+import { withPaymentAccount } from "@/lib/appSettings";
 import { db } from "@/lib/db";
 import { requireTournamentAccess } from "@/lib/auth/access";
 import { formatDate, formatDateTime } from "@/lib/format";
@@ -21,7 +22,7 @@ export default async function ParticipantsPrintPage({ params, searchParams }: Pa
   const on = (k: string) => q[k] === "1";
   const statuses: ("CONFIRMED" | "PENDING" | "WAITLIST")[] = ["CONFIRMED", ...(on("wartend") ? (["PENDING"] as const) : []), ...(on("warteliste") ? (["WAITLIST"] as const) : [])];
 
-  const tr = await db.tournament.findUniqueOrThrow({
+  const tr = await withPaymentAccount(await db.tournament.findUniqueOrThrow({
     where: { id },
     select: {
       name: true,
@@ -29,7 +30,7 @@ export default async function ParticipantsPrintPage({ params, searchParams }: Pa
       location: true,
       registrationFields: true,
       entryFeeCents: true, paymentMode: true,
-      paymentHolder: true,
+      paymentOwnAccount: true, paymentHolder: true,
       paymentIban: true,
       paymentBic: true,
       paymentNote: true,
@@ -38,7 +39,7 @@ export default async function ParticipantsPrintPage({ params, searchParams }: Pa
         select: { id: true, name: true, status: true, contactName: true, contactEmail: true, extraFields: true, paidAt: true, registeredAt: true },
       },
     },
-  });
+  }));
   const teams = [...tr.teams].sort(
     (a, b) => STATUS_ORDER[a.status] - STATUS_ORDER[b.status] || a.name.localeCompare(b.name, "de", { sensitivity: "base", numeric: true }),
   );
