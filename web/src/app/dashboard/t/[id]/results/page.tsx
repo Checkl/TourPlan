@@ -21,6 +21,7 @@ export default async function ResultsPage({ params }: PageProps<"/dashboard/t/[i
       <ResultsClient
         tournamentId={id}
         rows={matchRows(ctx)}
+        courts={ctx.tr.courts.map((c) => ({ id: c.id, name: c.name }))}
         formats={stageFormats(ctx)}
         codeSettings={{ mode: ctx.tr.resultEntryMode === "CODES" ? "CODES" : "ADMIN_ONLY", type: codeType, codes, confirmWithPin: ctx.tr.confirmWithPin, pinLength: ctx.tr.pinLength }}
         pins={ctx.tr.resultEntryMode === "CODES" && ctx.tr.confirmWithPin ? await loadPins(id) : []}

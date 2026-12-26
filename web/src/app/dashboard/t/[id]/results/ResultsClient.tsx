@@ -1,9 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { Alert, Button, Card, Checkbox, Field, Select, buttonClass, cx } from "@/components/ui";
 import { ResultForm } from "@/components/ResultForm";
+import { LiveBadge } from "@/components/public/Live";
+import { resultGrid } from "@/lib/domain/results/grid";
+import { formatDate } from "@/lib/format";
 import type { MatchFormat } from "@/lib/domain/settings";
 import type { MatchRow } from "@/lib/results";
 import { t } from "@/i18n/de";
@@ -19,80 +22,176 @@ type TeamPin = { id: string; name: string; pin: string | null };
 export function ResultsClient({
   tournamentId,
   rows,
+  courts,
   formats,
   codeSettings,
   pins,
 }: {
   tournamentId: string;
   rows: MatchRow[];
+  courts: { id: string; name: string }[];
   formats: Formats;
   codeSettings: CodeSettings;
   pins: TeamPin[];
 }) {
-  const [onlyOpen, setOnlyOpen] = useState(true);
+  const [filter, setFilter] = useState<Filter>("open");
   const [editing, setEditing] = useState<string | null>(null);
-  const visible = onlyOpen ? rows.filter((r) => !r.finished) : rows;
+  const grid = resultGrid(rows, courts, FILTERS[filter]);
+  const row = rows.find((r) => r.dbId === editing);
+  const twoLines = grid.columns.some((c) => c.length > 1);
+  const manyDays = new Set(rows.map((r) => r.day).filter(Boolean)).size > 1;
 
   return (
     <div className="flex flex-col gap-6">
       <CodesCard tournamentId={tournamentId} settings={codeSettings} pins={pins} />
 
-      <div className="flex gap-1">
-        {[true, false].map((open) => (
-          <Button key={String(open)} variant={onlyOpen === open ? "primary" : "secondary"} onClick={() => setOnlyOpen(open)}>
-            {open ? R.filterOpen : R.filterAll} ({open ? rows.filter((r) => !r.finished).length : rows.length})
+      <div className="flex flex-wrap gap-1">
+        {(Object.keys(FILTERS) as Filter[]).map((f) => (
+          <Button key={f} variant={filter === f ? "primary" : "secondary"} aria-pressed={filter === f} onClick={() => setFilter(f)}>
+            {R.filter[f]} ({rows.filter(FILTERS[f]).length})
           </Button>
         ))}
       </div>
 
       {rows.length === 0 && <p className="text-sm text-zinc-500">{R.noMatches}</p>}
-      <ul className="flex flex-col gap-2">
-        {visible.map((r) => (
-          <li key={r.dbId}>
-            <Card className={cx("flex flex-col gap-3 p-4", editing === r.dbId && "border-brand-500")}>
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <div className="text-xs text-zinc-500">
-                    {[r.number ? t.schedule.match(r.number) : R.unscheduled, r.time, r.court, r.title].filter(Boolean).join(" · ")}
-                  </div>
-                  <div className="font-medium">
-                    {r.a} <span className="text-zinc-400">{t.schedule.vs}</span> {r.b}
-                  </div>
-                  {r.referee && <div className="text-xs text-zinc-500">{R.referee(r.referee)}</div>}
-                  {r.finished && r.enteredBy && <div className="text-xs text-zinc-500">{R.enteredBy(r.enteredBy, r.enteredAt ?? "")}</div>}
-                </div>
-                <div className="flex items-center gap-3">
-                  {r.result && <span className="font-display tabular-nums text-sm font-semibold">{r.result}</span>}
-                  {editing !== r.dbId &&
-                    (r.teamsKnown ? (
-                      <Button variant={r.finished ? "secondary" : "primary"} onClick={() => setEditing(r.dbId)}>
-                        {r.finished ? R.edit : R.enter}
-                      </Button>
-                    ) : (
-                      <span className="text-xs text-zinc-500">{R.teamsUnknown}</span>
+      {rows.length > 0 && !rows.some(FILTERS[filter]) && <p className="text-sm text-zinc-500">{R.filterEmpty[filter]}</p>}
+
+      {grid.rows.length > 0 && (
+        <div className="overflow-x-auto">
+          <table className="w-full table-fixed border-separate border-spacing-1 text-sm" style={{ minWidth: `${4 + grid.columns.length * 10}rem` }}>
+            <thead>
+              <tr className="text-left text-xs text-zinc-500">
+                <th className={cx(timeCell, "font-semibold")}>{t.schedule.time}</th>
+                {grid.columns.map((c) => (
+                  <th key={c[0].id} className="px-2 py-1 font-semibold">
+                    {c.map((x) => x.name).join(" / ")}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            {grid.rows.map((g, i) => (
+              <tbody key={g.slot}>
+                {manyDays && g.day && g.day !== grid.rows[i - 1]?.day && (
+                  <tr>
+                    <th colSpan={grid.columns.length + 1} className="px-2 pt-4 pb-1 text-left font-semibold">
+                      <span className="sticky left-2">{formatDate(g.day)}</span>
+                    </th>
+                  </tr>
+                )}
+                {g.lines.map((line, l) => (
+                  <tr key={l}>
+                    {l === 0 && (
+                      <th rowSpan={g.lines.length} className={cx(timeCell, "pt-3 align-top font-display font-semibold tabular-nums")}>
+                        {g.time ?? "–"}
+                      </th>
+                    )}
+                    {line.map((m, c) => (
+                      <td key={c} className="h-px p-0 align-top">
+                        {m && <MatchCell m={m} showCourt={twoLines} onOpen={() => setEditing(m.dbId)} />}
+                      </td>
                     ))}
-                </div>
-              </div>
-              {editing === r.dbId && (
-                <>
-                  <ResultForm
-                    format={formats[r.stageId].format}
-                    knockout={formats[r.stageId].knockout}
-                    teamA={r.a}
-                    teamB={r.b}
-                    initial={r.sets}
-                    onSubmit={(sets, o) => saveResultAction(tournamentId, r.dbId, sets, o.force, o.confirmCascade)}
-                    onDone={() => setEditing(null)}
-                    onCancel={() => setEditing(null)}
-                  />
-                  {r.finished && <ClearResult tournamentId={tournamentId} matchId={r.dbId} onDone={() => setEditing(null)} />}
-                </>
-              )}
-            </Card>
-          </li>
-        ))}
-      </ul>
+                  </tr>
+                ))}
+              </tbody>
+            ))}
+          </table>
+        </div>
+      )}
+
+      {grid.unplaced.length > 0 && (
+        <section className="flex flex-col gap-2">
+          <h2 className="font-semibold">{R.unscheduled}</h2>
+          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+            {grid.unplaced.map((m) => (
+              <MatchCell key={m.dbId} m={m} showCourt onOpen={() => setEditing(m.dbId)} />
+            ))}
+          </div>
+        </section>
+      )}
+
+      {row && <EntryDialog key={row.dbId} tournamentId={tournamentId} row={row} formats={formats} onClose={() => setEditing(null)} />}
     </div>
+  );
+}
+
+type Filter = "open" | "finished" | "all";
+const FILTERS: Record<Filter, (r: MatchRow) => boolean> = { open: (r) => !r.finished, finished: (r) => r.finished, all: () => true };
+
+// Die Uhrzeit bleibt beim seitlichen Scrollen stehen
+const timeCell = "sticky left-0 z-10 w-14 bg-zinc-50 px-1 py-1 text-left outline-4 outline-zinc-50 dark:bg-zinc-950 dark:outline-zinc-950";
+
+/** Ein Spiel in der Tabelle; Antippen öffnet die Eingabe */
+function MatchCell({ m, showCourt, onOpen }: { m: MatchRow; showCourt: boolean; onOpen: () => void }) {
+  const side = (name: string, s: "A" | "B") => (
+    <span className="flex items-baseline justify-between gap-2">
+      <span className={cx("min-w-0 break-words", m.winner === s && "font-semibold", !(s === "A" ? m.teamA : m.teamB) && "text-zinc-500")}>{name}</span>
+      {m.score && <span className="font-display font-semibold tabular-nums">{m.score[s === "A" ? 0 : 1]}</span>}
+    </span>
+  );
+  return (
+    <button
+      type="button"
+      disabled={!m.teamsKnown}
+      onClick={onOpen}
+      className={cx(
+        "flex h-full w-full flex-col gap-1 rounded-lg border p-2 text-left transition-colors",
+        !m.teamsKnown && "border-dashed border-zinc-300 dark:border-zinc-700",
+        m.teamsKnown && "hover:border-brand-500",
+        m.teamsKnown && (m.finished ? "border-zinc-200 dark:border-zinc-800" : "border-zinc-300 bg-paper dark:border-zinc-700 dark:bg-zinc-900"),
+      )}
+    >
+      <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-zinc-500">
+        {[showCourt && m.court, m.number && t.schedule.match(m.number), m.title].filter(Boolean).join(" · ")}
+        {m.status === "LIVE" && <LiveBadge />}
+      </span>
+      {side(m.a, "A")}
+      {side(m.b, "B")}
+      {m.setDetail && <span className="font-display text-xs text-zinc-500 tabular-nums">{m.setDetail}</span>}
+      {m.referee && !m.finished && <span className="text-xs text-zinc-500">{R.referee(m.referee)}</span>}
+      {m.teamsKnown && <span className="mt-auto pt-1 text-xs font-semibold text-brand-700 dark:text-brand-400">{m.finished ? R.edit : R.enter}</span>}
+    </button>
+  );
+}
+
+/** Eingabe als Dialog, damit die Tabelle beim Eintragen stehen bleibt */
+function EntryDialog({ tournamentId, row, formats, onClose }: { tournamentId: string; row: MatchRow; formats: Formats; onClose: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    el?.showModal();
+    // gleich lostippen können
+    el?.querySelector("input")?.focus();
+    return () => el?.close();
+  }, []);
+  return (
+    <dialog
+      ref={ref}
+      aria-labelledby="entry-title"
+      onCancel={onClose}
+      className="m-auto w-[calc(100%-2rem)] max-w-md rounded-2xl border border-zinc-200 bg-paper p-5 text-inherit backdrop:bg-black/50 dark:border-zinc-800 dark:bg-zinc-900"
+    >
+      <div className="flex flex-col gap-4">
+        <div>
+          <p className="text-xs text-zinc-500">{[row.number ? t.schedule.match(row.number) : R.unscheduled, row.time, row.court, row.title].filter(Boolean).join(" · ")}</p>
+          <h2 id="entry-title" className="font-semibold">
+            {row.a} <span className="font-normal text-zinc-400">{t.schedule.vs}</span> {row.b}
+          </h2>
+          {row.referee && <p className="text-xs text-zinc-500">{R.referee(row.referee)}</p>}
+          {row.finished && row.enteredBy && <p className="text-xs text-zinc-500">{R.enteredBy(row.enteredBy, row.enteredAt ?? "")}</p>}
+        </div>
+        <ResultForm
+          format={formats[row.stageId].format}
+          knockout={formats[row.stageId].knockout}
+          teamA={row.a}
+          teamB={row.b}
+          initial={row.sets}
+          onSubmit={(sets, o) => saveResultAction(tournamentId, row.dbId, sets, o.force, o.confirmCascade)}
+          onDone={onClose}
+          onCancel={onClose}
+        />
+        {row.finished && <ClearResult tournamentId={tournamentId} matchId={row.dbId} onDone={onClose} />}
+      </div>
+    </dialog>
   );
 }
 
