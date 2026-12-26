@@ -11,7 +11,7 @@ const G = t.tournament.tabGroups;
 
 // Reiter des Turnier-Dashboards: auf großen Bildschirmen als Seitenleiste mit Gruppen,
 // auf kleinen als waagerecht scrollbare Leiste
-export function TournamentNav() {
+export function TournamentNav({ players = false }: { players?: boolean }) {
   const pathname = usePathname();
   const { id } = useParams<{ id: string }>();
   const base = `/dashboard/t/${id}`;
@@ -22,6 +22,7 @@ export function TournamentNav() {
         { href: base, label: T.overview },
         { href: `${base}/settings`, label: T.settings },
         { href: `${base}/registration`, label: T.registration },
+        ...(players ? [{ href: `${base}/players`, label: T.players }] : []),
         { href: `${base}/teams`, label: T.teams },
         { href: `${base}/phases`, label: T.phases },
         { href: `${base}/schedule`, label: T.schedule },

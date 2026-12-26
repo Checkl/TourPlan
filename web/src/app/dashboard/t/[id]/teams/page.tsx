@@ -27,7 +27,8 @@ export default async function TeamsPage({ params }: PageProps<"/dashboard/t/[id]
       paymentIban: true,
       paymentBic: true,
       paymentNote: true,
-      teams: { orderBy: [{ registeredAt: "asc" }, { name: "asc" }] },
+      registrationMode: true,
+      teams: { orderBy: [{ registeredAt: "asc" }, { name: "asc" }], include: { players: { orderBy: { name: "asc" }, select: { name: true } } } },
     },
   }));
 
@@ -52,6 +53,7 @@ export default async function TeamsPage({ params }: PageProps<"/dashboard/t/[id]
   const teams: TeamRow[] = tr.teams.map((tm) => ({
     id: tm.id,
     name: tm.name,
+    members: tm.players.map((x) => x.name),
     contactName: tm.contactName ?? "",
     contactEmail: tm.contactEmail ?? "",
     status: tm.status,
@@ -68,6 +70,8 @@ export default async function TeamsPage({ params }: PageProps<"/dashboard/t/[id]
     })(),
   }));
 
+  const byPlayer = tr.registrationMode === "PLAYERS"; // Plätze und Startgeld gelten dann pro Person
+  const maxTeams = byPlayer ? null : tr.maxTeams;
   const occupied = occupiedSlots(tr.teams);
 
   return (
@@ -75,11 +79,11 @@ export default async function TeamsPage({ params }: PageProps<"/dashboard/t/[id]
       tournamentId={id}
       teams={teams}
       fields={parseFields(tr.registrationFields)}
-      maxTeams={tr.maxTeams}
-      free={freeSlots(tr.maxTeams, occupied)}
+      maxTeams={maxTeams}
+      free={freeSlots(maxTeams, occupied)}
       occupied={occupied}
       mailEnabled={(await mailConfigured()) && tr.teamMailsEnabled}
-      payment={paymentActive(tr)}
+      payment={paymentActive(tr) && !byPlayer}
       online={online && availableProviders().length > 0}
       review={review}
     />

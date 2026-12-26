@@ -13,6 +13,8 @@ type Status = "PENDING" | "CONFIRMED" | "WAITLIST";
 export type TeamRow = {
   id: string;
   name: string;
+  /** ausgeloste Spieler:innen */
+  members: string[];
   contactName: string;
   contactEmail: string;
   status: Status;
@@ -204,6 +206,7 @@ function TeamItem({
               </span>
             )}
           </div>
+          {team.members.length > 0 && <div className="text-sm">{team.members.join(", ")}</div>}
           <div className="text-xs text-zinc-500">
             {[team.contactName, team.contactEmail].filter(Boolean).join(" · ")}
             {(team.contactName || team.contactEmail) && " · "}

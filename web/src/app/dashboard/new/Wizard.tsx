@@ -13,6 +13,7 @@ import {
   type Discipline,
   type FormatState,
 } from "@/components/FormatFields";
+import { TEAM_SIZE_MAX, TEAM_SIZE_MIN } from "@/lib/domain/playerDraw";
 import { type CreateTournamentInput } from "@/lib/domain/settings";
 import { t } from "@/i18n/de";
 import { createTournamentAction } from "./actions";
@@ -21,6 +22,7 @@ type EntryMode = CreateTournamentInput["resultEntryMode"];
 type Section = "basics" | "format" | "courts" | "entry" | "registration" | "summary";
 
 const w = t.wizard;
+const S = t.players.settings;
 const FULL: Section[] = ["basics", "format", "courts", "entry", "summary"];
 const LATER: Section[] = ["basics", "registration", "summary"];
 
@@ -53,6 +55,9 @@ export function Wizard() {
   const [registrationEnabled, setRegistrationEnabled] = useState(false);
   const [opensAt, setOpensAt] = useState("");
   const [closesAt, setClosesAt] = useState("");
+  const [registrationMode, setRegistrationMode] = useState<"TEAMS" | "PLAYERS">("TEAMS");
+  const [teamSize, setTeamSize] = useState("4");
+  const [maxPlayers, setMaxPlayers] = useState("");
   const [maxTeams, setMaxTeams] = useState("");
   const [waitlistEnabled, setWaitlistEnabled] = useState(true);
   const [needsApproval, setNeedsApproval] = useState(false);
@@ -62,6 +67,7 @@ export function Wizard() {
   const labels = setupLater ? w.stepsLater : w.steps;
   const section = sections[step];
   const timed = !setupLater && format.formatType === "TIMED";
+  const byPlayer = registrationMode === "PLAYERS";
   const registrationOn = setupLater || registrationEnabled;
 
   function changeDiscipline(d: Discipline) {
@@ -93,7 +99,10 @@ export function Wizard() {
     registrationEnabled: registrationOn,
     registrationOpensAt: registrationOn ? orNull(opensAt) : null,
     registrationClosesAt: registrationOn ? orNull(closesAt) : null,
-    maxTeams: registrationOn && maxTeams ? toInt(maxTeams, 0) || null : null,
+    registrationMode: registrationOn ? registrationMode : "TEAMS",
+    teamSize: registrationOn && byPlayer ? toInt(teamSize, 0) : 4,
+    maxPlayers: registrationOn && byPlayer && maxPlayers ? toInt(maxPlayers, 0) || null : null,
+    maxTeams: registrationOn && !byPlayer && maxTeams ? toInt(maxTeams, 0) || null : null,
     waitlistEnabled,
     registrationNeedsApproval: needsApproval,
     showTeamList,
@@ -115,6 +124,16 @@ export function Wizard() {
 
   const registrationFields = (
     <>
+      <Field label={S.mode} hint={byPlayer ? S.hint : undefined}>
+        <Segmented
+          value={registrationMode}
+          onChange={setRegistrationMode}
+          options={[
+            ["TEAMS", S.modes.TEAMS],
+            ["PLAYERS", S.modes.PLAYERS],
+          ]}
+        />
+      </Field>
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label={w.registrationOpensAt}>
           <Input type="datetime-local" value={opensAt} onChange={(e) => setOpensAt(e.target.value)} />
@@ -123,12 +142,23 @@ export function Wizard() {
           <Input type="datetime-local" value={closesAt} onChange={(e) => setClosesAt(e.target.value)} />
         </Field>
       </div>
-      <Field label={w.maxTeams}>
-        <Input className="w-32" type="number" min={2} value={maxTeams} onChange={(e) => setMaxTeams(e.target.value)} />
-      </Field>
+      {byPlayer ? (
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label={S.teamSize}>
+            <Input className="w-32" type="number" min={TEAM_SIZE_MIN} max={TEAM_SIZE_MAX} value={teamSize} onChange={(e) => setTeamSize(e.target.value)} />
+          </Field>
+          <Field label={S.maxPlayers}>
+            <Input className="w-32" type="number" min={4} value={maxPlayers} onChange={(e) => setMaxPlayers(e.target.value)} />
+          </Field>
+        </div>
+      ) : (
+        <Field label={w.maxTeams}>
+          <Input className="w-32" type="number" min={2} value={maxTeams} onChange={(e) => setMaxTeams(e.target.value)} />
+        </Field>
+      )}
       <Checkbox label={w.waitlistEnabled} checked={waitlistEnabled} onChange={(e) => setWaitlistEnabled(e.target.checked)} />
       <Checkbox label={w.needsApproval} checked={needsApproval} onChange={(e) => setNeedsApproval(e.target.checked)} />
-      <Checkbox label={w.showTeamList} checked={showTeamList} onChange={(e) => setShowTeamList(e.target.checked)} />
+      <Checkbox label={byPlayer ? S.showList : w.showTeamList} checked={showTeamList} onChange={(e) => setShowTeamList(e.target.checked)} />
       <p className="text-xs text-zinc-500">{w.extraFieldsLater}</p>
     </>
   );
@@ -303,7 +333,7 @@ function Summary({ input, setupLater }: { input: CreateTournamentInput; setupLat
     iso ? new Date(iso).toLocaleString("de-DE", { dateStyle: "medium", timeStyle: "short" }) : w.notSet;
   const mf = input.matchFormat;
   const registration = input.registrationEnabled
-    ? w.registrationSummary(fmt(input.registrationOpensAt), fmt(input.registrationClosesAt), input.maxTeams, input.waitlistEnabled)
+    ? (input.registrationMode === "PLAYERS" ? `${w.playerSummary(input.teamSize, input.maxPlayers)} · ` : "") + w.registrationSummary(fmt(input.registrationOpensAt), fmt(input.registrationClosesAt), input.maxTeams, input.waitlistEnabled)
     : t.common.no;
   const rows: [string, ReactNode][] = [
     [w.name, input.name],

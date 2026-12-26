@@ -32,6 +32,9 @@ export default async function RegistrationPage({
           registrationOpensAt: dateToLocalInput(tr.registrationOpensAt) || null,
           registrationClosesAt:
             dateToLocalInput(tr.registrationClosesAt) || null,
+          registrationMode: tr.registrationMode,
+          teamSize: tr.teamSize,
+          maxPlayers: tr.maxPlayers,
           maxTeams: tr.maxTeams,
           waitlistEnabled: tr.waitlistEnabled,
           registrationNeedsApproval: tr.registrationNeedsApproval,
@@ -44,6 +47,7 @@ export default async function RegistrationPage({
       <PaymentSettings
         tournamentId={id}
         central={central ? { holder: central.paymentHolder ?? "", iban: formatIban(central.paymentIban ?? "") } : null}
+        players={tr.registrationMode === "PLAYERS"}
         onlineAvailable={availableProviders().length > 0}
         initial={{
           mode: tr.paymentMode,
@@ -59,6 +63,7 @@ export default async function RegistrationPage({
       <TeamMailSettings
         tournamentId={id}
         tournamentName={tr.name}
+        players={tr.registrationMode === "PLAYERS"}
         mailConfigured={await mailConfigured()}
         initial={{
           enabled: tr.teamMailsEnabled,

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { TEAM_SIZE_MAX, TEAM_SIZE_MIN } from "./playerDraw";
 import { LOCAL_INPUT_RE } from "@/lib/timezone";
 
 /** Ortszeit des Turniers im Format YYYY-MM-DDTHH:mm */
@@ -72,6 +73,8 @@ export const defaultScoring: Scoring = {
 
 // ---------- Turnier anlegen (Assistent) ----------
 
+const teamSizeError = `Die Teamgröße muss zwischen ${TEAM_SIZE_MIN} und ${TEAM_SIZE_MAX} liegen.`;
+
 export const createTournamentSchema = z
   .object({
     name: z.string().trim().min(2).max(100),
@@ -93,6 +96,9 @@ export const createTournamentSchema = z
     registrationEnabled: z.boolean(),
     registrationOpensAt: localDateTime.nullable(),
     registrationClosesAt: localDateTime.nullable(),
+    registrationMode: z.enum(["TEAMS", "PLAYERS"]).default("TEAMS"),
+    teamSize: z.number(teamSizeError).int(teamSizeError).min(TEAM_SIZE_MIN, teamSizeError).max(TEAM_SIZE_MAX, teamSizeError).default(4),
+    maxPlayers: z.number().int().min(4).max(1000).nullable().default(null),
     maxTeams: z.number().int().min(2).max(500).nullable(),
     waitlistEnabled: z.boolean(),
     registrationNeedsApproval: z.boolean(),

@@ -27,6 +27,14 @@ async function TournamentHeader({ params }: { params: Promise<{ id: string }> })
   );
 }
 
+/** Reiter „Spieler:innen“ nur bei Einzelanmeldung */
+async function NavWithMode({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  await requireTournamentAccess(id);
+  const { registrationMode } = await db.tournament.findUniqueOrThrow({ where: { id }, select: { registrationMode: true } });
+  return <TournamentNav players={registrationMode === "PLAYERS"} />;
+}
+
 export default function TournamentLayout({ children, params }: LayoutProps<"/dashboard/t/[id]">) {
   return (
     <main className="mx-auto w-full max-w-[1600px] px-4 pt-6 pb-24 sm:px-6 sm:pt-8 lg:px-10">
@@ -34,7 +42,9 @@ export default function TournamentLayout({ children, params }: LayoutProps<"/das
         <TournamentHeader params={params} />
       </Suspense>
       <div className="lg:grid lg:grid-cols-[13rem_minmax(0,1fr)] lg:items-start lg:gap-8">
-        <TournamentNav />
+        <Suspense fallback={<TournamentNav />}>
+          <NavWithMode params={params} />
+        </Suspense>
         <div className="min-w-0">{children}</div>
       </div>
     </main>

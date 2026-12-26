@@ -15,7 +15,7 @@ export default async function TournamentPage({ params }: PageProps<"/dashboard/t
     include: {
       courts: { orderBy: { order: "asc" } },
       members: { include: { user: { select: { id: true, name: true, email: true } } }, orderBy: { addedAt: "asc" } },
-      _count: { select: { teams: true } },
+      _count: { select: { teams: true, players: true } },
     },
   });
   const isOwner = role === "OWNER";
@@ -26,14 +26,17 @@ export default async function TournamentPage({ params }: PageProps<"/dashboard/t
   ]);
   const C = t.tournament.checklistSteps;
   const base = `/dashboard/t/${id}`;
+  const byPlayer = tr.registrationMode === "PLAYERS";
+  const drawn = byPlayer ? await db.team.count({ where: { tournamentId: id, fromDraw: true } }) : 0;
   const checklist = [
     {
       href: `${base}/registration`,
       label: C.registration.label,
       done: tr.registrationEnabled,
-      text: tr.registrationEnabled ? C.registration.done(tr._count.teams) : C.registration.todo,
+      text: tr.registrationEnabled ? (byPlayer ? C.players.registered(tr._count.players) : C.registration.done(tr._count.teams)) : C.registration.todo,
     },
     { href: `${base}/settings`, label: C.settings.label, done: null, text: C.settings.hint },
+    ...(byPlayer ? [{ href: `${base}/players`, label: C.players.label, done: drawn > 0, text: drawn ? C.players.done(drawn) : C.players.todo }] : []),
     { href: `${base}/teams`, label: C.teams.label, done: confirmed >= 2, text: confirmed ? C.teams.done(confirmed) : C.teams.todo },
     { href: `${base}/phases`, label: C.phases.label, done: stages > 0, text: stages ? C.phases.done(stages) : C.phases.todo },
     { href: `${base}/schedule`, label: C.schedule.label, done: scheduled > 0, text: scheduled ? C.schedule.done(scheduled) : C.schedule.todo },

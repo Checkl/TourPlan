@@ -16,15 +16,17 @@ function stillSending(history: { sent: number; failed: number; recipients: numbe
   return history.some((m) => m.sent + m.failed < m.recipients && m.createdAt.getTime() > cutoff);
 }
 
-export default async function MessagesPage({ params }: PageProps<"/dashboard/t/[id]/messages">) {
+export default async function MessagesPage({ params, searchParams }: PageProps<"/dashboard/t/[id]/messages">) {
   const { id } = await params;
   await requireTournamentAccess(id);
-  const [raw, teams, history] = await Promise.all([
+  const { vorlage } = await searchParams;
+  const [raw, teams, people, history] = await Promise.all([
     db.tournament.findUniqueOrThrow({
       where: { id },
-      select: { name: true, startsAt: true, location: true, entryFeeCents: true, paymentMode: true, paymentOwnAccount: true, paymentHolder: true, paymentIban: true, paymentBic: true, paymentNote: true, resultEntryMode: true, confirmWithPin: true, pinLength: true },
+      select: { registrationMode: true, name: true, startsAt: true, location: true, entryFeeCents: true, paymentMode: true, paymentOwnAccount: true, paymentHolder: true, paymentIban: true, paymentBic: true, paymentNote: true, resultEntryMode: true, confirmWithPin: true, pinLength: true },
     }),
     db.team.findMany({ where: { tournamentId: id }, select: { status: true, contactEmail: true, paidAt: true } }),
+    db.player.findMany({ where: { tournamentId: id }, select: { status: true, email: true, paidAt: true } }),
     db.tournamentMessage.findMany({
       where: { tournamentId: id },
       orderBy: { createdAt: "desc" },
@@ -39,9 +41,10 @@ export default async function MessagesPage({ params }: PageProps<"/dashboard/t/[
     PENDING: { mail: 0, none: 0, unpaidMail: 0 },
     WAITLIST: { mail: 0, none: 0, unpaidMail: 0 },
   };
-  for (const tm of teams) {
-    counts[tm.status][tm.contactEmail ? "mail" : "none"]++;
-    if (tm.contactEmail && !tm.paidAt) counts[tm.status].unpaidMail++;
+  const players = tr.registrationMode === "PLAYERS";
+  for (const tm of players ? people : teams.map((x) => ({ ...x, email: x.contactEmail }))) {
+    counts[tm.status][tm.email ? "mail" : "none"]++;
+    if (tm.email && !tm.paidAt) counts[tm.status].unpaidMail++;
   }
   const running = stillSending(history);
 
@@ -49,6 +52,8 @@ export default async function MessagesPage({ params }: PageProps<"/dashboard/t/[
     <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
       <MessageForm
         tournamentId={id}
+        players={players}
+        template={players && vorlage === "teams" ? T.teamsTemplate : null}
         tournamentName={tr.name}
         datum={tr.startsAt ? formatDateTime(tr.startsAt) : ""}
         ort={tr.location ?? ""}
@@ -73,7 +78,7 @@ export default async function MessagesPage({ params }: PageProps<"/dashboard/t/[
                     <summary className="cursor-pointer list-none">
                       <span className="font-medium">{m.subject}</span>
                       <span className="block text-xs text-zinc-500">
-                        {T.historyMeta(formatDateTime(m.createdAt), m.sentBy?.name ?? null, m.audience.map((a) => T.statusLabel[a]).join(", "))}
+                        {T.historyMeta(formatDateTime(m.createdAt), m.sentBy?.name ?? null, m.audience.map((a) => (players ? T.playerStatusLabel : T.statusLabel)[a]).join(", "))}
                       </span>
                       <span className={done && m.failed ? "text-xs text-red-700 dark:text-red-400" : "text-xs text-zinc-500"}>
                         {done ? T.done(m.sent, m.failed) : T.progress(m.sent + m.failed, m.recipients)}

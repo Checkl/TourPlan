@@ -11,12 +11,15 @@ const P = t.payment;
 export function PaymentSettings({
   tournamentId,
   central,
+  players,
   onlineAvailable,
   initial,
 }: {
   tournamentId: string;
   /** zentrale Bankverbindung aus der Verwaltung */
   central: { holder: string; iban: string } | null;
+  /** Einzelanmeldung: Startgeld pro Person, nur Überweisung */
+  players: boolean;
   onlineAvailable: boolean;
   initial: PaymentSettingsInput;
 }) {
@@ -48,19 +51,20 @@ export function PaymentSettings({
               name="paymentMode"
               className="mt-0.5"
               checked={s.mode === m}
-              disabled={m === "ONLINE" && !onlineAvailable && s.mode !== "ONLINE"}
+              disabled={m === "ONLINE" && (!onlineAvailable || players) && s.mode !== "ONLINE"}
               onChange={() => set("mode", m)}
             />
             <span>
               <span className="font-medium">{P.modes[m].label}</span>
               <span className="block text-xs text-zinc-500">{P.modes[m].hint}</span>
-              {m === "ONLINE" && !onlineAvailable && <span className="block text-xs text-amber-700 dark:text-amber-400">{P.onlineOff}</span>}
+              {m === "ONLINE" && players && <span className="block text-xs text-amber-700 dark:text-amber-400">{t.players.settings.onlineOff}</span>}
+              {m === "ONLINE" && !players && !onlineAvailable && <span className="block text-xs text-amber-700 dark:text-amber-400">{P.onlineOff}</span>}
             </span>
           </label>
         ))}
       </fieldset>
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label={P.fee} hint={P.feeHint}>
+        <Field label={players ? t.players.settings.fee : P.fee} hint={P.feeHint}>
           <Input inputMode="decimal" placeholder="20,00" value={s.fee} onChange={(e) => set("fee", e.target.value)} />
         </Field>
         {s.mode === "ONLINE" ? (

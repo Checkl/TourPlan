@@ -26,11 +26,13 @@ export default async function TeamSheetsPage({ params, searchParams }: PageProps
   const sp = await searchParams;
   await requireTournamentAccess(id);
   await ensureEntryAccess(id);
-  const [data, info, origin] = await Promise.all([
+  const [data, info, drawn, origin] = await Promise.all([
     loadPrint(id),
     db.tournament.findUniqueOrThrow({ where: { id }, select: { status: true, schedulePublished: true, organizerEmail: true, breakMinutes: true, teamSheetNote: true } }),
+    db.team.findMany({ where: { tournamentId: id, players: { some: {} } }, select: { id: true, players: { orderBy: { name: "asc" }, select: { name: true } } } }),
     appOrigin(),
   ]);
+  const members = new Map(drawn.map((x) => [x.id, x.players.map((y) => y.name).join(", ")]));
   const { ctx, placed } = data;
   const codes = ctx.tr.resultEntryMode === "CODES";
   const pins = new Map(codes && ctx.tr.confirmWithPin ? (await loadPins(id)).map((x) => [x.id, x.pin]) : []);
@@ -70,6 +72,7 @@ export default async function TeamSheetsPage({ params, searchParams }: PageProps
                 <div className="min-w-0">
                   <div className="truncate text-xs text-zinc-600">{ctx.tr.name}</div>
                   <h2 className="truncate text-2xl font-bold">{team.name}</h2>
+                  {members.get(team.id) && <div className="line-clamp-2 text-xs">{members.get(team.id)}</div>}
                 </div>
                 <div className="max-w-[45%] shrink-0 text-right text-xs">
                   {data.meta.startsAt && <div className="font-semibold">{formatDateTime(data.meta.startsAt)}</div>}

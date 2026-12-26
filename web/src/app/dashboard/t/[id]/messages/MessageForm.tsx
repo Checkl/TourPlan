@@ -12,6 +12,8 @@ type Status = "CONFIRMED" | "PENDING" | "WAITLIST";
 const STATUSES: Status[] = ["CONFIRMED", "PENDING", "WAITLIST"];
 
 export function MessageForm({
+  players,
+  template,
   tournamentId,
   tournamentName,
   datum,
@@ -22,6 +24,10 @@ export function MessageForm({
   online,
   pinLength,
 }: {
+  /** Einzelanmeldung: Nachricht geht an die Spieler:innen statt an die Teams */
+  players: boolean;
+  /** vorausgefüllter Text */
+  template: { subject: string; body: string } | null;
   tournamentId: string;
   tournamentName: string;
   datum: string;
@@ -35,8 +41,8 @@ export function MessageForm({
 }) {
   const router = useRouter();
   const [audience, setAudience] = useState<Status[]>(["CONFIRMED"]);
-  const [subject, setSubject] = useState("");
-  const [body, setBody] = useState("Hallo {name},\n\n");
+  const [subject, setSubject] = useState(template?.subject ?? "");
+  const [body, setBody] = useState(template?.body ?? "Hallo {name},\n\n");
   const [withLink, setWithLink] = useState(true);
   const [onlyUnpaid, setOnlyUnpaid] = useState(false);
   const [withPayment, setWithPayment] = useState(false);
@@ -48,7 +54,7 @@ export function MessageForm({
   const recipients = audience.reduce((n, s) => n + (unpaidOnly ? counts[s].unpaidMail : counts[s].mail), 0);
   const withoutMail = audience.reduce((n, s) => n + counts[s].none, 0);
   const input = { subject, body, audience, withLink, onlyUnpaid: unpaidOnly, withPayment: payment && withPayment };
-  const vars = { ...t.teamMail.example, platz: "", turnier: tournamentName, datum, ort, verwendungszweck: "TURNIER " + t.teamMail.example.team, ...(pinLength ? { pin: T.examplePin(pinLength) } : {}) };
+  const vars = { ...t.teamMail.example, platz: "", turnier: tournamentName, datum, ort, verwendungszweck: "TURNIER " + (players ? t.teamMail.example.name : t.teamMail.example.team), ...(players ? { mitspieler: T.exampleMates } : {}), ...(pinLength ? { pin: T.examplePin(pinLength) } : {}) };
   const filled = subject.trim() && body.trim();
 
   const toggle = (s: Status) => setAudience((a) => (a.includes(s) ? a.filter((x) => x !== s) : [...a, s]));
@@ -78,8 +84,8 @@ export function MessageForm({
   return (
     <Card className="flex flex-col gap-4">
       <div>
-        <h2 className="text-lg font-semibold">{T.title}</h2>
-        <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{T.intro}</p>
+        <h2 className="text-lg font-semibold">{players ? T.playerTitle : T.title}</h2>
+        <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{players ? T.playerIntro : T.intro}</p>
       </div>
       {!mailConfigured && <Alert kind="info">{T.mailOff}</Alert>}
 
@@ -89,16 +95,16 @@ export function MessageForm({
           {STATUSES.map((s) => (
             <Checkbox
               key={s}
-              label={T.audienceOption(T.statusLabel[s], counts[s].mail + counts[s].none)}
+              label={T.audienceOption((players ? T.playerStatusLabel : T.statusLabel)[s], counts[s].mail + counts[s].none)}
               checked={audience.includes(s)}
               onChange={() => toggle(s)}
             />
           ))}
         </div>
-        {payment && <Checkbox label={t.payment.onlyUnpaid} checked={onlyUnpaid} onChange={(e) => setOnlyUnpaid(e.target.checked)} />}
+        {payment && <Checkbox label={players ? T.playerOnlyUnpaid : t.payment.onlyUnpaid} checked={onlyUnpaid} onChange={(e) => setOnlyUnpaid(e.target.checked)} />}
         <p className="text-xs text-zinc-500">
           {T.recipients(recipients)}
-          {withoutMail > 0 && ` · ${T.noEmail(withoutMail)}`}
+          {withoutMail > 0 && ` · ${(players ? T.playerNoEmail : T.noEmail)(withoutMail)}`}
         </p>
       </fieldset>
 
@@ -110,7 +116,7 @@ export function MessageForm({
       </Field>
       <p className="text-xs text-zinc-500">
         <span className="font-medium">{T.placeholders}</span>{" "}
-        {[...T.placeholderList, ...(pinLength ? [T.pinPlaceholder] : [])].map(([code, label], i) => (
+        {[...(players ? T.playerPlaceholderList : T.placeholderList), ...(pinLength ? [T.pinPlaceholder] : [])].map(([code, label], i) => (
           <span key={code}>
             {i > 0 && " · "}
             <code className="rounded bg-zinc-100 px-1 dark:bg-zinc-800">{code}</code> {label}
@@ -138,7 +144,7 @@ export function MessageForm({
       <div className="flex flex-wrap items-center gap-2">
         {confirming ? (
           <>
-            <span className="text-sm font-medium">{T.confirmSend(recipients)}</span>
+            <span className="text-sm font-medium">{(players ? T.playerConfirmSend : T.confirmSend)(recipients)}</span>
             <Button disabled={pending} onClick={send}>
               {T.confirmYes}
             </Button>

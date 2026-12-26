@@ -2,6 +2,8 @@
 
 import { useState, useTransition } from "react";
 import { Alert, Button, Card, Checkbox, Field, Input, Select, inputClass } from "@/components/ui";
+import { Segmented } from "@/components/FormatFields";
+import { TEAM_SIZE_MAX, TEAM_SIZE_MIN } from "@/lib/domain/playerDraw";
 import { NotesPreview } from "@/components/NotesPreview";
 import { FIELD_TYPES, type RegistrationField } from "@/lib/domain/registration";
 import { NOTES_MAX, NOTES_MODES, effectiveNotes } from "@/lib/domain/registrationNotes";
@@ -10,6 +12,7 @@ import { saveRegistrationSettingsAction, type RegistrationSettingsInput } from "
 
 const r = t.registration;
 const w = t.wizard;
+const S = t.players.settings;
 
 type Settings = Omit<RegistrationSettingsInput, "registrationFields"> & { registrationFields: RegistrationField[] };
 
@@ -32,6 +35,7 @@ export function RegistrationSettings({
   const [pending, start] = useTransition();
   const set = <K extends keyof Settings>(k: K, v: Settings[K]) => setS((prev) => ({ ...prev, [k]: v }));
 
+  const byPlayer = s.registrationMode === "PLAYERS";
   const mode = s.registrationNotesMode;
   const fields = s.registrationFields;
   const setFields = (f: RegistrationField[]) => set("registrationFields", f);
@@ -69,6 +73,16 @@ export function RegistrationSettings({
             </a>
           </p>
         )}
+        <Field label={S.mode} hint={byPlayer ? S.hint : undefined}>
+          <Segmented
+            value={s.registrationMode}
+            onChange={(v) => set("registrationMode", v)}
+            options={[
+              ["TEAMS", S.modes.TEAMS],
+              ["PLAYERS", S.modes.PLAYERS],
+            ]}
+          />
+        </Field>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label={w.registrationOpensAt} hint={r.emptyMeansNow}>
             <Input
@@ -85,28 +99,52 @@ export function RegistrationSettings({
             />
           </Field>
         </div>
-        <Field label={w.maxTeams}>
-          <Input
-            className="w-32"
-            type="number"
-            min={2}
-            value={s.maxTeams ?? ""}
-            onChange={(e) => set("maxTeams", e.target.value === "" ? null : parseInt(e.target.value, 10) || null)}
-          />
-        </Field>
+        {byPlayer ? (
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label={S.teamSize}>
+              <Input
+                className="w-32"
+                type="number"
+                min={TEAM_SIZE_MIN}
+                max={TEAM_SIZE_MAX}
+                value={s.teamSize || ""}
+                onChange={(e) => set("teamSize", parseInt(e.target.value, 10) || 0)}
+              />
+            </Field>
+            <Field label={S.maxPlayers}>
+              <Input
+                className="w-32"
+                type="number"
+                min={4}
+                value={s.maxPlayers ?? ""}
+                onChange={(e) => set("maxPlayers", e.target.value === "" ? null : parseInt(e.target.value, 10) || null)}
+              />
+            </Field>
+          </div>
+        ) : (
+          <Field label={w.maxTeams}>
+            <Input
+              className="w-32"
+              type="number"
+              min={2}
+              value={s.maxTeams ?? ""}
+              onChange={(e) => set("maxTeams", e.target.value === "" ? null : parseInt(e.target.value, 10) || null)}
+            />
+          </Field>
+        )}
         <Checkbox label={w.waitlistEnabled} checked={s.waitlistEnabled} onChange={(e) => set("waitlistEnabled", e.target.checked)} />
         <Checkbox
           label={w.needsApproval}
           checked={s.registrationNeedsApproval}
           onChange={(e) => set("registrationNeedsApproval", e.target.checked)}
         />
-        <Checkbox label={w.showTeamList} checked={s.showTeamList} onChange={(e) => set("showTeamList", e.target.checked)} />
+        <Checkbox label={byPlayer ? S.showList : w.showTeamList} checked={s.showTeamList} onChange={(e) => set("showTeamList", e.target.checked)} />
       </Card>
 
       <Card className="flex flex-col gap-4">
         <div>
           <h2 className="font-semibold">{r.fieldsTitle}</h2>
-          <p className="text-xs text-zinc-500">{r.fieldsHint}</p>
+          <p className="text-xs text-zinc-500">{byPlayer ? S.fieldsHint : r.fieldsHint}</p>
         </div>
         {fields.map((f, i) => (
           <div key={f.id} className="flex flex-col gap-3 rounded-md border border-zinc-200 p-4 dark:border-zinc-800">

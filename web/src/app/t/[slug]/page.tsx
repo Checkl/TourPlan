@@ -14,7 +14,7 @@ const p = t.publicPage;
 
 export default async function PublicTournamentPage({ params }: PageProps<"/t/[slug]">) {
   const { slug } = await params;
-  const [{ tournament: tr, occupied, state }, header] = await Promise.all([getPublicTournament(slug), getPublicHeader(slug)]);
+  const [{ tournament: tr, players, occupied, state }, header] = await Promise.all([getPublicTournament(slug), getPublicHeader(slug)]);
   const canRegister = state === "OPEN" || state === "WAITLIST_ONLY";
   const results = header.schedulePublished ? await getPublicResults(header.id) : null;
   const hasMatches = !!results && results.matches.length > 0;
@@ -49,7 +49,7 @@ export default async function PublicTournamentPage({ params }: PageProps<"/t/[sl
           </div>
           {canRegister && (
             <Link href={`/t/${tr.slug}/anmelden`} className={buttonClass("primary", "w-full sm:w-auto")}>
-              {state === "WAITLIST_ONLY" ? p.submitWaitlist : p.register}
+              {state === "WAITLIST_ONLY" ? p.submitWaitlist : players ? t.players.register : p.register}
             </Link>
           )}
         </Card>
@@ -74,11 +74,14 @@ export default async function PublicTournamentPage({ params }: PageProps<"/t/[sl
       {tr.showTeamList && !started && (
         <section className="mt-8">
           <h2 className="mb-3 text-xl font-semibold">{p.teamList}</h2>
-          {tr.teams.length === 0 ? (
+          {players && !tr.teams.some((x) => x.status === "CONFIRMED") ? (
+            <PlayerLists players={players} />
+          ) : tr.teams.length === 0 ? (
             <p className="text-sm text-zinc-500">{p.noTeams}</p>
           ) : (
             <div className="flex flex-col gap-4">
-              <TeamList title={t.teams.sections.CONFIRMED} names={confirmed.map((x) => x.name)} />
+              <TeamList title={t.teams.sections.CONFIRMED} names={confirmed.map((x) => x.name)} members={players ? confirmed.map((x) => players.filter((y) => y.teamId === x.id).map((y) => y.name)) : undefined} />
+              {players && <TeamList title={t.players.noTeamYet} names={players.filter((x) => x.status === "CONFIRMED" && !x.teamId).map((x) => x.name)} />}
               <TeamList title={t.teams.sections.PENDING} names={pending.map((x) => x.name)} />
               <TeamList title={t.teams.sections.WAITLIST} names={waitlist.map((x) => x.name)} numbered />
             </div>
@@ -96,7 +99,20 @@ export default async function PublicTournamentPage({ params }: PageProps<"/t/[sl
   );
 }
 
-function TeamList({ title, names, numbered }: { title: string; names: string[]; numbered?: boolean }) {
+function PlayerLists({ players }: { players: { name: string; status: "CONFIRMED" | "PENDING" | "WAITLIST" }[] }) {
+  if (players.length === 0) return <p className="text-sm text-zinc-500">{p.noTeams}</p>;
+  const names = (s: "CONFIRMED" | "PENDING" | "WAITLIST") => players.filter((x) => x.status === s).map((x) => x.name);
+  return (
+    <div className="flex flex-col gap-4">
+      <p className="text-sm text-zinc-600 dark:text-zinc-400">{t.players.publicHint}</p>
+      <TeamList title={t.players.sections.CONFIRMED} names={names("CONFIRMED")} />
+      <TeamList title={t.players.sections.PENDING} names={names("PENDING")} />
+      <TeamList title={t.players.sections.WAITLIST} names={names("WAITLIST")} numbered />
+    </div>
+  );
+}
+
+function TeamList({ title, names, numbered, members }: { title: string; names: string[]; numbered?: boolean; members?: string[][] }) {
   if (names.length === 0) return null;
   const List = numbered ? "ol" : "ul";
   return (
@@ -106,7 +122,10 @@ function TeamList({ title, names, numbered }: { title: string; names: string[]; 
       </h3>
       <List className={numbered ? "list-decimal pl-5 text-sm" : "grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"}>
         {names.map((n, i) => (
-          <li key={`${n}-${i}`}>{n}</li>
+          <li key={`${n}-${i}`}>
+            {n}
+            {members?.[i] && members[i].length > 0 && <span className="block text-xs text-zinc-500">{members[i].join(", ")}</span>}
+          </li>
         ))}
       </List>
     </Card>

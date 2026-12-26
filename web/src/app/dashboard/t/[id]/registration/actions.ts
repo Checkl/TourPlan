@@ -5,6 +5,7 @@ import { z } from "zod";
 import { defaultPaymentAccount } from "@/lib/appSettings";
 import { db } from "@/lib/db";
 import { requireTournamentAccess } from "@/lib/auth/access";
+import { TEAM_SIZE_MAX, TEAM_SIZE_MIN } from "@/lib/domain/playerDraw";
 import { registrationFieldsSchema } from "@/lib/domain/registration";
 import { NOTES_MAX, NOTES_MODES } from "@/lib/domain/registrationNotes";
 import { localDateTime } from "@/lib/domain/settings";
@@ -15,11 +16,16 @@ import { availableProviders } from "@/lib/payments/providers";
 import { releaseExpired } from "@/lib/payments/service";
 import { compactMailTexts, mailTextsSchema, type MailTexts } from "@/lib/teamMailTexts";
 
+const S = t.players.settings;
+
 const settingsSchema = z
   .object({
     registrationEnabled: z.boolean(),
     registrationOpensAt: localDateTime.nullable(),
     registrationClosesAt: localDateTime.nullable(),
+    registrationMode: z.enum(["TEAMS", "PLAYERS"]),
+    teamSize: z.number(S.errors.teamSize).int(S.errors.teamSize).min(TEAM_SIZE_MIN, S.errors.teamSize).max(TEAM_SIZE_MAX, S.errors.teamSize),
+    maxPlayers: z.number().int().min(4).max(1000).nullable(),
     maxTeams: z.number().int().min(2).max(500).nullable(),
     waitlistEnabled: z.boolean(),
     registrationNeedsApproval: z.boolean(),
@@ -42,6 +48,13 @@ export async function saveRegistrationSettingsAction(
   const parsed = settingsSchema.safeParse(input);
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? t.wizard.errors.generic };
   const d = parsed.data;
+  const current = await db.tournament.findUniqueOrThrow({ where: { id: tournamentId }, select: { registrationMode: true, paymentMode: true, entryFeeCents: true } });
+  if (d.registrationMode !== current.registrationMode) {
+    if (d.registrationMode === "PLAYERS") {
+      if (current.paymentMode === "ONLINE" && current.entryFeeCents) return { error: S.errors.online };
+      if ((await db.team.count({ where: { tournamentId, viaForm: true } })) > 0) return { error: S.errors.hasTeams };
+    } else if ((await db.player.count({ where: { tournamentId } })) > 0) return { error: S.errors.hasPlayers };
+  }
   await db.tournament.update({
     where: { id: tournamentId },
     data: {
@@ -84,6 +97,8 @@ export async function savePaymentSettingsAction(tournamentId: string, input: Pay
   const mode = input.mode === "ONLINE" ? "ONLINE" : "TRANSFER";
   const deadline = Number(input.deadlineDays);
   if (mode === "ONLINE") {
+    const { registrationMode } = await db.tournament.findUniqueOrThrow({ where: { id: tournamentId }, select: { registrationMode: true } });
+    if (cents && registrationMode === "PLAYERS") return { error: S.onlineOff };
     if (cents && availableProviders().length === 0) return { error: P.onlineOff };
     if (!Number.isInteger(deadline) || deadline < 1 || deadline > 60) return { error: P.deadline };
   }

@@ -44,6 +44,7 @@ async function context(tournamentId: string) {
       paymentIban: true,
       paymentBic: true,
       paymentNote: true,
+      registrationMode: true,
       resultEntryMode: true, confirmWithPin: true, pinLength: true,
     },
   }));
@@ -72,22 +73,25 @@ export async function sendTestMessageAction(tournamentId: string, input: Message
   if (!p.data) return { error: p.error };
   const pinProblem = pinError(p.data, tr);
   if (pinProblem) return { error: pinProblem };
-  const sample = await db.team.findFirst({
+  // Bei Einzelanmeldung nur Beispieldaten: keine echten Namen in Testmails nötig
+  const sample = tr.registrationMode === "PLAYERS" ? null : await db.team.findFirst({
     where: { tournamentId, status: { in: p.data.audience }, contactEmail: { not: null }, ...(p.data.onlyUnpaid ? { paidAt: null } : {}) },
     orderBy: { registeredAt: "asc" },
     select: { name: true, contactName: true },
   });
+  const players = tr.registrationMode === "PLAYERS";
   const vars = {
     name: sample?.contactName || sample?.name || t.teamMail.example.name,
-    team: sample?.name ?? t.teamMail.example.team,
+    team: (players ? null : sample?.name) ?? t.teamMail.example.team,
+    ...(players ? { mitspieler: T.exampleMates } : {}),
     turnier: tr.name,
     platz: "",
     datum: tr.startsAt ? formatDateTime(tr.startsAt) : "",
     ort: tr.location ?? "",
-    verwendungszweck: paymentReference(tr.slug, sample?.name ?? t.teamMail.example.team),
+    verwendungszweck: paymentReference(tr.slug, sample?.name ?? (players ? t.teamMail.example.name : t.teamMail.example.team)),
     pin: T.examplePin(tr.pinLength), // nie der echte PIN eines Teams
   };
-  const pay = p.data.withPayment ? await paymentMailParts(tr, tr.slug, vars.team, { url: `${await appOrigin()}/t/${tr.slug}`, until: null }) : null;
+  const pay = p.data.withPayment ? await paymentMailParts(tr, tr.slug, players ? vars.name : vars.team, { url: `${await appOrigin()}/t/${tr.slug}`, until: null }) : null;
   const mail = buildBroadcastMail(p.data, vars, tr, await appOrigin(), pay);
   try {
     await sendMail({ to: user.email, replyTo, ...mail, subject: T.testPrefix + mail.subject });
@@ -112,11 +116,12 @@ export async function sendMessageAction(tournamentId: string, input: MessageInpu
   const lastHour = await db.tournamentMessage.count({ where: { tournamentId, createdAt: { gt: new Date(Date.now() - 3600_000) } } });
   if (lastHour >= 10) return { error: T.tooMany };
 
-  const teams = await db.team.findMany({
-    where: { tournamentId, status: { in: p.data.audience }, contactEmail: { not: null }, ...(p.data.onlyUnpaid ? { paidAt: null } : {}) },
-    select: { id: true },
-  });
-  if (teams.length === 0) return { error: T.noRecipients };
+  const players = tr.registrationMode === "PLAYERS";
+  const where = { tournamentId, status: { in: p.data.audience }, ...(p.data.onlyUnpaid ? { paidAt: null } : {}) };
+  const recipients = players
+    ? await db.player.findMany({ where: { ...where, email: { not: null } }, select: { id: true } })
+    : await db.team.findMany({ where: { ...where, contactEmail: { not: null } }, select: { id: true } });
+  if (recipients.length === 0) return { error: T.noRecipients };
 
   const msg = await db.tournamentMessage.create({
     data: {
@@ -125,13 +130,13 @@ export async function sendMessageAction(tournamentId: string, input: MessageInpu
       body: p.data.body,
       audience: p.data.audience,
       sentById: user.id,
-      recipients: teams.length,
+      recipients: recipients.length,
     },
   });
   const origin = await appOrigin();
-  const ids = teams.map((x) => x.id);
-  const opts = { withLink: p.data.withLink, withPayment: p.data.withPayment };
+  const ids = recipients.map((x) => x.id);
+  const opts = { withLink: p.data.withLink, withPayment: p.data.withPayment, players };
   after(() => sendBroadcast(msg.id, ids, opts, replyTo, origin));
   revalidatePath(`/dashboard/t/${tournamentId}/messages`);
-  return { ok: T.sending(teams.length) };
+  return { ok: (players ? T.playerSending : T.sending)(recipients.length) };
 }

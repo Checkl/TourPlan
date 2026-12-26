@@ -22,6 +22,7 @@ const backupSchema = z.object({
       slug: z.string(),
       courts: rows,
       teams: rows,
+      players: rows.default([]), // ältere Sicherungen kennen keine Einzelanmeldung
       stages: z.array(
         z.object({ id: z.string(), groups: rows, slots: rows, matches: z.array(z.object({ id: z.string(), sets: rows }).passthrough()) }).passthrough(),
       ),
@@ -76,6 +77,7 @@ export async function importTournament(backup: z.infer<typeof backupSchema>, use
   add(src);
   src.courts.forEach(add);
   src.teams.forEach(add);
+  src.players.forEach(add);
   for (const s of src.stages) {
     add(s);
     s.groups.forEach(add);
@@ -103,13 +105,14 @@ export async function importTournament(backup: z.infer<typeof backupSchema>, use
   await db.$transaction(
     async (tx) => {
       await tx.tournament.create({ data: { ...(tournament as Prisma.TournamentUncheckedCreateInput), members: { create: { userId, role: "OWNER" } } } });
-      const many = async <K extends "court" | "team" | "stage" | "group" | "slot" | "match" | "setScore">(model: K, data: Row[]) => {
+      const many = async <K extends "court" | "team" | "player" | "stage" | "group" | "slot" | "match" | "setScore">(model: K, data: Row[]) => {
         if (data.length === 0) return;
         // eslint-disable-next-line @typescript-eslint/no-explicit-any -- Daten sind auf die Modellspalten reduziert
         await (tx[model] as any).createMany({ data });
       };
       await many("court", tr.courts.map((c) => pick(c, S.CourtScalarFieldEnum, ["accessCode"])));
       await many("team", tr.teams.map((x) => pick(x, S.TeamScalarFieldEnum, ["accessCode", "resultPin", "payToken", "reservedUntil", "reservedByOrganizer"])));
+      await many("player", tr.players.map((x) => pick(x, S.PlayerScalarFieldEnum)));
       await many("stage", stages.map((s) => jsonNulls(pick(s, S.StageScalarFieldEnum), ["matchFormat"])));
       await many("group", stages.flatMap((s) => s.groups.map((g) => pick(g, S.GroupScalarFieldEnum))));
       await many("slot", stages.flatMap((s) => s.slots.map((x) => pick(x, S.SlotScalarFieldEnum))));

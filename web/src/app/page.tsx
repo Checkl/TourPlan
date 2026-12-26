@@ -3,7 +3,7 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { db } from "@/lib/db";
 import { cx } from "@/components/ui";
-import { occupiedSlots, registrationState } from "@/lib/domain/registration";
+import { occupiedSlots, registrationState, withCapacity } from "@/lib/domain/registration";
 import { formatDateTime } from "@/lib/format";
 import { isHex, textOnPrimary } from "@/lib/publicTheme";
 import logo from "../../public/logo.png";
@@ -30,13 +30,16 @@ async function loadListed() {
       registrationOpensAt: true,
       registrationClosesAt: true,
       maxTeams: true,
+      registrationMode: true,
+      maxPlayers: true,
+      players: { where: { status: { not: "WAITLIST" } }, select: { id: true } },
       waitlistEnabled: true,
       registrationNeedsApproval: true,
       teams: { select: { status: true, reservedUntil: true } },
     },
   });
-  return rows.map(({ teams, ...tr }) => {
-    const state = registrationState(tr, occupiedSlots(teams));
+  return rows.map(({ teams, players, ...tr }) => {
+    const state = registrationState(withCapacity(tr), tr.registrationMode === "PLAYERS" ? players.length : occupiedSlots(teams));
     return { ...tr, teamCount: teams.filter((x) => x.status === "CONFIRMED").length, registrationOpen: state === "OPEN" || state === "WAITLIST_ONLY" };
   });
 }

@@ -75,6 +75,11 @@ export type RegistrationConfig = {
   registrationNeedsApproval: boolean;
 };
 
+/** Obergrenze je nach Anmeldeart: Teams oder einzelne Personen (dann steht maxPlayers in maxTeams) */
+export function withCapacity<T extends { registrationMode: string; maxTeams: number | null; maxPlayers: number | null }>(tr: T): T {
+  return tr.registrationMode === "PLAYERS" ? { ...tr, maxTeams: tr.maxPlayers } : tr;
+}
+
 /** Zahl der Teams, die einen Platz belegen: bestätigt, auf Bestätigung wartend oder für die Zahlung reserviert */
 export function occupiedSlots(teams: { status: string; reservedUntil: Date | null }[], now = new Date()): number {
   return teams.filter((x) => holdsSlot(x, now)).length;

@@ -2,8 +2,9 @@ import "server-only";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth/session";
+import { shortName } from "@/lib/domain/playerDraw";
 import { finalView, loadResultsContext, matchRows, standingsView, type MatchRow } from "@/lib/results";
-import { occupiedSlots, parseFields, registrationState } from "@/lib/domain/registration";
+import { occupiedSlots, parseFields, registrationState, withCapacity } from "@/lib/domain/registration";
 
 /**
  * Darf die aktuelle Person die öffentlichen Seiten sehen? Entwürfe nur die Turnierleitung und Admins (als Vorschau).
@@ -28,16 +29,22 @@ export async function getPublicTournament(slug: string) {
         select: { id: true, name: true, status: true, registeredAt: true, reservedUntil: true },
         orderBy: { registeredAt: "asc" },
       },
+      players: { select: { name: true, status: true, teamId: true }, orderBy: { registeredAt: "asc" } },
     },
   });
   // Entwürfe nur für die Turnierleitung (die Prüfung muss hier sitzen: Seiten rendern parallel zum Layout)
   if (!tr || !(await publicVisibility(tr))) notFound();
-  const occupied = occupiedSlots(tr.teams);
+  const byPlayer = tr.registrationMode === "PLAYERS";
+  const occupied = byPlayer ? tr.players.filter((x) => x.status !== "WAITLIST").length : occupiedSlots(tr.teams);
+  const { players, ...rest } = tr;
   return {
-    tournament: tr,
+    // Bei Einzelanmeldung steht in maxTeams die Obergrenze für Personen
+    tournament: withCapacity(rest),
+    // öffentlich nur Vorname und Anfangsbuchstabe
+    players: byPlayer ? players.map((x) => ({ ...x, name: shortName(x.name) })) : null,
     fields: parseFields(tr.registrationFields),
     occupied,
-    state: registrationState(tr, occupied),
+    state: registrationState(withCapacity(tr), occupied),
   };
 }
 

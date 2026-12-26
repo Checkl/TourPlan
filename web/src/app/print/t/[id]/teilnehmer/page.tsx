@@ -28,6 +28,7 @@ export default async function ParticipantsPrintPage({ params, searchParams }: Pa
       name: true,
       startsAt: true,
       location: true,
+      registrationMode: true,
       registrationFields: true,
       entryFeeCents: true, paymentMode: true,
       paymentOwnAccount: true, paymentHolder: true,
@@ -40,7 +41,15 @@ export default async function ParticipantsPrintPage({ params, searchParams }: Pa
       },
     },
   }));
-  const teams = [...tr.teams].sort(
+  const byPlayer = tr.registrationMode === "PLAYERS";
+  const people = byPlayer
+    ? await db.player.findMany({ where: { tournamentId: id, status: { in: statuses } }, include: { team: { select: { name: true } } } })
+    : [];
+  // Bei Einzelanmeldung eine Zeile pro Person, mit ausgelostem Team statt Ansprechperson
+  const entries = byPlayer
+    ? people.map((x) => ({ ...x, teamName: x.team?.name ?? "–", contactName: null, contactEmail: x.email }))
+    : tr.teams.map((x) => ({ ...x, teamName: null }));
+  const teams = entries.sort(
     (a, b) => STATUS_ORDER[a.status] - STATUS_ORDER[b.status] || a.name.localeCompare(b.name, "de", { sensitivity: "base", numeric: true }),
   );
   const fields = on("angaben") ? parseFields(tr.registrationFields) : [];
@@ -51,7 +60,7 @@ export default async function ParticipantsPrintPage({ params, searchParams }: Pa
 
   const confirmed = teams.filter((x) => x.status === "CONFIRMED");
   const paidCount = confirmed.filter((x) => x.paidAt).length;
-  const sub = [tr.startsAt ? formatDate(tr.startsAt) : null, tr.location, P.summary(teams.length)].filter(Boolean).join(" · ");
+  const sub = [tr.startsAt ? formatDate(tr.startsAt) : null, tr.location, (byPlayer ? P.playerSummary : P.summary)(teams.length)].filter(Boolean).join(" · ");
 
   const box = <span className="inline-block size-4 border border-zinc-500 align-middle" aria-hidden="true" />;
 
@@ -60,18 +69,19 @@ export default async function ParticipantsPrintPage({ params, searchParams }: Pa
       <PrintHeader tournament={tr.name} title={P.title} sub={sub} right={<span className="text-xs text-zinc-500">{t.print.schedule.printedAt(formatDateTime(new Date()))}</span>} />
       {payment && (
         <p className="mb-3 text-sm">
-          {P.paySummary(paidCount, confirmed.length, formatEuro(paidCount * tr.entryFeeCents!), formatEuro(confirmed.length * tr.entryFeeCents!))}
+          {(byPlayer ? P.playerPaySummary : P.paySummary)(paidCount, confirmed.length, formatEuro(paidCount * tr.entryFeeCents!), formatEuro(confirmed.length * tr.entryFeeCents!))}
         </p>
       )}
       {teams.length === 0 ? (
-        <p className="text-sm text-zinc-600">{P.none}</p>
+        <p className="text-sm text-zinc-600">{byPlayer ? P.playerNone : P.none}</p>
       ) : (
         <table className="w-full border-collapse text-sm [&_td]:border-b [&_td]:border-zinc-300 [&_td]:px-1.5 [&_td]:py-1.5 [&_td]:align-top [&_th]:border-b-2 [&_th]:border-zinc-900 [&_th]:px-1.5 [&_th]:py-1 [&_th]:text-left">
           <thead>
             <tr>
               <th className="w-8">{P.nr}</th>
-              <th>{P.team}</th>
-              {contact && <th>{P.contact}</th>}
+              <th>{byPlayer ? P.player : P.team}</th>
+              {byPlayer && <th>{P.team}</th>}
+              {contact && <th>{byPlayer ? P.email : P.contact}</th>}
               {showStatus && <th>{P.status}</th>}
               {fields.length > 0 && <th>{P.extra}</th>}
               {payment && <th className="whitespace-nowrap">{P.paid}</th>}
@@ -85,6 +95,7 @@ export default async function ParticipantsPrintPage({ params, searchParams }: Pa
                 <tr key={tm.id} className="break-inside-avoid">
                   <td className="tabular-nums">{i + 1}</td>
                   <td className="font-medium">{tm.name}</td>
+                  {tm.teamName && <td className="whitespace-nowrap">{tm.teamName}</td>}
                   {contact && (
                     <td>
                       {tm.contactName}

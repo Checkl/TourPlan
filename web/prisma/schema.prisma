@@ -157,6 +157,9 @@ model Tournament {
   certBackgroundType String?
 
   // Öffentliche Anmeldung
+  registrationMode          RegistrationMode      @default(TEAMS) // ganze Teams oder einzelne Spieler:innen, die zu Teams ausgelost werden
+  teamSize                  Int                   @default(4) // PLAYERS: Spieler:innen je Team
+  maxPlayers                Int? // PLAYERS: Plätze (null = unbegrenzt), statt maxTeams
   registrationEnabled       Boolean               @default(false)
   registrationOpensAt       DateTime?
   registrationClosesAt      DateTime?
@@ -193,9 +196,10 @@ model Tournament {
   // Ergebnis der Auslosung: Team-IDs in Setzreihenfolge (Platz 1 = Index 0)
   drawOrder                 Json                  @default("[]")
 
-  courts Court[]
-  teams  Team[]
-  stages Stage[]
+  courts  Court[]
+  teams   Team[]
+  players Player[]
+  stages  Stage[]
 }
 
 enum MemberRole {
@@ -227,10 +231,48 @@ model Court {
   @@index([tournamentId])
 }
 
+enum RegistrationMode {
+  TEAMS
+  PLAYERS
+}
+
+enum Gender {
+  FEMALE
+  MALE
+  OTHER // divers oder keine Angabe
+}
+
+enum PlayerLevel {
+  BEGINNER
+  INTERMEDIATE
+  ADVANCED
+}
+
 enum TeamStatus {
   PENDING // angemeldet, wartet auf Bestätigung durch die Leitung
   CONFIRMED
   WAITLIST
+}
+
+/// Einzeln angemeldete Person; Teams entstehen daraus per Auslosung
+model Player {
+  id           String       @id @default(cuid())
+  tournamentId String
+  tournament   Tournament   @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  name         String
+  email        String?
+  gender       Gender
+  level        PlayerLevel? // nur intern, von der Leitung vergeben (null = nicht eingeschätzt)
+  status       TeamStatus   @default(CONFIRMED)
+  registeredAt DateTime     @default(now())
+  viaForm      Boolean      @default(false)
+  extraFields  Json         @default("{}")
+  paidAt       DateTime?
+  teamId       String?
+  team         Team?        @relation(fields: [teamId], references: [id], onDelete: SetNull)
+
+  @@index([tournamentId])
+  @@index([teamId])
 }
 
 model Team {
@@ -253,6 +295,8 @@ model Team {
   reservedByOrganizer Boolean    @default(false) // von der Leitung bestätigt: nach Ablauf auf die Warteliste statt löschen
   payToken            String?    @unique // geheimer Teil des Zahlungslinks
   payments            Payment[]
+  fromDraw            Boolean    @default(false) // aus einzelnen Spieler:innen ausgelost
+  players             Player[]
 
   slots           Slot[]
   refereedMatches Match[] @relation("Referee")

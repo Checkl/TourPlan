@@ -17,6 +17,11 @@ Turnierverwaltung für Hallen- und Beachvolleyball als WebApp. Mit TourPlan legs
 - Unterschiedlich große Gruppen werden über den Quotienten pro Spiel verglichen
 - Alle Plätze werden ausgespielt; das lässt sich pro K.-o.-Baum abschalten
 
+**Einzelanmeldung**
+- Statt ganzer Teams melden sich Spieler:innen einzeln an, mit Warteliste, Freigabe und Startgeld pro Person (Überweisung)
+- TourPlan lost daraus Teams mit einstellbarer Größe aus und verteilt Geschlechter und (freiwillig vergebene, nur intern sichtbare) Niveaus möglichst gleichmäßig
+- Vorschlag ansehen, neu würfeln, übernehmen und einzelne Personen von Hand verschieben
+
 **Spielplan**
 - Automatische Planung über mehrere Felder und Zeitfenster
 - Spielfreie Teams pfeifen, möglichst nicht direkt vor ihrem eigenen Spiel

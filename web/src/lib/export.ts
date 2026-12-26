@@ -7,7 +7,7 @@ import { t } from "@/i18n/de";
 const X = t.export;
 const C = X.cols;
 
-export const CSV_FILES = ["teams", "spielplan", "tabellen", "endstand"] as const;
+export const CSV_FILES = ["teams", "spieler", "spielplan", "tabellen", "endstand"] as const;
 export type CsvFile = (typeof CSV_FILES)[number];
 
 // ---------- CSV ----------
@@ -27,6 +27,8 @@ export async function buildCsv(tournamentId: string, file: CsvFile): Promise<str
   switch (file) {
     case "teams":
       return teamsCsv(tournamentId);
+    case "spieler":
+      return playersCsv(tournamentId);
     case "spielplan": {
       const ctx = await loadResultsContext(tournamentId);
       const rows = matchRows(ctx).map((m) => [
@@ -108,6 +110,33 @@ async function teamsCsv(tournamentId: string): Promise<string> {
   return toCsv([C.team, C.status, C.seed, C.contact, C.email, C.registeredAt, C.viaForm, t.payment.csvPaid, ...fields.map((f) => plainLabel(f.label))], rows);
 }
 
+async function playersCsv(tournamentId: string): Promise<string> {
+  const tr = await db.tournament.findUniqueOrThrow({
+    where: { id: tournamentId },
+    select: { registrationFields: true, players: { orderBy: [{ status: "asc" }, { registeredAt: "asc" }], include: { team: { select: { name: true } } } } },
+  });
+  const fields = parseFields(tr.registrationFields);
+  const P = t.players;
+  const rows = tr.players.map((x) => {
+    const extra = (x.extraFields ?? {}) as Record<string, string | boolean>;
+    return [
+      x.name,
+      P.gender[x.gender],
+      x.level ? P.level[x.level] : "",
+      x.team?.name ?? "",
+      t.teams.status[x.status],
+      x.email,
+      formatDateTime(x.registeredAt),
+      x.paidAt ? formatDateTime(x.paidAt) : "",
+      ...fields.map((f) => {
+        const v = extra[f.id];
+        return typeof v === "boolean" ? (v ? t.common.yes : t.common.no) : (v ?? "");
+      }),
+    ];
+  });
+  return toCsv([P.manage.name, P.manage.gender, P.levelLabel, C.team, C.status, C.email, C.registeredAt, t.payment.csvPaid, ...fields.map((f) => plainLabel(f.label))], rows);
+}
+
 // ---------- JSON-Sicherung ----------
 
 const b64 = (b: Uint8Array | null) => (b ? Buffer.from(b).toString("base64") : null);
@@ -120,6 +149,7 @@ export async function buildBackup(tournamentId: string) {
     include: {
       courts: { orderBy: { order: "asc" }, omit: { accessCode: true } },
       teams: { orderBy: { registeredAt: "asc" }, omit: { accessCode: true, resultPin: true, payToken: true, reservedUntil: true, reservedByOrganizer: true } },
+      players: { orderBy: { registeredAt: "asc" } },
       stages: {
         orderBy: { order: "asc" },
         include: {

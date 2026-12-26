@@ -148,7 +148,10 @@ export async function sendOrganizerNotice(teamId: string, origin: string): Promi
   }
 }
 
-export type BroadcastVars = { name: string; team: string; turnier: string; platz: string; datum: string; ort: string; verwendungszweck: string; pin?: string };
+export type BroadcastVars = { name: string; team: string; turnier: string; platz: string; datum: string; ort: string; verwendungszweck: string; pin?: string; mitspieler?: string };
+
+/** Empfänger einer Rundmail: Ansprechperson eines Teams oder einzeln angemeldete Person */
+type Recipient = { email: string; vars: Pick<BroadcastVars, "name" | "team" | "pin" | "mitspieler">; payName: string; unpaid: boolean; link: () => ReturnType<typeof onlineLink> };
 
 /** Eine Rundmail bauen (auch für die Testmail) */
 export function buildBroadcastMail(
@@ -170,11 +173,42 @@ export function buildBroadcastMail(
   };
 }
 
+async function teamRecipients(ids: string[], tr: { slug: string; paymentMode: string }, origin: string): Promise<Recipient[]> {
+  const teams = await db.team.findMany({ where: { id: { in: ids }, contactEmail: { not: null } }, select: { id: true, name: true, status: true, contactName: true, contactEmail: true, paidAt: true, reservedUntil: true, resultPin: true } });
+  return teams.map((team) => ({
+    email: team.contactEmail!,
+    vars: { name: team.contactName || team.name, team: team.name, pin: team.resultPin ?? undefined },
+    payName: team.name,
+    unpaid: !team.paidAt,
+    // Zahlungslink nur für Teams mit (reserviertem) Platz
+    link: async () => (team.status === "CONFIRMED" || team.reservedUntil ? onlineLink(tr, team, origin) : null),
+  }));
+}
+
+async function playerRecipients(ids: string[]): Promise<Recipient[]> {
+  const players = await db.player.findMany({
+    where: { id: { in: ids }, email: { not: null } },
+    select: { id: true, name: true, email: true, paidAt: true, team: { select: { name: true, resultPin: true, players: { orderBy: { name: "asc" }, select: { id: true, name: true } } } } },
+  });
+  return players.map((x) => ({
+    email: x.email!,
+    vars: {
+      name: x.name,
+      team: x.team?.name ?? t.messages.noTeam,
+      mitspieler: x.team?.players.filter((y) => y.id !== x.id).map((y) => y.name).join(", ") || "–",
+      pin: x.team?.resultPin ?? "–",
+    },
+    payName: x.name,
+    unpaid: !x.paidAt,
+    link: async () => null,
+  }));
+}
+
 /** Rundmail an alle Empfänger verschicken (nacheinander) und Zähler im Verlauf mitschreiben */
 export async function sendBroadcast(
   messageId: string,
-  teamIds: string[],
-  opts: { withLink: boolean; withPayment: boolean },
+  ids: string[],
+  opts: { withLink: boolean; withPayment: boolean; players: boolean },
   replyTo: string,
   origin: string,
 ): Promise<void> {
@@ -201,31 +235,25 @@ export async function sendBroadcast(
   });
   if (!msg) return;
   const tr = await withPaymentAccount(msg.tournament);
-  const teams = await db.team.findMany({ where: { id: { in: teamIds } }, select: { id: true, name: true, status: true, contactName: true, contactEmail: true, paidAt: true, reservedUntil: true, resultPin: true } });
+  const recipients = opts.players ? await playerRecipients(ids) : await teamRecipients(ids, tr, origin);
   let sent = 0;
   let failed = 0;
-  for (const [i, team] of teams.entries()) {
-    if (!team.contactEmail) continue;
+  for (const [i, to] of recipients.entries()) {
     const vars = {
-      name: team.contactName || team.name,
-      team: team.name,
+      ...to.vars,
       turnier: tr.name,
       platz: "",
       datum: tr.startsAt ? formatDateTime(tr.startsAt) : "",
       ort: tr.location ?? "",
-      verwendungszweck: paymentReference(tr.slug, team.name),
-      pin: team.resultPin ?? undefined,
+      verwendungszweck: paymentReference(tr.slug, to.payName),
     };
     try {
-      const pay = opts.withPayment && !team.paidAt
-        // Zahlungslink nur für Teams mit (reserviertem) Platz
-        ? await paymentMailParts(tr, tr.slug, team.name, team.status === "CONFIRMED" || team.reservedUntil ? await onlineLink(tr, team, origin) : null)
-        : null;
-      await sendMail({ to: team.contactEmail, replyTo, ...buildBroadcastMail({ ...msg, withLink: opts.withLink }, vars, tr, origin, pay) });
+      const pay = opts.withPayment && to.unpaid ? await paymentMailParts(tr, tr.slug, to.payName, await to.link()) : null;
+      await sendMail({ to: to.email, replyTo, ...buildBroadcastMail({ ...msg, withLink: opts.withLink }, vars, tr, origin, pay) });
       sent++;
     } catch (e) {
       failed++;
-      console.error("Rundmail an ein Team fehlgeschlagen", e);
+      console.error("Rundmail an einen Empfänger fehlgeschlagen", e);
     }
     // Fortschritt gelegentlich speichern, damit die Seite ihn anzeigen kann
     if (i % 10 === 9) await db.tournamentMessage.update({ where: { id: messageId }, data: { sent, failed } });

@@ -23,11 +23,13 @@ export function TeamMailSettings({
   tournamentId,
   tournamentName,
   mailConfigured,
+  players,
   initial,
 }: {
   tournamentId: string;
   tournamentName: string;
   mailConfigured: boolean;
+  players: boolean;
   initial: { enabled: boolean; texts: MailTexts };
 }) {
   const [enabled, setEnabled] = useState(initial.enabled);
@@ -57,7 +59,8 @@ export function TeamMailSettings({
       {!mailConfigured && <Alert kind="info">{M.mailOff}</Alert>}
       <Checkbox label={M.enabled} checked={enabled} onChange={(e) => setEnabled(e.target.checked)} />
 
-      {enabled && (
+      {players && <p className="text-sm text-zinc-600 dark:text-zinc-400">{t.players.settings.mailTexts}</p>}
+      {enabled && !players && (
         <>
           <div className="text-sm text-zinc-600 dark:text-zinc-400">
             <span className="font-medium">{M.placeholders}</span>{" "}

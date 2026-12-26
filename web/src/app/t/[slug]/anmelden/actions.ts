@@ -9,15 +9,13 @@ import { t } from "@/i18n/de";
 import { after } from "next/server";
 import { appOrigin } from "@/lib/print";
 import { sendOrganizerNotice, sendTeamMail } from "@/lib/teamMail";
-import { epcPayload, formatEuro, formatIban, onlineActive, paymentReference, transferActive } from "@/lib/payment";
-import { qrSvg } from "@/lib/print";
+import { onlineActive, transferActive } from "@/lib/payment";
+import { transferInfo, type PaymentInfo } from "@/lib/transferInfo";
 import { newPayToken, payPath } from "@/lib/payments/link";
 import { availableProviders } from "@/lib/payments/providers";
 import { releaseExpired } from "@/lib/payments/service";
 
 const p = t.publicPage;
-
-export type PaymentInfo = { amount: string; holder: string; iban: string; bic: string | null; reference: string; note: string | null; qr: string };
 
 export type RegisterState =
   | { error: string }
@@ -55,7 +53,7 @@ export async function registerTeamAction(slug: string, _: RegisterState, formDat
     const rows = await tx.$queryRaw<{ id: string }[]>`SELECT id FROM "Tournament" WHERE slug = ${slug} FOR UPDATE`;
     if (rows.length === 0) return { error: p.errors.notPossible };
     const tr = await withPaymentAccount(await tx.tournament.findUniqueOrThrow({ where: { id: rows[0].id } }), tx);
-    if (tr.status === "DRAFT") return { error: p.errors.notPossible };
+    if (tr.status === "DRAFT" || tr.registrationMode !== "TEAMS") return { error: p.errors.notPossible };
 
     const extra = validateFieldValues(parseFields(tr.registrationFields), extraRaw);
     if ("error" in extra) return { error: extra.error };
@@ -109,22 +107,7 @@ export async function registerTeamAction(slug: string, _: RegisterState, formDat
   });
   // Zahlungsinfos gleich auf der Bestätigungsseite zeigen (Platz ist sicher)
   if (result.pay) {
-    const reference = paymentReference(result.slug, result.done.team);
-    const cfg = result.pay;
-    return {
-      done: {
-        ...result.done,
-        payment: {
-          amount: formatEuro(cfg.entryFeeCents),
-          holder: cfg.paymentHolder,
-          iban: formatIban(cfg.paymentIban),
-          bic: cfg.paymentBic,
-          reference,
-          note: cfg.paymentNote,
-          qr: await qrSvg(epcPayload({ holder: cfg.paymentHolder, iban: cfg.paymentIban, bic: cfg.paymentBic, cents: cfg.entryFeeCents, reference })),
-        },
-      },
-    };
+    return { done: { ...result.done, payment: await transferInfo(result.pay, result.slug, result.done.team) } };
   }
   return { done: result.done };
 }

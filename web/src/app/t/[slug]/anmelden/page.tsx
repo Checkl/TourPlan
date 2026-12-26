@@ -7,6 +7,7 @@ import { formatDateTime } from "@/lib/format";
 import { Alert, Card } from "@/components/ui";
 import { t } from "@/i18n/de";
 import { ContactNote } from "@/components/public/ContactNote";
+import { PlayerForm } from "./PlayerForm";
 import { RegisterForm } from "./RegisterForm";
 import { formatEuro, onlineActive, paymentActive } from "@/lib/payment";
 
@@ -18,13 +19,14 @@ export default async function RegisterPage({ params }: PageProps<"/t/[slug]/anme
   const tr = await withPaymentAccount(tournament);
   const canRegister = state === "OPEN" || state === "WAITLIST_ONLY";
   const notes = effectiveNotes(tr.registrationNotesMode, await defaultRegistrationNotes(), tr.registrationNotes);
+  const players = tr.registrationMode === "PLAYERS";
   const waitlistOnly = state === "WAITLIST_ONLY";
 
   const meta = [t.tournament.discipline[tr.discipline], tr.startsAt ? formatDateTime(tr.startsAt) : null, tr.location].filter(Boolean);
   const facts = [
     state === "OPEN" && tr.maxTeams !== null ? p.freeSlots(freeSlots(tr.maxTeams, occupied)) : null,
     canRegister && tr.registrationClosesAt ? p.closesAt(formatDateTime(tr.registrationClosesAt)) : null,
-    paymentActive(tr) ? t.payment.publicFee(formatEuro(tr.entryFeeCents)) : null,
+    paymentActive(tr) ? (players ? t.players.publicFee : t.payment.publicFee)(formatEuro(tr.entryFeeCents)) : null,
   ].filter(Boolean);
 
   return (
@@ -52,18 +54,22 @@ export default async function RegisterPage({ params }: PageProps<"/t/[slug]/anme
             <div className="mt-6">
               <Alert kind="warning">
                 <p className="font-semibold">{p.waitlistTitle}</p>
-                <p className="mt-1">{p.waitlistBody}</p>
+                <p className="mt-1">{players ? t.players.form.waitlistBody : p.waitlistBody}</p>
               </Alert>
             </div>
           )}
         </div>
         <Card>
           {canRegister ? (
-            <RegisterForm
-              slug={tr.slug} fields={fields} waitlistOnly={waitlistOnly}
-              notes={notes}
-              onlineFee={onlineActive(tr) ? { amount: formatEuro(tr.entryFeeCents), now: !waitlistOnly && !tr.registrationNeedsApproval } : null}
-            />
+            players ? (
+              <PlayerForm slug={tr.slug} fields={fields} waitlistOnly={waitlistOnly} notes={notes} teamSize={tr.teamSize} />
+            ) : (
+              <RegisterForm
+                slug={tr.slug} fields={fields} waitlistOnly={waitlistOnly}
+                notes={notes}
+                onlineFee={onlineActive(tr) ? { amount: formatEuro(tr.entryFeeCents), now: !waitlistOnly && !tr.registrationNeedsApproval } : null}
+              />
+            )
           ) : (
             <Alert kind="info">
               {state === "NOT_YET_OPEN" ? p.state.NOT_YET_OPEN(formatDateTime(tr.registrationOpensAt)) : p.state[state]}

@@ -1,13 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
+import { useActionState, type ReactNode } from "react";
 import { Alert, Button, Field, Input } from "@/components/ui";
 import { ExtraFieldInput } from "@/components/ExtraFieldInput";
 import { LinkedText } from "@/components/LinkedText";
 import type { RegistrationField } from "@/lib/domain/registration";
 import { t } from "@/i18n/de";
-import { registerTeamAction, type PaymentInfo } from "./actions";
+import type { PaymentInfo } from "@/lib/transferInfo";
+import { registerTeamAction, type RegisterState } from "./actions";
 
 const p = t.publicPage;
 
@@ -25,7 +26,9 @@ export function RegisterForm({
   /** Startgeld per Online-Zahlung; now = direkt nach dem Absenden */
   onlineFee: { amount: string; now: boolean } | null;
 }) {
-  const [state, action, pending] = useActionState(registerTeamAction.bind(null, slug), undefined);
+  // Client-Funktion statt .bind(): Wer vor dem Laden der Seite absendet, dessen Formular reicht React nach.
+  // Ein normaler Formular-Post an eine Server Action bliebe hier ohne Bestätigung hängen.
+  const [state, action, pending] = useActionState((prev: RegisterState, data: FormData) => registerTeamAction(slug, prev, data), undefined);
 
   if (state && "done" in state) {
     const { team, status, waitlistPos, payment } = state.done;
@@ -64,15 +67,33 @@ export function RegisterForm({
         <p className="text-xs text-zinc-500">{p.privacy}</p>
       </section>
 
-      {fields.length > 0 && (
-        <section className="flex flex-col gap-4">
-          <h2 className="text-lg font-semibold">{p.sectionExtra}</h2>
-          {fields.map((f) => (
-            <ExtraFieldInput key={f.id} field={f} />
-          ))}
-        </section>
-      )}
+      <FormExtras fields={fields} />
+      <FormEnd notes={notes} pending={pending} submit={waitlistOnly ? p.submitWaitlist : onlineFee?.now ? t.onlinePayment.submit : p.submit}>
+        {onlineFee && (
+          <Alert kind="info">{onlineFee.now ? t.onlinePayment.formHint(onlineFee.amount) : t.onlinePayment.formHintLater(onlineFee.amount)}</Alert>
+        )}
+      </FormEnd>
+    </form>
+  );
+}
 
+/** Zusatzfelder des Turniers */
+export function FormExtras({ fields }: { fields: RegistrationField[] }) {
+  if (fields.length === 0) return null;
+  return (
+    <section className="flex flex-col gap-4">
+      <h2 className="text-lg font-semibold">{p.sectionExtra}</h2>
+      {fields.map((f) => (
+        <ExtraFieldInput key={f.id} field={f} />
+      ))}
+    </section>
+  );
+}
+
+/** Spamschutz, Hinweise und Absenden */
+export function FormEnd({ notes, pending, submit, children }: { notes: string | null; pending: boolean; submit: string; children?: ReactNode }) {
+  return (
+    <>
       {/* Honeypot gegen Spam: für Menschen unsichtbar */}
       <div aria-hidden className="absolute -left-[9999px] h-0 overflow-hidden">
         <label>
@@ -87,21 +108,19 @@ export function RegisterForm({
             className="rounded-md bg-zinc-100 px-4 py-3 text-sm text-zinc-700 dark:bg-zinc-800/60 dark:text-zinc-300"
           />
         )}
-        {onlineFee && (
-          <Alert kind="info">{onlineFee.now ? t.onlinePayment.formHint(onlineFee.amount) : t.onlinePayment.formHintLater(onlineFee.amount)}</Alert>
-        )}
+        {children}
         <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-xs text-zinc-500">{p.required}</p>
           <Button disabled={pending} className="w-full px-6 py-2.5 sm:w-auto">
-            {waitlistOnly ? p.submitWaitlist : onlineFee?.now ? t.onlinePayment.submit : p.submit}
+            {submit}
           </Button>
         </div>
       </div>
-    </form>
+    </>
   );
 }
 
-function PaymentBox({ info }: { info: PaymentInfo }) {
+export function PaymentBox({ info }: { info: PaymentInfo }) {
   const P = t.payment;
   return (
     <div className="flex flex-wrap items-start gap-5 rounded-2xl bg-zinc-100 p-4 text-sm dark:bg-zinc-800/60">
