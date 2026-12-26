@@ -140,6 +140,8 @@ model Tournament {
 
   resultEntryMode    ResultEntryMode @default(ADMIN_ONLY)
   resultCodeType     ResultCodeType  @default(COURT)
+  confirmWithPin     Boolean         @default(false) // per Code eingetragene Ergebnisse brauchen die PINs beider Teams
+  pinLength          Int             @default(4)
   schedulePublished  Boolean         @default(false) // Spielplan und Tabellen öffentlich sichtbar
   // manuell festgelegte Endplatzierung { teamId: Platz } (null = berechnet)
   finalOverride      Json?
@@ -240,6 +242,7 @@ model Team {
   status              TeamStatus @default(CONFIRMED)
   seed                Int? // Setzliste; null = wird zugelost
   accessCode          String?    @unique // für Ergebniseingabe durch Teams
+  resultPin           String? // PIN, mit dem das Team seine Endstände bestätigt
   registeredAt        DateTime   @default(now())
   viaForm             Boolean    @default(false) // über das öffentliche Formular angemeldet
   extraFields         Json       @default("{}") // Antworten auf Zusatzfelder (Feld-ID → Wert)

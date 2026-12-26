@@ -2,28 +2,32 @@
 
 import Link from "next/link";
 import { useState, useTransition } from "react";
-import { Alert, Button, Card, Field, Select, cx } from "@/components/ui";
+import { Alert, Button, Card, Checkbox, Field, Select, buttonClass, cx } from "@/components/ui";
 import { ResultForm } from "@/components/ResultForm";
 import type { MatchFormat } from "@/lib/domain/settings";
 import type { MatchRow } from "@/lib/results";
 import { t } from "@/i18n/de";
-import { regenerateCodesAction, saveCodeSettingsAction, saveResultAction } from "./actions";
+import { PIN_MAX, PIN_MIN } from "@/lib/domain/results/pin";
+import { regenerateCodesAction, regeneratePinsAction, saveCodeSettingsAction, saveResultAction } from "./actions";
 
 const R = t.results;
 
 type Formats = Record<string, { format: MatchFormat; knockout: boolean }>;
-type CodeSettings = { mode: "ADMIN_ONLY" | "CODES"; type: "COURT" | "TEAM"; codes: { name: string; code: string | null }[] };
+type CodeSettings = { mode: "ADMIN_ONLY" | "CODES"; type: "COURT" | "TEAM"; codes: { name: string; code: string | null }[]; confirmWithPin: boolean; pinLength: number };
+type TeamPin = { id: string; name: string; pin: string | null };
 
 export function ResultsClient({
   tournamentId,
   rows,
   formats,
   codeSettings,
+  pins,
 }: {
   tournamentId: string;
   rows: MatchRow[];
   formats: Formats;
   codeSettings: CodeSettings;
+  pins: TeamPin[];
 }) {
   const [onlyOpen, setOnlyOpen] = useState(true);
   const [editing, setEditing] = useState<string | null>(null);
@@ -31,7 +35,7 @@ export function ResultsClient({
 
   return (
     <div className="flex flex-col gap-6">
-      <CodesCard tournamentId={tournamentId} settings={codeSettings} />
+      <CodesCard tournamentId={tournamentId} settings={codeSettings} pins={pins} />
 
       <div className="flex gap-1">
         {[true, false].map((open) => (
@@ -136,12 +140,14 @@ function ClearResult({ tournamentId, matchId, onDone }: { tournamentId: string; 
   );
 }
 
-function CodesCard({ tournamentId, settings }: { tournamentId: string; settings: CodeSettings }) {
+function CodesCard({ tournamentId, settings, pins }: { tournamentId: string; settings: CodeSettings; pins: TeamPin[] }) {
   const C = R.codes;
   const [open, setOpen] = useState(false);
   const [mode, setMode] = useState(settings.mode);
   const [type, setType] = useState(settings.type);
-  const [confirming, setConfirming] = useState(false);
+  const [withPin, setWithPin] = useState(settings.confirmWithPin);
+  const [pinLength, setPinLength] = useState(settings.pinLength);
+  const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
@@ -171,16 +177,39 @@ function CodesCard({ tournamentId, settings }: { tournamentId: string; settings:
               </Field>
             )}
           </div>
+          {mode === "CODES" && (
+            <div className="flex flex-col gap-3">
+              <Checkbox label={R.pins.enable} checked={withPin} onChange={(e) => setWithPin(e.target.checked)} />
+              <p className="text-xs text-zinc-500">{R.pins.enableHint}</p>
+              {withPin && (
+                <Field label={R.pins.length} hint={settings.confirmWithPin && pinLength !== settings.pinLength ? R.pins.lengthChange : undefined}>
+                  <Select className="max-w-40" value={pinLength} onChange={(e) => setPinLength(Number(e.target.value))}>
+                    {Array.from({ length: PIN_MAX - PIN_MIN + 1 }, (_, i) => PIN_MIN + i).map((n) => (
+                      <option key={n} value={n}>
+                        {R.pins.digits(n)}
+                      </option>
+                    ))}
+                  </Select>
+                </Field>
+              )}
+            </div>
+          )}
+          {error && <Alert>{error}</Alert>}
           <Button
             className="w-fit"
-            disabled={pending || (mode === settings.mode && type === settings.type)}
-            onClick={() => start(async () => void (await saveCodeSettingsAction(tournamentId, mode, type)))}
+            disabled={pending || (mode === settings.mode && type === settings.type && withPin === settings.confirmWithPin && pinLength === settings.pinLength)}
+            onClick={() =>
+              start(async () => {
+                const res = await saveCodeSettingsAction(tournamentId, mode, type, withPin, pinLength);
+                setError(res.error ?? null);
+              })
+            }
           >
             {C.save}
           </Button>
           {settings.mode === "CODES" ? (
             <>
-              <p className="text-xs text-zinc-500">{C.hint}</p>
+              <p className="text-xs text-zinc-500">{settings.confirmWithPin ? C.hintPin : C.hint}</p>
               <table className="w-full max-w-xl text-sm">
                 <tbody>
                   {settings.codes.map((c) => (
@@ -210,29 +239,32 @@ function CodesCard({ tournamentId, settings }: { tournamentId: string; settings:
                   ))}
                 </tbody>
               </table>
-              {confirming ? (
-                <span className="flex flex-wrap items-center gap-2 text-sm">
-                  {C.regenerateConfirm}
-                  <Button
-                    variant="danger"
-                    disabled={pending}
-                    onClick={() =>
-                      start(async () => {
-                        await regenerateCodesAction(tournamentId);
-                        setConfirming(false);
-                      })
-                    }
-                  >
-                    {t.common.yes}
-                  </Button>
-                  <Button variant="ghost" onClick={() => setConfirming(false)}>
-                    {t.common.no}
-                  </Button>
-                </span>
-              ) : (
-                <Button variant="secondary" className="w-fit" onClick={() => setConfirming(true)}>
-                  {C.regenerate}
-                </Button>
+              <ConfirmButton label={C.regenerate} question={C.regenerateConfirm} action={() => regenerateCodesAction(tournamentId)} />
+              {settings.confirmWithPin && (
+                <div className="flex flex-col gap-3 border-t border-zinc-200 pt-4 dark:border-zinc-800">
+                  <h3 className="font-semibold">{R.pins.title}</h3>
+                  <p className="text-xs text-zinc-500">{R.pins.hint}</p>
+                  {pins.length === 0 ? (
+                    <p className="text-sm text-zinc-500">{R.pins.none}</p>
+                  ) : (
+                    <table className="w-full max-w-md text-sm">
+                      <tbody>
+                        {pins.map((x) => (
+                          <tr key={x.id} className="border-b border-zinc-100 dark:border-zinc-800">
+                            <td className="py-1.5 pr-3">{x.name}</td>
+                            <td className="py-1.5 text-right font-mono tracking-widest">{x.pin ?? "–"}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  )}
+                  <div className="flex flex-wrap items-center gap-2">
+                    <a href={`/print/t/${tournamentId}/pins`} target="_blank" className={buttonClass("secondary")}>
+                      {R.pins.print} ↗
+                    </a>
+                    <ConfirmButton label={R.pins.regenerate} question={R.pins.regenerateConfirm} action={() => regeneratePinsAction(tournamentId)} />
+                  </div>
+                </div>
               )}
             </>
           ) : (
@@ -241,5 +273,37 @@ function CodesCard({ tournamentId, settings }: { tournamentId: string; settings:
         </>
       )}
     </Card>
+  );
+}
+
+/** Knopf mit Rückfrage */
+function ConfirmButton({ label, question, action }: { label: string; question: string; action: () => Promise<unknown> }) {
+  const [asking, setAsking] = useState(false);
+  const [pending, start] = useTransition();
+  if (!asking)
+    return (
+      <Button variant="secondary" className="w-fit" onClick={() => setAsking(true)}>
+        {label}
+      </Button>
+    );
+  return (
+    <span className="flex flex-wrap items-center gap-2 text-sm">
+      {question}
+      <Button
+        variant="danger"
+        disabled={pending}
+        onClick={() =>
+          start(async () => {
+            await action();
+            setAsking(false);
+          })
+        }
+      >
+        {t.common.yes}
+      </Button>
+      <Button variant="ghost" onClick={() => setAsking(false)}>
+        {t.common.no}
+      </Button>
+    </span>
   );
 }

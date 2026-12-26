@@ -9,6 +9,8 @@ import { requireTournamentAccess } from "@/lib/auth/access";
 import { mailConfigured, sendMail } from "@/lib/mail";
 import { appOrigin } from "@/lib/print";
 import { formatDateTime } from "@/lib/format";
+import { usesPin } from "@/lib/teamMailTexts";
+import { ensurePins } from "@/lib/results";
 import { buildBroadcastMail, sendBroadcast } from "@/lib/teamMail";
 import { t } from "@/i18n/de";
 import { paymentReference } from "@/lib/payment";
@@ -42,6 +44,7 @@ async function context(tournamentId: string) {
       paymentIban: true,
       paymentBic: true,
       paymentNote: true,
+      resultEntryMode: true, confirmWithPin: true, pinLength: true,
     },
   }));
   return { user, tr, replyTo: tr.organizerEmail ?? user.email };
@@ -54,12 +57,21 @@ function parse(input: MessageInput) {
   return { error: path === "audience" ? T.noRecipients : T.empty };
 }
 
+/** {pin} geht nur, wenn PINs aktiv sind, und nur an bestätigte Teams (andere haben keinen) */
+function pinError(data: z.output<typeof inputSchema>, tr: { resultEntryMode: string; confirmWithPin: boolean }) {
+  if (!usesPin(data.subject, data.body)) return null;
+  if (!tr.confirmWithPin || tr.resultEntryMode !== "CODES") return T.pinOff;
+  return data.audience.some((a) => a !== "CONFIRMED") ? T.pinOnlyConfirmed : null;
+}
+
 /** Testmail an das eigene Konto, mit Beispieldaten des ersten passenden Teams */
 export async function sendTestMessageAction(tournamentId: string, input: MessageInput): Promise<Result> {
   const { user, tr, replyTo } = await context(tournamentId);
   if (!(await mailConfigured())) return { error: T.mailOff };
   const p = parse(input);
   if (!p.data) return { error: p.error };
+  const pinProblem = pinError(p.data, tr);
+  if (pinProblem) return { error: pinProblem };
   const sample = await db.team.findFirst({
     where: { tournamentId, status: { in: p.data.audience }, contactEmail: { not: null }, ...(p.data.onlyUnpaid ? { paidAt: null } : {}) },
     orderBy: { registeredAt: "asc" },
@@ -73,6 +85,7 @@ export async function sendTestMessageAction(tournamentId: string, input: Message
     datum: tr.startsAt ? formatDateTime(tr.startsAt) : "",
     ort: tr.location ?? "",
     verwendungszweck: paymentReference(tr.slug, sample?.name ?? t.teamMail.example.team),
+    pin: T.examplePin(tr.pinLength), // nie der echte PIN eines Teams
   };
   const pay = p.data.withPayment ? await paymentMailParts(tr, tr.slug, vars.team, { url: `${await appOrigin()}/t/${tr.slug}`, until: null }) : null;
   const mail = buildBroadcastMail(p.data, vars, tr, await appOrigin(), pay);
@@ -87,10 +100,13 @@ export async function sendTestMessageAction(tournamentId: string, input: Message
 
 /** Nachricht an alle ausgewählten Teams mit E-Mail-Adresse schicken */
 export async function sendMessageAction(tournamentId: string, input: MessageInput): Promise<Result> {
-  const { user, replyTo } = await context(tournamentId);
+  const { user, tr, replyTo } = await context(tournamentId);
   if (!(await mailConfigured())) return { error: T.mailOff };
   const p = parse(input);
   if (!p.data) return { error: p.error };
+  const pinProblem = pinError(p.data, tr);
+  if (pinProblem) return { error: pinProblem };
+  if (usesPin(p.data.subject, p.data.body)) await ensurePins(tournamentId);
 
   // Schutz gegen versehentliches Mehrfach-Senden und Missbrauch: höchstens 10 Rundmails je Stunde und Turnier
   const lastHour = await db.tournamentMessage.count({ where: { tournamentId, createdAt: { gt: new Date(Date.now() - 3600_000) } } });

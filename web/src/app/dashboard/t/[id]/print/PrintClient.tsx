@@ -33,12 +33,14 @@ export function PrintClient({
   courts,
   stages,
   teamCount,
+  pins,
   settings,
 }: {
   tournamentId: string;
   courts: Option[];
   stages: Option[];
   teamCount: number;
+  pins: boolean;
   settings: PrintSettings;
 }) {
   const base = `/print/t/${tournamentId}`;
@@ -84,6 +86,13 @@ export function PrintClient({
             />
           </div>
         </PrintCard>
+        {pins && (
+          <PrintCard
+            title={P.pins.title}
+            hint={P.pins.hint}
+            action={`${base}/pins`}
+          />
+        )}
       </PrintSection>
       <PrintSection
         title={P.sections.during.title}

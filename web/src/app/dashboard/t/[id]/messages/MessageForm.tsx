@@ -20,6 +20,7 @@ export function MessageForm({
   mailConfigured,
   payment,
   online,
+  pinLength,
 }: {
   tournamentId: string;
   tournamentName: string;
@@ -29,6 +30,8 @@ export function MessageForm({
   mailConfigured: boolean;
   payment: boolean;
   online: boolean;
+  /** null = keine Bestätigungs-PINs in diesem Turnier */
+  pinLength: number | null;
 }) {
   const router = useRouter();
   const [audience, setAudience] = useState<Status[]>(["CONFIRMED"]);
@@ -45,7 +48,7 @@ export function MessageForm({
   const recipients = audience.reduce((n, s) => n + (unpaidOnly ? counts[s].unpaidMail : counts[s].mail), 0);
   const withoutMail = audience.reduce((n, s) => n + counts[s].none, 0);
   const input = { subject, body, audience, withLink, onlyUnpaid: unpaidOnly, withPayment: payment && withPayment };
-  const vars = { ...t.teamMail.example, platz: "", turnier: tournamentName, datum, ort, verwendungszweck: "TURNIER " + t.teamMail.example.team };
+  const vars = { ...t.teamMail.example, platz: "", turnier: tournamentName, datum, ort, verwendungszweck: "TURNIER " + t.teamMail.example.team, ...(pinLength ? { pin: T.examplePin(pinLength) } : {}) };
   const filled = subject.trim() && body.trim();
 
   const toggle = (s: Status) => setAudience((a) => (a.includes(s) ? a.filter((x) => x !== s) : [...a, s]));
@@ -107,7 +110,7 @@ export function MessageForm({
       </Field>
       <p className="text-xs text-zinc-500">
         <span className="font-medium">{T.placeholders}</span>{" "}
-        {T.placeholderList.map(([code, label], i) => (
+        {[...T.placeholderList, ...(pinLength ? [T.pinPlaceholder] : [])].map(([code, label], i) => (
           <span key={code}>
             {i > 0 && " · "}
             <code className="rounded bg-zinc-100 px-1 dark:bg-zinc-800">{code}</code> {label}

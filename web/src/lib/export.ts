@@ -112,14 +112,14 @@ async function teamsCsv(tournamentId: string): Promise<string> {
 
 const b64 = (b: Uint8Array | null) => (b ? Buffer.from(b).toString("base64") : null);
 
-/** Vollständige Sicherung eines Turniers (ohne Zugangscodes und Konten) */
+/** Vollständige Sicherung eines Turniers (ohne Zugangscodes, PINs und Konten) */
 export async function buildBackup(tournamentId: string) {
   const tr = await db.tournament.findUniqueOrThrow({
     where: { id: tournamentId },
     omit: { printLogo: false, certBackground: false, heroImage: false },
     include: {
       courts: { orderBy: { order: "asc" }, omit: { accessCode: true } },
-      teams: { orderBy: { registeredAt: "asc" }, omit: { accessCode: true, payToken: true, reservedUntil: true, reservedByOrganizer: true } },
+      teams: { orderBy: { registeredAt: "asc" }, omit: { accessCode: true, resultPin: true, payToken: true, reservedUntil: true, reservedByOrganizer: true } },
       stages: {
         orderBy: { order: "asc" },
         include: {

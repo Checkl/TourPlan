@@ -148,7 +148,7 @@ export async function sendOrganizerNotice(teamId: string, origin: string): Promi
   }
 }
 
-export type BroadcastVars = { name: string; team: string; turnier: string; platz: string; datum: string; ort: string; verwendungszweck: string };
+export type BroadcastVars = { name: string; team: string; turnier: string; platz: string; datum: string; ort: string; verwendungszweck: string; pin?: string };
 
 /** Eine Rundmail bauen (auch für die Testmail) */
 export function buildBroadcastMail(
@@ -201,7 +201,7 @@ export async function sendBroadcast(
   });
   if (!msg) return;
   const tr = await withPaymentAccount(msg.tournament);
-  const teams = await db.team.findMany({ where: { id: { in: teamIds } }, select: { id: true, name: true, status: true, contactName: true, contactEmail: true, paidAt: true, reservedUntil: true } });
+  const teams = await db.team.findMany({ where: { id: { in: teamIds } }, select: { id: true, name: true, status: true, contactName: true, contactEmail: true, paidAt: true, reservedUntil: true, resultPin: true } });
   let sent = 0;
   let failed = 0;
   for (const [i, team] of teams.entries()) {
@@ -214,6 +214,7 @@ export async function sendBroadcast(
       datum: tr.startsAt ? formatDateTime(tr.startsAt) : "",
       ort: tr.location ?? "",
       verwendungszweck: paymentReference(tr.slug, team.name),
+      pin: team.resultPin ?? undefined,
     };
     try {
       const pay = opts.withPayment && !team.paidAt

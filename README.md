@@ -23,6 +23,7 @@ Turnierverwaltung für Hallen- und Beachvolleyball als WebApp. Mit TourPlan legs
 - Prüfung des Plans auf Konflikte
 
 **Ergebnisse**
+- Auf Wunsch bestätigen beide Teams per Code eingetragene Endstände mit ihrem PIN (3 bis 8 Ziffern, Standard 4); PINs als Zettel oder per Mail
 - Drei Eingabemodi: nur Turnierleitung, zusätzlich Schiris oder Teams per Code (je Feld oder je Team), oder Live-Zählen Punkt für Punkt am Feld
 - Tabellen, Turnierbaum und Endstand werden automatisch berechnet; der Endstand lässt sich von Hand korrigieren
 

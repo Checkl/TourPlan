@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
-import { ensureCodes } from "@/lib/results";
+import { ensureCodes, ensurePins } from "@/lib/results";
 import { uniqueSlug } from "@/lib/slug";
 
 // Import einer Sicherung aus lib/export.ts (format „tourplan-export“, Version 1).
@@ -109,14 +109,17 @@ export async function importTournament(backup: z.infer<typeof backupSchema>, use
         await (tx[model] as any).createMany({ data });
       };
       await many("court", tr.courts.map((c) => pick(c, S.CourtScalarFieldEnum, ["accessCode"])));
-      await many("team", tr.teams.map((x) => pick(x, S.TeamScalarFieldEnum, ["accessCode", "payToken", "reservedUntil", "reservedByOrganizer"])));
+      await many("team", tr.teams.map((x) => pick(x, S.TeamScalarFieldEnum, ["accessCode", "resultPin", "payToken", "reservedUntil", "reservedByOrganizer"])));
       await many("stage", stages.map((s) => jsonNulls(pick(s, S.StageScalarFieldEnum), ["matchFormat"])));
       await many("group", stages.flatMap((s) => s.groups.map((g) => pick(g, S.GroupScalarFieldEnum))));
       await many("slot", stages.flatMap((s) => s.slots.map((x) => pick(x, S.SlotScalarFieldEnum))));
       await many("match", stages.flatMap((s) => s.matches.map((m) => jsonNulls(pick(m, S.MatchScalarFieldEnum), ["live"]))));
       await many("setScore", stages.flatMap((s) => s.matches.flatMap((m) => m.sets.map((x) => pick(x, S.SetScoreScalarFieldEnum)))));
       // Zugangscodes wurden nicht exportiert: bei Code-Eingabe neu vergeben
-      if (tournament.resultEntryMode === "CODES") await ensureCodes(tx, tournament.id as string, true);
+      if (tournament.resultEntryMode === "CODES") {
+        await ensureCodes(tx, tournament.id as string, true);
+        await ensurePins(tournament.id as string, { tx });
+      }
     },
     { timeout: 30_000 },
   );

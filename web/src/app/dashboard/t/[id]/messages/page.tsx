@@ -22,7 +22,7 @@ export default async function MessagesPage({ params }: PageProps<"/dashboard/t/[
   const [raw, teams, history] = await Promise.all([
     db.tournament.findUniqueOrThrow({
       where: { id },
-      select: { name: true, startsAt: true, location: true, entryFeeCents: true, paymentMode: true, paymentOwnAccount: true, paymentHolder: true, paymentIban: true, paymentBic: true, paymentNote: true },
+      select: { name: true, startsAt: true, location: true, entryFeeCents: true, paymentMode: true, paymentOwnAccount: true, paymentHolder: true, paymentIban: true, paymentBic: true, paymentNote: true, resultEntryMode: true, confirmWithPin: true, pinLength: true },
     }),
     db.team.findMany({ where: { tournamentId: id }, select: { status: true, contactEmail: true, paidAt: true } }),
     db.tournamentMessage.findMany({
@@ -55,6 +55,7 @@ export default async function MessagesPage({ params }: PageProps<"/dashboard/t/[
         counts={counts}
         mailConfigured={await mailConfigured()}
         payment={paymentActive(tr)}
+        pinLength={tr.confirmWithPin && tr.resultEntryMode === "CODES" ? tr.pinLength : null}
         online={tr.paymentMode === "ONLINE"}
       />
       <Card>

@@ -1,18 +1,21 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Alert, Button, Input } from "@/components/ui";
-import { initialSetCount, maxSetCount, type SetInput } from "@/lib/domain/results/score";
+import { Alert, Button, Field, Input } from "@/components/ui";
+import { formatResult, initialSetCount, maxSetCount, type SetInput } from "@/lib/domain/results/score";
 import type { MatchFormat } from "@/lib/domain/settings";
 import { t } from "@/i18n/de";
 
 const R = t.results;
 
-export type SubmitResult = { ok?: true; error?: string; warnings?: string[]; affected?: string[] };
+export type SubmitResult = { ok?: true; error?: string; warnings?: string[]; affected?: string[]; needPins?: number };
+type Pins = { a: string; b: string };
+type SubmitOptions = { force: boolean; confirmCascade: boolean; pins?: Pins };
 
 /**
  * Satzweise Eingabe eines Ergebnisses. Ungewöhnliche Ergebnisse und betroffene Folgespiele
- * werden angezeigt und müssen ausdrücklich bestätigt werden.
+ * werden angezeigt und müssen ausdrücklich bestätigt werden. Verlangt der Server PINs, bestätigen
+ * danach beide Teams den Endstand.
  */
 export function ResultForm({
   format,
@@ -29,7 +32,7 @@ export function ResultForm({
   teamA: string;
   teamB: string;
   initial: SetInput[];
-  onSubmit: (sets: SetInput[], opts: { force: boolean; confirmCascade: boolean }) => Promise<SubmitResult>;
+  onSubmit: (sets: SetInput[], opts: SubmitOptions) => Promise<SubmitResult>;
   onDone: () => void;
   onCancel?: () => void;
 }) {
@@ -39,6 +42,9 @@ export function ResultForm({
   const [warnings, setWarnings] = useState<string[] | null>(null);
   const [affected, setAffected] = useState<string[] | null>(null);
   const [force, setForce] = useState(false);
+  // Länge der PINs, sobald der Endstand bestätigt werden muss
+  const [pinLength, setPinLength] = useState<number | null>(null);
+  const [pins, setPins] = useState<Pins>({ a: "", b: "" });
   const [pending, start] = useTransition();
   const max = maxSetCount(format, knockout);
 
@@ -49,10 +55,12 @@ export function ResultForm({
     setForce(false);
   };
 
-  function submit(opts: { force: boolean; confirmCascade: boolean }) {
-    // leere Zeilen am Ende ignorieren (z. B. nicht gespielter Entscheidungssatz)
-    const filled = rows.filter((r) => r.a !== "" || r.b !== "");
-    const sets = filled.map((r) => ({ a: r.a === "" ? NaN : Number(r.a), b: r.b === "" ? NaN : Number(r.b) }));
+  // leere Zeilen am Ende ignorieren (z. B. nicht gespielter Entscheidungssatz)
+  const sets = rows
+    .filter((r) => r.a !== "" || r.b !== "")
+    .map((r) => ({ a: r.a === "" ? NaN : Number(r.a), b: r.b === "" ? NaN : Number(r.b) }));
+
+  function submit(opts: SubmitOptions) {
     if (sets.some((s) => Number.isNaN(s.a) || Number.isNaN(s.b))) return setError(R.validation.invalidNumber);
     setError(null);
     start(async () => {
@@ -61,6 +69,9 @@ export function ResultForm({
         setError(res.error);
         setWarnings(null);
         setAffected(null);
+      } else if (res.needPins) {
+        setForce(opts.force);
+        setPinLength(res.needPins);
       } else if (res.warnings) {
         setWarnings(res.warnings);
       } else if (res.affected) {
@@ -68,6 +79,66 @@ export function ResultForm({
         setAffected(res.affected);
       } else onDone();
     });
+  }
+
+  if (pinLength !== null) {
+    return (
+      <form
+        className="flex flex-col gap-4"
+        onSubmit={(e) => {
+          e.preventDefault();
+          submit({ force, confirmCascade: false, pins });
+        }}
+      >
+        <div>
+          <p className="font-medium">{R.pins.confirmTitle}</p>
+          <p className="text-sm text-zinc-500">{R.pins.confirmHint}</p>
+        </div>
+        <p className="text-center">
+          <span className="block text-sm">
+            {teamA} <span className="text-zinc-400">{t.schedule.vs}</span> {teamB}
+          </span>
+          <span className="font-display text-2xl font-bold tabular-nums">{formatResult(format, sets)}</span>
+        </p>
+        <div className="grid grid-cols-2 gap-3">
+          {(["a", "b"] as const).map((s) => (
+            <Field key={s} label={R.pins.pinOf(s === "a" ? teamA : teamB)} htmlFor={`pin-${s}`}>
+              <Input
+                id={`pin-${s}`}
+                inputMode="numeric"
+                autoComplete="off"
+                className="h-12 text-center text-xl tracking-widest [-webkit-text-security:disc]"
+                maxLength={pinLength}
+                value={pins[s]}
+                onChange={(e) => {
+                  setPins({ ...pins, [s]: e.target.value.replace(/\D/g, "") });
+                  setError(null);
+                }}
+              />
+            </Field>
+          ))}
+        </div>
+        {error && <Alert>{error}</Alert>}
+        <div className="flex flex-wrap gap-2">
+          <Button type="submit" disabled={pending || pins.a.length !== pinLength || pins.b.length !== pinLength}>
+            {R.pins.confirm}
+          </Button>
+          <Button
+            type="button"
+            variant="secondary"
+            disabled={pending}
+            onClick={() => {
+              setPinLength(null);
+              setPins({ a: "", b: "" });
+              setError(null);
+              setWarnings(null);
+            }}
+          >
+            {R.pins.back}
+          </Button>
+        </div>
+      </form>
+    );
   }
 
   return (

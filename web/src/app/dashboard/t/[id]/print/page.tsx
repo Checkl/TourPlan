@@ -8,6 +8,8 @@ export default async function PrintPage({ params }: PageProps<"/dashboard/t/[id]
   const tr = await db.tournament.findUniqueOrThrow({
     where: { id },
     select: {
+      resultEntryMode: true,
+      confirmWithPin: true,
       printOrganizer: true,
       printSigner: true,
       printLogoType: true,
@@ -24,6 +26,7 @@ export default async function PrintPage({ params }: PageProps<"/dashboard/t/[id]
       courts={tr.courts}
       stages={tr.stages}
       teamCount={tr.teams.length}
+      pins={tr.confirmWithPin && tr.resultEntryMode === "CODES"}
       settings={{
         organizer: tr.printOrganizer ?? "",
         signer: tr.printSigner ?? "",

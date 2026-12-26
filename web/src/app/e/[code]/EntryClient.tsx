@@ -42,7 +42,7 @@ export function EntryClient({
       teamA={r.a}
       teamB={r.b}
       initial={r.sets}
-      onSubmit={(sets, o) => submitCodeResultAction(code, r.dbId, sets, o.force)}
+      onSubmit={(sets, o) => submitCodeResultAction(code, r.dbId, sets, o.force, o.pins)}
       onDone={onDone}
       onCancel={onCancel}
     />

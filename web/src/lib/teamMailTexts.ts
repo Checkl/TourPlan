@@ -43,7 +43,7 @@ export function resolveMailText(texts: MailTexts, kind: MailKind): MailText {
   return { subject: texts[kind]?.subject?.trim() || def.subject, body: texts[kind]?.body?.trim() || def.body };
 }
 
-export type MailVars = { name: string; team: string; turnier: string; platz: string; datum: string; ort: string; verwendungszweck?: string };
+export type MailVars = { name: string; team: string; turnier: string; platz: string; datum: string; ort: string; verwendungszweck?: string; pin?: string };
 
 /** {name}, {team} … ersetzen (Groß-/Kleinschreibung egal); unbekannte Platzhalter bleiben stehen */
 export function fillPlaceholders(text: string, vars: MailVars): string {
@@ -52,6 +52,9 @@ export function fillPlaceholders(text: string, vars: MailVars): string {
     return v === undefined ? all : v;
   });
 }
+
+/** Enthält ein Text den Platzhalter {pin}? */
+export const usesPin = (...texts: string[]) => texts.some((x) => /\{pin\}/i.test(x));
 
 /** Text in Absätze teilen (Leerzeile = neuer Absatz) */
 export function toParagraphs(body: string): string[] {

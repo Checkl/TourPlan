@@ -10,6 +10,8 @@ import { matchTitle } from "@/lib/domain/stages/names";
 import { defaultMatchFormat, defaultScoring, matchFormatSchema, scoringSchema, type MatchFormat } from "@/lib/domain/settings";
 import { evaluateResult, formatResult, maxSetCount, type SetInput } from "@/lib/domain/results/score";
 import { applyLiveOp, newLiveState, parseLive, type LiveOp, type LiveSet, type LiveState } from "@/lib/domain/results/live";
+import { newPin, pinOutdated, wrongPins } from "@/lib/domain/results/pin";
+import { isLimited, recordHit, clearHits } from "@/lib/rateLimit";
 import { publishLive } from "@/lib/live";
 import { describeSource, entrantsOf } from "@/lib/domain/stages/analyze";
 import { finalRanking } from "@/lib/domain/results/final";
@@ -44,6 +46,8 @@ export async function loadResultsContext(tournamentId: string, tx: Tx = db) {
         minRestSlots: true,
         resultEntryMode: true,
         resultCodeType: true,
+        confirmWithPin: true,
+        pinLength: true,
         finalOverride: true,
         courts: { orderBy: { order: "asc" }, select: { id: true, name: true, accessCode: true } },
         teams: { where: { status: "CONFIRMED" }, orderBy: { name: "asc" }, select: { id: true, name: true, accessCode: true } },
@@ -109,19 +113,23 @@ export function titleOf(ctx: ResultsContext, m: { stageId: string; key: string; 
   return m.number ? `${t.schedule.match(m.number)} · ${title}` : title;
 }
 
-export type ApplyResult = { ok?: true; error?: string; warnings?: string[]; affected?: string[] };
+/** needPins: Ergebnis ist in Ordnung, es fehlen nur noch die PINs beider Teams (Wert = Länge der PINs) */
+export type ApplyResult = { ok?: true; error?: string; warnings?: string[]; affected?: string[]; needPins?: number };
+export type Pins = { a: string; b: string };
+type ApplyOptions = { by: string; force: boolean; confirmCascade: boolean; viaCode: boolean; pins?: Pins };
 
 /**
  * Ergebnis speichern (sets) oder löschen (null).
  * - Fehler im Ergebnis → abgelehnt; ungewöhnliche Ergebnisse nur mit force.
  * - Ändern sich dadurch Teams in Folgespielen mit Ergebnis, werden diese nur mit confirmCascade zurückgesetzt
  *   (für Code-Eingaben gar nicht).
+ * - Mit confirmWithPin zählen Code-Eingaben erst, wenn beide Teams mit ihrem PIN bestätigen.
  */
 export async function applyResult(
   tournamentId: string,
   dbMatchId: string,
   sets: SetInput[] | null,
-  opts: { by: string; force: boolean; confirmCascade: boolean; viaCode: boolean },
+  opts: ApplyOptions,
 ): Promise<ApplyResult> {
   const res = await applyResultTx(tournamentId, dbMatchId, sets, opts);
   if (res.ok) {
@@ -135,7 +143,7 @@ function applyResultTx(
   tournamentId: string,
   dbMatchId: string,
   sets: SetInput[] | null,
-  opts: { by: string; force: boolean; confirmCascade: boolean; viaCode: boolean },
+  opts: ApplyOptions,
 ): Promise<ApplyResult> {
   return db.$transaction(
     async (tx) => {
@@ -164,10 +172,18 @@ function applyResultTx(
         if (!opts.confirmCascade) return { affected: affected.map((a) => titleOf(ctx, ctx.byModelId.get(a)!)) };
       }
 
+      let by = opts.by;
+      if (sets && teams && opts.viaCode && ctx.tr.confirmWithPin) {
+        if (!opts.pins) return { needPins: ctx.tr.pinLength };
+        const error = await checkPins(tx, [teams[0]!, teams[1]!], opts.pins, ctx.tr.pinLength);
+        if (error) return { error };
+        by = R.pins.confirmedBy(by);
+      }
+
       await tx.setScore.deleteMany({ where: { matchId: m.id } });
       if (sets) {
         await tx.setScore.createMany({ data: sets.map((s, i) => ({ matchId: m.id, setNo: i + 1, pointsA: s.a, pointsB: s.b })) });
-        await tx.match.update({ where: { id: m.id }, data: { status: "FINISHED", enteredBy: opts.by, enteredAt: new Date(), live: Prisma.DbNull } });
+        await tx.match.update({ where: { id: m.id }, data: { status: "FINISHED", enteredBy: by, enteredAt: new Date(), live: Prisma.DbNull } });
       } else {
         await tx.match.update({ where: { id: m.id }, data: { status: "SCHEDULED", enteredBy: null, enteredAt: null, live: Prisma.DbNull, startedAt: null } });
       }
@@ -257,6 +273,51 @@ export async function findCode(code: string) {
   if (court && tr.resultCodeType === "COURT") return { kind: "COURT" as const, id: court.id, name: court.name, tournamentId };
   if (team && team.status === "CONFIRMED" && tr.resultCodeType === "TEAM") return { kind: "TEAM" as const, id: team.id, name: team.name, tournamentId };
   return null;
+}
+
+// ---------- Bestätigungs-PINs ----------
+
+const PIN_TRIES = 5;
+const PIN_WINDOW = 15 * 60_000;
+
+/** PINs beider Teams prüfen; je Team höchstens 5 Fehlversuche in 15 Minuten */
+async function checkPins(tx: Tx, [idA, idB]: [string, string], pins: Pins, length: number): Promise<string | null> {
+  const rows = await tx.team.findMany({ where: { id: { in: [idA, idB] } }, select: { id: true, name: true, resultPin: true } });
+  const team = { a: rows.find((x) => x.id === idA)!, b: rows.find((x) => x.id === idB)! };
+  const missing = [team.a, team.b].find((x) => pinOutdated(x.resultPin, length));
+  if (missing) return R.pins.missing(missing.name);
+  // ab hier ohne await, damit gleichzeitige Versuche die Sperre nicht umgehen
+  const key = (id: string) => `pin:${id}`;
+  if ([idA, idB].some((id) => isLimited(key(id), PIN_TRIES, PIN_WINDOW))) return R.pins.locked;
+  const wrong = wrongPins(pins, { a: team.a.resultPin!, b: team.b.resultPin! });
+  for (const s of wrong) recordHit(key(team[s].id), PIN_WINDOW);
+  if (wrong.length) return R.pins.wrong(wrong.map((s) => team[s].name));
+  clearHits(key(idA));
+  clearHits(key(idB));
+  return null;
+}
+
+/** Bestätigten Teams PINs geben, wenn sie fehlen oder die Länge nicht mehr stimmt (all = alle neu) */
+export async function ensurePins(tournamentId: string, { all = false, tx = db }: { all?: boolean; tx?: Tx } = {}) {
+  const tr = await tx.tournament.findUniqueOrThrow({
+    where: { id: tournamentId },
+    select: { confirmWithPin: true, pinLength: true, teams: { where: { status: "CONFIRMED" }, select: { id: true, resultPin: true } } },
+  });
+  if (!tr.confirmWithPin) return;
+  const stale = tr.teams.filter((x) => all || pinOutdated(x.resultPin, tr.pinLength));
+  const taken = new Set(tr.teams.flatMap((x) => (x.resultPin ? [x.resultPin] : [])));
+  for (const x of stale) {
+    const pin = newPin(tr.pinLength, taken, randomInt);
+    taken.add(pin);
+    // nur ersetzen, was wir gelesen haben: ein gleichzeitig vergebener PIN bleibt gültig
+    await tx.team.updateMany({ where: { id: x.id, resultPin: x.resultPin }, data: { resultPin: pin } });
+  }
+}
+
+/** PINs der bestätigten Teams, nur für die Turnierleitung */
+export async function loadPins(tournamentId: string) {
+  const teams = await db.team.findMany({ where: { tournamentId, status: "CONFIRMED" }, orderBy: { name: "asc" }, select: { id: true, name: true, resultPin: true } });
+  return teams.map((x) => ({ id: x.id, name: x.name, pin: x.resultPin }));
 }
 
 // ---------- Anzeige ----------

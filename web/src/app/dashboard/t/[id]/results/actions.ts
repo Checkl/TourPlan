@@ -6,7 +6,8 @@ import { db } from "@/lib/db";
 import { publishLive } from "@/lib/live";
 import { Prisma } from "@/generated/prisma/client";
 import { requireTournamentAccess } from "@/lib/auth/access";
-import { applyResult, ensureCodes, loadResultsContext, syncResolution, titleOf, type ApplyResult } from "@/lib/results";
+import { applyResult, ensureCodes, ensurePins, loadResultsContext, syncResolution, titleOf, type ApplyResult } from "@/lib/results";
+import { PIN_MAX, PIN_MIN } from "@/lib/domain/results/pin";
 import { resolveTournament } from "@/lib/domain/results/resolve";
 import { t } from "@/i18n/de";
 
@@ -36,12 +37,18 @@ export async function saveCodeSettingsAction(
   tournamentId: string,
   mode: "ADMIN_ONLY" | "CODES",
   type: "COURT" | "TEAM",
+  confirmWithPin: boolean,
+  pinLength: number,
 ): Promise<{ error?: string }> {
   await requireTournamentAccess(tournamentId);
   if (!["ADMIN_ONLY", "CODES"].includes(mode) || !["COURT", "TEAM"].includes(type)) return { error: R.errors.invalid };
+  if (typeof confirmWithPin !== "boolean" || !z.number().int().min(PIN_MIN).max(PIN_MAX).safeParse(pinLength).success) return { error: R.errors.invalid };
   await db.$transaction(async (tx) => {
-    await tx.tournament.update({ where: { id: tournamentId }, data: { resultEntryMode: mode, resultCodeType: type } });
-    if (mode === "CODES") await ensureCodes(tx, tournamentId, false);
+    await tx.tournament.update({ where: { id: tournamentId }, data: { resultEntryMode: mode, resultCodeType: type, confirmWithPin, pinLength } });
+    if (mode === "CODES") {
+      await ensureCodes(tx, tournamentId, false);
+      await ensurePins(tournamentId, { tx });
+    }
   });
   refresh(tournamentId);
   return {};
@@ -50,6 +57,13 @@ export async function saveCodeSettingsAction(
 export async function regenerateCodesAction(tournamentId: string): Promise<{ error?: string }> {
   await requireTournamentAccess(tournamentId);
   await db.$transaction((tx) => ensureCodes(tx, tournamentId, true));
+  refresh(tournamentId);
+  return {};
+}
+
+export async function regeneratePinsAction(tournamentId: string): Promise<{ error?: string }> {
+  await requireTournamentAccess(tournamentId);
+  await db.$transaction((tx) => ensurePins(tournamentId, { all: true, tx }));
   refresh(tournamentId);
   return {};
 }
