@@ -2,6 +2,15 @@
 export const de = {
   app: { name: "TourPlan", tagline: "Turniersystem für Volleyball" },
   nav: { dashboard: "Meine Turniere", admin: "Verwaltung", account: "Mein Konto", logout: "Abmelden", login: "Anmelden", menu: "Menü" },
+  pwa: {
+    install: "Als App installieren",
+    installIos: "Als App nutzen: im Browser auf „Teilen“ tippen, dann auf „Zum Home-Bildschirm“.",
+    offline: {
+      title: "Keine Verbindung",
+      body: "Du bist gerade offline. Sobald du wieder Empfang hast, geht es automatisch weiter.",
+      retry: "Erneut versuchen",
+    },
+  },
   common: {
     save: "Speichern",
     cancel: "Abbrechen",

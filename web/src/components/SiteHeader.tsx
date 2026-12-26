@@ -4,6 +4,7 @@ import logo from "../../public/logo.png";
 import { getCurrentUser } from "@/lib/auth/session";
 import { logoutAction } from "@/app/(auth)/actions";
 import { t } from "@/i18n/de";
+import { InstallHint } from "./InstallHint";
 import { MobileMenu } from "./MobileMenu";
 import { ThemeToggle } from "./ThemeToggle";
 
@@ -72,6 +73,7 @@ export async function SiteHeader() {
               {t.nav.login}
             </Link>
           )}
+          <InstallHint className={`${menuItem} w-full text-left`} />
           <div className="mt-2 border-t border-zinc-200 px-3 pt-3 dark:border-zinc-800">
             <ThemeToggle />
           </div>

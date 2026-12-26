@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { Alert, Card } from "@/components/ui";
 import { findCode, loadResultsContext, matchRows, stageFormats } from "@/lib/results";
 import { t } from "@/i18n/de";
@@ -5,6 +6,9 @@ import { parseLive } from "@/lib/domain/results/live";
 import { EntryClient } from "./EntryClient";
 
 const E = t.results.entry;
+
+// ohne Manifest: „Zum Home-Bildschirm“ merkt sich dann genau diese Adresse mit dem Code statt der Startseite
+export const metadata: Metadata = { manifest: null };
 
 export default async function CodeEntryPage({ params }: PageProps<"/e/[code]">) {
   const { code } = await params;

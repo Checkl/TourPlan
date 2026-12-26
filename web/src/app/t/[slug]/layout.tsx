@@ -1,8 +1,15 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { publicVisibility } from "@/lib/public";
 import { themeStyle } from "@/lib/publicTheme";
 import { t } from "@/i18n/de";
+
+/** Vom Turnier aus installiert, öffnet die App direkt dieses Turnier */
+export async function generateMetadata({ params }: LayoutProps<"/t/[slug]">): Promise<Metadata> {
+  const { slug } = await params;
+  return { manifest: `/t/${slug}/app.webmanifest` };
+}
 
 /**
  * Alle öffentlichen Turnierseiten: Entwürfe sind nur für die Turnierleitung sichtbar (mit Hinweis),

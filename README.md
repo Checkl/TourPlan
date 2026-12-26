@@ -195,6 +195,10 @@ Ein Deployment lässt sich jederzeit auch von Hand starten: *Actions → Deploy 
 docker compose exec db pg_dump -U tourplan tourplan > backup.sql
 ```
 
+## Als App auf dem Handy
+
+TourPlan lässt sich ohne App-Store auf den Startbildschirm legen: auf Android über „Als App installieren“ im Menü, auf dem iPhone im Browser über „Teilen“ → „Zum Home-Bildschirm“. Wer das auf einer Turnierseite macht, bekommt eine App, die wie das Turnier heißt und direkt dort startet. Ohne Empfang erscheint eine Hinweisseite; Spielstände werden nicht zwischengespeichert, damit niemand veraltete Ergebnisse sieht. Voraussetzung ist HTTPS.
+
 ## Projektstruktur
 
 ```
