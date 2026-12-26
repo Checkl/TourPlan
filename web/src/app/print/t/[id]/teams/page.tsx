@@ -18,6 +18,7 @@ type Qr = { svg: string; url: string };
 
 /**
  * Infoblatt je Team, zwei pro A4-Seite: Spiele, Schiri-Einsätze, QR-Codes, PIN und Hinweise.
+ * Ohne Spielplan rückt der QR-Code zur Turnierseite an dessen Stelle.
  * ?team=<id> für ein einzelnes Team, ?hinweis=… überschreibt den gespeicherten Hinweistext.
  */
 export default async function TeamSheetsPage({ params, searchParams }: PageProps<"/print/t/[id]/teams">) {
@@ -49,6 +50,7 @@ export default async function TeamSheetsPage({ params, searchParams }: PageProps
       entry: teamCodes && team.accessCode ? await qr(`/e/${team.accessCode}`) : null,
     })),
   );
+  const hasPlan = placed.length > 0;
   const multiDay = new Set(placed.map((r) => r.day)).size > 1;
   const moreLater = placed.some((r) => !r.teamsKnown);
   const warning = info.status === "DRAFT" ? S.draft : !info.schedulePublished ? S.unpublished : null;
@@ -75,40 +77,54 @@ export default async function TeamSheetsPage({ params, searchParams }: PageProps
                 </div>
               </header>
 
-              <div className="flex min-h-0 flex-1 gap-[6mm]">
+              <div className="flex min-h-0 flex-1 gap-[8mm]">
                 <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-                  <h3 className="font-semibold">{S.schedule}</h3>
-                  <Schedule rows={rows} teamId={team.id} max={note ? MAX_ROWS.note : MAX_ROWS.plain} multiDay={multiDay} />
-                  {moreLater && <p className="text-xs text-zinc-600">{S.moreLater}</p>}
+                  {hasPlan ? (
+                    <>
+                      <h3 className="font-semibold">{S.schedule}</h3>
+                      <Schedule rows={rows} teamId={team.id} max={note ? MAX_ROWS.note : MAX_ROWS.plain} multiDay={multiDay} />
+                      {moreLater && <p className="text-xs text-zinc-600">{S.moreLater}</p>}
+                    </>
+                  ) : (
+                    <QrBlock qr={site} title={S.siteNoPlan} size="size-[36mm]">
+                      {S.siteNoPlanHint}
+                    </QrBlock>
+                  )}
                   {note && (
-                    <div className="mt-auto border-t border-zinc-300 pt-1.5">
+                    <div className={`border-t border-zinc-300 pt-1.5 ${hasPlan ? "mt-auto" : "mt-2"}`}>
                       <h3 className="text-xs font-semibold">{S.note}</h3>
-                      <p className="line-clamp-5 text-xs whitespace-pre-line">{note}</p>
+                      <p className={`text-xs whitespace-pre-line ${hasPlan ? "line-clamp-5" : "line-clamp-[9]"}`}>{note}</p>
                     </div>
                   )}
+                  {!hasPlan && <NoteLines />}
                 </div>
-                <div className="flex w-[60mm] shrink-0 flex-col gap-3">
-                  <div className="grid grid-cols-2 gap-[4mm]">
-                    <QrBlock qr={site} title={S.site}>
-                      {S.siteHint}
-                    </QrBlock>
-                    {entry && (
-                      <QrBlock qr={entry} title={S.entry}>
-                        {S.entryHint}
+                {(hasPlan || entry || codes) && (
+                  // Turnierseite und Schiri-Code stehen an entgegengesetzten Enden, damit niemand den falschen scannt
+                  <div className="flex w-[60mm] shrink-0 flex-col justify-between gap-3">
+                    {hasPlan && (
+                      <QrBlock qr={site} title={S.site}>
+                        {S.siteHint}
                       </QrBlock>
                     )}
-                  </div>
-                  {pins.get(team.id) && (
-                    <div className="rounded border border-zinc-800 px-2 py-1">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-semibold">{S.pin}</span>
-                        <span className="font-mono text-xl font-bold tracking-widest">{pins.get(team.id)}</span>
+                    {pins.get(team.id) && (
+                      <div className="rounded border border-zinc-800 px-2 py-1">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs font-semibold">{S.pin}</span>
+                          <span className="font-mono text-xl font-bold tracking-widest">{pins.get(team.id)}</span>
+                        </div>
+                        <p className="text-[8pt] leading-tight text-zinc-600">{t.print.pins.explain}</p>
                       </div>
-                      <p className="text-[8pt] leading-tight text-zinc-600">{t.print.pins.explain}</p>
-                    </div>
-                  )}
-                  {codes && !teamCodes && <p className="text-[8pt] leading-tight">{S.courtCode}</p>}
-                </div>
+                    )}
+                    {entry && (
+                      <div className="mt-auto rounded border border-zinc-800 p-2">
+                        <QrBlock qr={entry} title={S.entry}>
+                          {S.entryHint}
+                        </QrBlock>
+                      </div>
+                    )}
+                    {codes && !teamCodes && <p className="mb-auto text-[8pt] leading-tight">{S.courtCode}</p>}
+                  </div>
+                )}
               </div>
 
               <footer className="border-t border-zinc-300 pt-1 text-[8pt] text-zinc-600">
@@ -149,13 +165,30 @@ function Schedule({ rows, teamId, max, multiDay }: { rows: MatchRow[]; teamId: s
   );
 }
 
-function QrBlock({ qr, title, children }: { qr: Qr; title: string; children: ReactNode }) {
+/** QR-Code mit Titel, Erklärung und Adresse daneben */
+function QrBlock({ qr, title, size = "size-[26mm]", children }: { qr: Qr; title: string; size?: string; children: ReactNode }) {
   return (
-    <div className="flex min-w-0 flex-col gap-1">
-      <div className="text-xs font-semibold">{title}</div>
-      <div className="size-[28mm]" dangerouslySetInnerHTML={{ __html: qr.svg }} />
-      <div className="font-mono text-[7pt] leading-tight break-all">{qr.url}</div>
-      <p className="text-[8pt] leading-tight text-zinc-600">{children}</p>
+    <div className="flex min-w-0 gap-[3mm]">
+      <div className={`${size} shrink-0`} dangerouslySetInnerHTML={{ __html: qr.svg }} />
+      <div className="flex min-w-0 flex-col gap-1">
+        <div className="text-sm leading-tight font-semibold">{title}</div>
+        <p className="text-[8pt] leading-tight text-zinc-600">{children}</p>
+        <div className="font-mono text-[7pt] leading-tight break-all">{qr.url}</div>
+      </div>
+    </div>
+  );
+}
+
+/** Linien zum Mitschreiben, füllen den freien Platz ohne Spielplan */
+function NoteLines() {
+  return (
+    <div className="mt-2 flex min-h-0 flex-1 flex-col">
+      <h3 className="text-xs font-semibold">{S.ownNotes}</h3>
+      <div className="min-h-0 flex-1 overflow-hidden">
+        {Array.from({ length: 12 }, (_, i) => (
+          <div key={i} className="h-[7mm] border-b border-zinc-300" />
+        ))}
+      </div>
     </div>
   );
 }
@@ -163,7 +196,8 @@ function QrBlock({ qr, title, children }: { qr: Qr; title: string; children: Rea
 /** Spielmodus der eigenen Spiele; je Phase, wenn sie sich unterscheiden */
 function modeText({ ctx }: PrintData, rows: MatchRow[], teamId: string, breakMinutes: number): string {
   const own = new Set(rows.filter((r) => r.teamA === teamId || r.teamB === teamId).map((r) => r.stageId));
-  const stages = ctx.stages.filter((s) => own.has(s.id));
+  // ohne eingeplante Spiele: Modus aller Phasen
+  const stages = ctx.stages.filter((s) => own.size === 0 || own.has(s.id));
   const w = t.wizard;
   const parts = stages.map((s) => {
     const f = ctx.formats.get(s.id)!;
